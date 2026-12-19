@@ -19,6 +19,17 @@ import type { ActiveCutIn } from '../battle/CutInBanner.js';
 import type { SeatHpPulse, WinDamageAnimEvent } from '../battle/WinDamageOverlay.js';
 import type { CutInEventKind } from '../assets/assetMap.js';
 import { sfx } from '../audio/sfxManager.js';
+import {
+  apiGuestLogin,
+  apiIssueWsTicket,
+  apiLogin,
+  apiLogout,
+  apiRefresh,
+  apiRegister,
+  apiUpdateNickname,
+  apiUpgradeGuest,
+  type AuthProfile,
+} from '../net/authClient.js';
 import type { ClockSyncSnapshot } from '../net/ClockSync.js';
 import { SessionClient, type FrameTraceEntry } from '../net/SessionClient.js';
 import type { TransportState } from '../net/WsTransport.js';
@@ -90,8 +101,12 @@ function getDefaultWsUrl(): string {
   if (saved?.wsUrl) return saved.wsUrl;
   if (typeof window === 'undefined') return 'ws://127.0.0.1:9528/ws';
   const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
-  const host = window.location.hostname || '127.0.0.1';
-  return `${proto}//${host}:9528/ws`;
+  // Vite dev (5173) / preview (4173) 直连本机 9528 网关；生产经 Caddy 同源反代 /ws
+  if (window.location.port === '5173' || window.location.port === '4173') {
+    const host = window.location.hostname || '127.0.0.1';
+    return `${proto}//${host}:9528/ws`;
+  }
+  return `${proto}//${window.location.host}/ws`;
 }
 
 export interface GameStoreState {
@@ -105,6 +120,9 @@ export interface GameStoreState {
   clock: ClockSyncSnapshot;
   playerId: string | null;
   account: LoginProto.AccountInfo | null;
+  accessToken: string | null;
+  authProfile: AuthProfile | null;
+  authBusy: boolean;
   heroes: LoginProto.HeroConfig[];
   resumableRoomId: string;
   lastError: string | null;
@@ -162,9 +180,14 @@ export interface GameStoreState {
   ) => void;
 
   // Network & Auth actions
-  connect: () => Promise<boolean>;
+  connect: (ticket?: string) => Promise<boolean>;
   disconnect: () => void;
   loginWithAutoConnect: (account: string, isNewAccount: boolean) => Promise<void>;
+  authGuestLogin: () => Promise<void>;
+  authRegister: (username: string, password: string, nickname?: string) => Promise<void>;
+  authLogin: (username: string, password: string) => Promise<void>;
+  authUpgradeGuest: (username: string, password: string, nickname?: string) => Promise<string | null>;
+  authUpdateNickname: (nickname: string) => Promise<string | null>;
   resumeGame: (roomId?: string) => void;
   tryAutoReconnectOnBoot: () => Promise<void>;
   ping: () => void;
@@ -941,6 +964,9 @@ export const useGameStore = create<GameStoreState>()(
       },
       playerId: null,
       account: null,
+      accessToken: null,
+      authProfile: null,
+      authBusy: false,
       heroes: [],
       resumableRoomId: '',
       lastError: null,
@@ -1133,11 +1159,23 @@ export const useGameStore = create<GameStoreState>()(
       setStaticData: (configReport, serverCards, assetsManifest) =>
         set({ configReport, serverCards, assetsManifest }),
 
-      connect: async () => {
+      connect: async (ticket) => {
         set({ lastError: null, lastKick: null });
         const client = ensureClient();
         try {
-          await client.connect(get().wsUrl);
+          let targetUrl = get().wsUrl;
+          let useTicket = ticket;
+          const token = get().accessToken;
+          if (!useTicket && token) {
+            const t = await apiIssueWsTicket(targetUrl, token);
+            useTicket = t.ticket;
+          }
+          if (useTicket) {
+            const u = new URL(targetUrl);
+            u.searchParams.set('ticket', useTicket);
+            targetUrl = u.toString();
+          }
+          await client.connect(targetUrl);
           return true;
         } catch (err) {
           set({ lastError: err instanceof Error ? err.message : String(err) });
@@ -1146,11 +1184,19 @@ export const useGameStore = create<GameStoreState>()(
       },
 
       disconnect: () => {
+        const hadAuth = Boolean(get().accessToken || get().authProfile);
+        const wsUrl = get().wsUrl;
         clearSavedSession();
+        if (hadAuth) {
+          void apiLogout(wsUrl).catch(() => {});
+        }
         ensureClient().disconnect();
         set({
           playerId: null,
           account: null,
+          accessToken: null,
+          authProfile: null,
+          authBusy: false,
           matching: false,
           roomState: null,
           stateSync: null,
@@ -1173,6 +1219,87 @@ export const useGameStore = create<GameStoreState>()(
         client.login(trimmed, isNewAccount);
       },
 
+      authGuestLogin: async () => {
+        set({ authBusy: true, lastError: null });
+        try {
+          const wsUrl = get().wsUrl;
+          const res = await apiGuestLogin(wsUrl);
+          set({ accessToken: res.accessToken, authProfile: res.profile });
+          pendingLoginAccount = res.profile.playerId;
+          const ok = await get().connect();
+          if (!ok) return;
+          ensureClient().login(res.profile.playerId, !res.profile.cppProvisioned);
+        } catch (err) {
+          set({ lastError: err instanceof Error ? err.message : String(err) });
+        } finally {
+          set({ authBusy: false });
+        }
+      },
+
+      authRegister: async (username, password, nickname) => {
+        set({ authBusy: true, lastError: null });
+        try {
+          const wsUrl = get().wsUrl;
+          const res = await apiRegister(wsUrl, username, password, nickname);
+          set({ accessToken: res.accessToken, authProfile: res.profile });
+          pendingLoginAccount = res.profile.playerId;
+          const ok = await get().connect();
+          if (!ok) return;
+          ensureClient().login(res.profile.playerId, !res.profile.cppProvisioned);
+        } catch (err) {
+          set({ lastError: err instanceof Error ? err.message : String(err) });
+        } finally {
+          set({ authBusy: false });
+        }
+      },
+
+      authLogin: async (username, password) => {
+        set({ authBusy: true, lastError: null });
+        try {
+          const wsUrl = get().wsUrl;
+          const res = await apiLogin(wsUrl, username, password);
+          set({ accessToken: res.accessToken, authProfile: res.profile });
+          pendingLoginAccount = res.profile.playerId;
+          const ok = await get().connect();
+          if (!ok) return;
+          ensureClient().login(res.profile.playerId, !res.profile.cppProvisioned);
+        } catch (err) {
+          set({ lastError: err instanceof Error ? err.message : String(err) });
+        } finally {
+          set({ authBusy: false });
+        }
+      },
+
+      authUpgradeGuest: async (username, password, nickname) => {
+        const token = get().accessToken;
+        if (!token) return '登录态已失效，请重新登录';
+        try {
+          const { profile } = await apiUpgradeGuest(get().wsUrl, token, username, password, nickname);
+          set((s) => ({
+            authProfile: profile,
+            account: s.account ? { ...s.account, nickname: profile.nickname } : s.account,
+          }));
+          return null;
+        } catch (err) {
+          return err instanceof Error ? err.message : String(err);
+        }
+      },
+
+      authUpdateNickname: async (nickname) => {
+        const token = get().accessToken;
+        if (!token) return '登录态已失效，请重新登录';
+        try {
+          const { profile } = await apiUpdateNickname(get().wsUrl, token, nickname);
+          set((s) => ({
+            authProfile: profile,
+            account: s.account ? { ...s.account, nickname: profile.nickname } : s.account,
+          }));
+          return null;
+        } catch (err) {
+          return err instanceof Error ? err.message : String(err);
+        }
+      },
+
       resumeGame: (roomId) => {
         const target = roomId ?? get().resumableRoomId;
         if (!target) return;
@@ -1180,9 +1307,31 @@ export const useGameStore = create<GameStoreState>()(
       },
 
       tryAutoReconnectOnBoot: async () => {
+        const wsUrl = get().wsUrl;
+        set({ autoReconnecting: true });
+
+        // 1) 优先通过 HttpOnly Refresh Cookie 静默恢复 M3 账号会话
+        try {
+          const refreshed = await apiRefresh(wsUrl);
+          set({ accessToken: refreshed.accessToken, authProfile: refreshed.profile });
+          pendingLoginAccount = refreshed.profile.playerId;
+          const ok = await get().connect();
+          if (!ok) {
+            set({ autoReconnecting: false });
+            return;
+          }
+          ensureClient().login(refreshed.profile.playerId, !refreshed.profile.cppProvisioned);
+          return;
+        } catch {
+          // 无有效 Cookie 或处于无 Auth 开发模式 -> 尝试旧版 sessionStorage 兜底
+        }
+
         const saved = loadSavedSession();
-        if (!saved) return;
-        set({ wsUrl: saved.wsUrl, autoReconnecting: true });
+        if (!saved) {
+          set({ autoReconnecting: false });
+          return;
+        }
+        set({ wsUrl: saved.wsUrl });
         pendingLoginAccount = saved.account;
         const ok = await get().connect();
         if (!ok) {

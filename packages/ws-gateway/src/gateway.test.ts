@@ -25,6 +25,15 @@ function makeConfig(tcpPort: number, overrides: Partial<GatewayConfig> = {}): Ga
     maxSendQueueBytes: 1024 * 1024,
     tcpConnectTimeoutMs: 3000,
     useMockTcp: true,
+    authEnabled: false,
+    authRequired: false,
+    authDbPath: ':memory:',
+    jwtSecret: 'test-secret-0123456789abcdef',
+    cookieSecureMode: 'never',
+    accessTokenTtlSec: 900,
+    refreshTokenTtlSec: 86400,
+    wsTicketTtlSec: 30,
+    authRateLimitRelaxed: true,
     ...overrides,
   };
 }

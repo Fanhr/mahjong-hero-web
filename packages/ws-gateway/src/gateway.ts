@@ -3,11 +3,19 @@ import net from 'node:net';
 import { URL } from 'node:url';
 import { WebSocket, WebSocketServer, type RawData } from 'ws';
 import {
+  CommonProto,
+  decodeServerPacket,
   decodeSingleWireFrame,
+  encodeClientPacket,
+  encodeServerPacket,
   FrameCodecError,
   getMsgIdName,
+  LoginProto,
+  MsgId,
   WireFrameStreamDecoder,
 } from '@mahjong-web/shared';
+import { handleAuthHttpRequest } from './auth/authHttpHandler.js';
+import { AuthService, type VerifiedWsTicket } from './auth/authService.js';
 import type { GatewayConfig } from './config.js';
 
 export interface GatewayStats {
@@ -17,6 +25,8 @@ export interface GatewayStats {
   framesServerToClient: number;
   bytesClientToServer: number;
   bytesServerToClient: number;
+  rejectedTickets: number;
+  overwrittenLogins: number;
 }
 
 function rawDataToUint8Array(data: RawData): Uint8Array {
@@ -31,15 +41,18 @@ function rawDataToUint8Array(data: RawData): Uint8Array {
 }
 
 /**
- * 零侵入 WebSocket <-> TCP 二进制帧透传网关。
+ * 零侵入 WebSocket <-> TCP 二进制帧透传网关（含 M3 账号系统 Phase 1 HTTP Auth 与 WS Ticket 防顶号覆写）。
+ *
  * 每条 WS 连接 1:1 绑定一条到 MahjongHero C++ 服务端的 TCP 连接：
- * - 上行：WS Binary Frame `[4B len][2B msgId][Proto3]` 校验后原样写入 TCP
- * - 下行：TCP 字节流经 WireFrameStreamDecoder 切出完整单帧，逐帧作为 WS Binary Frame 下推
+ * - AUTH_REQUIRED=1 时：WS 握手必须携带一次性 /api/auth/ws-ticket 票据；
+ *   网关拦截 C_LOGIN_REQ 并强制覆写 account = verifiedPlayerId（自动维护 is_new_account 与自愈重试），
+ *   C++ 引擎零改动即可彻底封堵公网撞号顶号漏洞！
  */
 export class WsTcpGateway {
   private readonly config: GatewayConfig;
   private readonly httpServer: http.Server;
   private readonly wss: WebSocketServer;
+  private readonly authService: AuthService | null;
   private readonly startedAt = Date.now();
   private readonly activeSockets = new Set<{ ws: WebSocket; tcp: net.Socket }>();
   private readonly stats: GatewayStats = {
@@ -49,18 +62,31 @@ export class WsTcpGateway {
     framesServerToClient: 0,
     bytesClientToServer: 0,
     bytesServerToClient: 0,
+    rejectedTickets: 0,
+    overwrittenLogins: 0,
   };
   private nextConnId = 1;
 
   constructor(config: GatewayConfig) {
     this.config = config;
+    this.authService = config.authEnabled
+      ? new AuthService({
+          dbPath: config.authDbPath,
+          jwtSecret: config.jwtSecret,
+          accessTokenTtlSec: config.accessTokenTtlSec,
+          refreshTokenTtlSec: config.refreshTokenTtlSec,
+          wsTicketTtlSec: config.wsTicketTtlSec,
+          rateLimitRelaxed: config.authRateLimitRelaxed,
+        })
+      : null;
+
     this.wss = new WebSocketServer({
       noServer: true,
       maxPayload: 4 * 1024 * 1024 + 8,
     });
 
     this.httpServer = http.createServer((req, res) => {
-      this.handleHttpRequest(req, res);
+      void this.handleHttpRequest(req, res);
     });
 
     this.httpServer.on('upgrade', (req, socket, head) => {
@@ -76,6 +102,10 @@ export class WsTcpGateway {
 
   getStats(): GatewayStats {
     return { ...this.stats };
+  }
+
+  getAuthService(): AuthService | null {
+    return this.authService;
   }
 
   async start(): Promise<{ host: string; port: number }> {
@@ -106,16 +136,29 @@ export class WsTcpGateway {
         this.httpServer.close(() => resolve());
       });
     });
+    this.authService?.close();
   }
 
-  private handleHttpRequest(req: http.IncomingMessage, res: http.ServerResponse): void {
+  private async handleHttpRequest(req: http.IncomingMessage, res: http.ServerResponse): Promise<void> {
     const url = new URL(req.url || '/', `http://${req.headers.host || 'localhost'}`);
+
+    if (this.authService) {
+      const handled = await handleAuthHttpRequest(req, res, url, this.authService, {
+        allowedOrigins: this.config.allowedOrigins,
+        cookieSecureMode: this.config.cookieSecureMode,
+        refreshTokenTtlSec: this.config.refreshTokenTtlSec,
+      });
+      if (handled) return;
+    }
+
     if (url.pathname === '/healthz') {
       const payload = JSON.stringify({
         status: 'ok',
         wsPath: this.config.wsPath,
         tcpTarget: `${this.config.tcpHost}:${this.config.tcpPort}`,
         mockTcp: this.config.useMockTcp,
+        authEnabled: Boolean(this.authService),
+        authRequired: this.config.authRequired,
         uptimeMs: Date.now() - this.startedAt,
         stats: this.stats,
       });
@@ -158,12 +201,28 @@ export class WsTcpGateway {
       return;
     }
 
+    let verifiedAuth: VerifiedWsTicket | null = null;
+    const ticket = url.searchParams.get('ticket');
+    if (this.authService && (this.config.authRequired || ticket)) {
+      verifiedAuth = this.authService.consumeWsTicket(ticket);
+      if (!verifiedAuth) {
+        this.stats.rejectedTickets++;
+        socket.write('HTTP/1.1 401 Unauthorized\r\nConnection: close\r\n\r\n');
+        socket.destroy();
+        return;
+      }
+    }
+
     this.wss.handleUpgrade(req, socket, head, (ws) => {
-      this.onWebSocketConnected(ws, req);
+      this.onWebSocketConnected(ws, req, verifiedAuth);
     });
   }
 
-  private onWebSocketConnected(ws: WebSocket, req: http.IncomingMessage): void {
+  private onWebSocketConnected(
+    ws: WebSocket,
+    req: http.IncomingMessage,
+    verifiedAuth: VerifiedWsTicket | null,
+  ): void {
     const connId = this.nextConnId++;
     const remoteIp = req.socket.remoteAddress ?? 'unknown';
     const tcp = net.createConnection({
@@ -182,6 +241,27 @@ export class WsTcpGateway {
     let pendingBytes = 0;
     let tcpConnected = false;
     let closed = false;
+    let lastClientVer = 'web-0.3.0';
+    let loginHealAttempted = false;
+    let activeIsNewAccount = false;
+
+    const writeToTcp = (frame: Uint8Array): boolean => {
+      if (!tcpConnected) {
+        pendingBytes += frame.byteLength;
+        if (pendingBytes > this.config.maxSendQueueBytes) {
+          cleanup(1013, 'Pre-connect queue overflow');
+          return false;
+        }
+        pendingBeforeConnect.push(frame);
+        return true;
+      }
+      if (tcp.writableLength > this.config.maxSendQueueBytes) {
+        cleanup(1013, 'Upstream backpressure overflow');
+        return false;
+      }
+      tcp.write(frame);
+      return true;
+    };
 
     const connectTimer = setTimeout(() => {
       if (!tcpConnected && !closed) {
@@ -224,13 +304,82 @@ export class WsTcpGateway {
         const frames = decoder.push(new Uint8Array(chunk.buffer, chunk.byteOffset, chunk.byteLength));
         for (const frame of frames) {
           if (ws.readyState !== WebSocket.OPEN) break;
+
+          let outFrame = frame;
+          if (verifiedAuth && this.authService) {
+            const decodedHeader = decodeSingleWireFrame(frame);
+            if (decodedHeader.msgId === MsgId.S_LOGIN_RESP) {
+              const packet = decodeServerPacket(frame);
+              if (packet.msgId === MsgId.S_LOGIN_RESP) {
+                const resp = packet.body;
+                // 自动自愈：应对 Redis 清空/内存降级重启后 SQLite cpp_provisioned 与 C++ 不一致
+                if (
+                  !loginHealAttempted &&
+                  resp.code === CommonProto.ErrorCode.ERR_ACCOUNT_NOT_FOUND &&
+                  !activeIsNewAccount
+                ) {
+                  loginHealAttempted = true;
+                  activeIsNewAccount = true;
+                  this.authService.markCppProvisioned(verifiedAuth.playerId, false);
+                  writeToTcp(
+                    encodeClientPacket({
+                      msgId: MsgId.C_LOGIN_REQ,
+                      body: LoginProto.LoginReq.create({
+                        account: verifiedAuth.playerId,
+                        token: '',
+                        clientVer: lastClientVer,
+                        isNewAccount: true,
+                      }),
+                    }),
+                  );
+                  continue;
+                }
+                if (
+                  !loginHealAttempted &&
+                  resp.code === CommonProto.ErrorCode.ERR_ACCOUNT_EXISTS &&
+                  activeIsNewAccount
+                ) {
+                  loginHealAttempted = true;
+                  activeIsNewAccount = false;
+                  this.authService.markCppProvisioned(verifiedAuth.playerId, true);
+                  writeToTcp(
+                    encodeClientPacket({
+                      msgId: MsgId.C_LOGIN_REQ,
+                      body: LoginProto.LoginReq.create({
+                        account: verifiedAuth.playerId,
+                        token: '',
+                        clientVer: lastClientVer,
+                        isNewAccount: false,
+                      }),
+                    }),
+                  );
+                  continue;
+                }
+
+                if (resp.code === CommonProto.ErrorCode.ERR_OK) {
+                  this.authService.markCppProvisioned(verifiedAuth.playerId, true);
+                  // 用 Auth 库中最新的独立展示昵称覆写下行 AccountInfo.nickname（C++ 零改动即可支持改名）
+                  try {
+                    const latest = this.authService.getProfile(verifiedAuth.playerId);
+                    if (resp.account) {
+                      resp.account.nickname = latest.nickname;
+                    }
+                    outFrame = encodeServerPacket({ msgId: MsgId.S_LOGIN_RESP, body: resp });
+                  } catch {
+                    // ignore profile sync failure
+                  }
+                }
+              }
+            }
+          }
+
           if (ws.bufferedAmount > this.config.maxSendQueueBytes) {
             cleanup(1013, 'Client send queue overflow');
             return;
           }
-          ws.send(frame, { binary: true });
+          ws.send(outFrame, { binary: true });
           this.stats.framesServerToClient++;
-          this.stats.bytesServerToClient += frame.byteLength;
+          this.stats.bytesServerToClient += outFrame.byteLength;
         }
       } catch (err) {
         const msg = err instanceof Error ? err.message : String(err);
@@ -262,12 +411,36 @@ export class WsTcpGateway {
       }
 
       const raw = rawDataToUint8Array(data);
+      let forwardFrame = raw;
       try {
-        const { msgId } = decodeSingleWireFrame(raw);
+        const { msgId, payload } = decodeSingleWireFrame(raw);
+        // 安全核心：若该连接通过了 WS Ticket 认证，拦截并强制覆写 C_LOGIN_REQ.account
+        if (verifiedAuth && msgId === MsgId.C_LOGIN_REQ) {
+          const reqMsg = LoginProto.LoginReq.decode(payload);
+          lastClientVer = reqMsg.clientVer || lastClientVer;
+          loginHealAttempted = false;
+          // 每次登录重查最新 cpp_provisioned，防止重连错判
+          const fresh = this.authService?.getProfile(verifiedAuth.playerId);
+          activeIsNewAccount = !(fresh?.cppProvisioned ?? verifiedAuth.cppProvisioned);
+          forwardFrame = encodeClientPacket({
+            msgId: MsgId.C_LOGIN_REQ,
+            body: LoginProto.LoginReq.create({
+              account: verifiedAuth.playerId,
+              token: '',
+              clientVer: lastClientVer,
+              isNewAccount: activeIsNewAccount,
+            }),
+          });
+          this.stats.overwrittenLogins++;
+        } else if (this.config.authRequired && !verifiedAuth && msgId === MsgId.C_LOGIN_REQ) {
+          cleanup(1008, 'Authentication required');
+          return;
+        }
+
         this.stats.framesClientToServer++;
-        this.stats.bytesClientToServer += raw.byteLength;
+        this.stats.bytesClientToServer += forwardFrame.byteLength;
         if (process.env.WS_DEBUG_FRAMES === '1') {
-          console.log(`[ws-gateway][conn#${connId}] C->S ${getMsgIdName(msgId)} (${raw.byteLength}B)`);
+          console.log(`[ws-gateway][conn#${connId}] C->S ${getMsgIdName(msgId)} (${forwardFrame.byteLength}B)`);
         }
       } catch (err) {
         const reason = err instanceof FrameCodecError ? err.message : 'Invalid wire frame';
@@ -275,21 +448,7 @@ export class WsTcpGateway {
         return;
       }
 
-      if (!tcpConnected) {
-        pendingBytes += raw.byteLength;
-        if (pendingBytes > this.config.maxSendQueueBytes) {
-          cleanup(1013, 'Pre-connect queue overflow');
-          return;
-        }
-        pendingBeforeConnect.push(raw);
-        return;
-      }
-
-      if (tcp.writableLength > this.config.maxSendQueueBytes) {
-        cleanup(1013, 'Upstream backpressure overflow');
-        return;
-      }
-      tcp.write(raw);
+      writeToTcp(forwardFrame);
     });
 
     ws.on('close', () => {

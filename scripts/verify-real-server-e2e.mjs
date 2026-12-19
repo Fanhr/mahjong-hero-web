@@ -8,6 +8,7 @@
 import assert from 'node:assert/strict';
 import { spawn } from 'node:child_process';
 import fs from 'node:fs';
+import http from 'node:http';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import WebSocket from 'ws';
@@ -344,6 +345,107 @@ async function runReconnectTest(wsUrl) {
   for (let i = 1; i < 4; i++) clients[i].close();
 }
 
+async function runAuthRealServerTest(tcpPort) {
+  console.log('\n[Test C] 开始测试：真实 C++17 服务端 + AUTH_REQUIRED=1 游客/防顶号覆写/原地升级...');
+  const authGateway = new WsTcpGateway({
+    wsHost: '127.0.0.1',
+    wsPort: 0,
+    wsPath: '/ws',
+    tcpHost: '127.0.0.1',
+    tcpPort,
+    allowedOrigins: [],
+    maxConnections: 100,
+    maxSendQueueBytes: 1024 * 1024,
+    tcpConnectTimeoutMs: 5000,
+    useMockTcp: false,
+    authEnabled: true,
+    authRequired: true,
+    authDbPath: ':memory:',
+    jwtSecret: 'e2e-auth-secret-0123456789abcdef',
+    cookieSecureMode: 'never',
+    accessTokenTtlSec: 900,
+    refreshTokenTtlSec: 86400,
+    wsTicketTtlSec: 30,
+    authRateLimitRelaxed: true,
+  });
+  const wsAddr = await authGateway.start();
+  const reqJson = (method, reqPath, body, token) =>
+    new Promise((resolve, reject) => {
+      const raw = body ? JSON.stringify(body) : '';
+      const headers = {};
+      if (body) {
+        headers['content-type'] = 'application/json';
+        headers['content-length'] = String(Buffer.byteLength(raw));
+      }
+      if (token) headers.authorization = `Bearer ${token}`;
+      const r = http.request({ host: '127.0.0.1', port: wsAddr.port, method, path: reqPath, headers }, (res) => {
+        let out = '';
+        res.on('data', (c) => (out += c));
+        res.on('end', () => resolve({ status: res.statusCode, json: out ? JSON.parse(out) : {} }));
+      });
+      r.on('error', reject);
+      if (raw) r.write(raw);
+      r.end();
+    });
+
+  try {
+    // 1. Create guest
+    const g = await reqJson('POST', '/api/auth/guest');
+    assert.equal(g.status, 200);
+    const pid = g.json.profile.playerId;
+    const token = g.json.accessToken;
+
+    // 2. Get ticket -> connect -> try spoofing "e2e_geda_01" (already exists in Test A!)
+    const t1 = await reqJson('POST', '/api/auth/ws-ticket', undefined, token);
+    const c1 = new WsTestClient(`ws://127.0.0.1:${wsAddr.port}/ws?ticket=${t1.json.ticket}`);
+    await c1.connect();
+    c1.send({
+      msgId: MsgId.C_LOGIN_REQ,
+      body: LoginProto.LoginReq.create({ account: 'e2e_geda_01', clientVer: 'web-e2e', isNewAccount: false }),
+    });
+    const r1 = await c1.nextPacket();
+    assert.equal(r1.msgId, MsgId.S_LOGIN_RESP);
+    assert.equal(r1.body.code, CommonProto.ErrorCode.ERR_OK);
+    assert.equal(r1.body.playerId, pid, '网关必须覆写为认证后的 playerId，防止顶号 e2e_geda_01！');
+    assert.equal(r1.body.account.nickname, g.json.profile.nickname);
+    const coinsBefore = r1.body.account.coins;
+    c1.close();
+
+    // 3. Upgrade guest in-place -> relogin with username/password -> exact same playerId & coins
+    const up = await reqJson(
+      'POST',
+      '/api/auth/upgrade',
+      { username: 'e2e_hero', password: 'strong-password-99', nickname: '真实联调王' },
+      token,
+    );
+    assert.equal(up.status, 200);
+    assert.equal(up.json.profile.playerId, pid);
+
+    const login2 = await reqJson('POST', '/api/auth/login', {
+      username: 'e2e_hero',
+      password: 'strong-password-99',
+    });
+    assert.equal(login2.status, 200);
+    const t2 = await reqJson('POST', '/api/auth/ws-ticket', undefined, login2.json.accessToken);
+    const c2 = new WsTestClient(`ws://127.0.0.1:${wsAddr.port}/ws?ticket=${t2.json.ticket}`);
+    await c2.connect();
+    c2.send({
+      msgId: MsgId.C_LOGIN_REQ,
+      body: LoginProto.LoginReq.create({ account: 'ignored', isNewAccount: true }),
+    });
+    const r2 = await c2.nextPacket();
+    assert.equal(r2.msgId, MsgId.S_LOGIN_RESP);
+    assert.equal(r2.body.code, CommonProto.ErrorCode.ERR_OK);
+    assert.equal(r2.body.playerId, pid);
+    assert.equal(r2.body.account.coins, coinsBefore);
+    assert.equal(r2.body.account.nickname, '真实联调王');
+    c2.close();
+    console.log(`[Test C] PASS! 真实 C++ 服务端零改动防顶号验证通过 (pid=${pid}, coins=${coinsBefore}, nickname=真实联调王)`);
+  } finally {
+    await authGateway.stop();
+  }
+}
+
 async function main() {
   const TCP_PORT = 19527;
   const serverProc = spawn(SERVER_BIN, ['--addr', '127.0.0.1', '--port', String(TCP_PORT), '--no-log-file', '--log-level', 'warn'], {
@@ -364,6 +466,15 @@ async function main() {
     maxSendQueueBytes: 1024 * 1024,
     tcpConnectTimeoutMs: 5000,
     useMockTcp: false,
+    authEnabled: false,
+    authRequired: false,
+    authDbPath: ':memory:',
+    jwtSecret: 'e2e-test-secret',
+    cookieSecureMode: 'never',
+    accessTokenTtlSec: 900,
+    refreshTokenTtlSec: 86400,
+    wsTicketTtlSec: 30,
+    authRateLimitRelaxed: true,
   });
 
   const wsAddr = await gateway.start();
@@ -373,6 +484,7 @@ async function main() {
   try {
     await runTutorial6RoundTest(wsUrl);
     await runReconnectTest(wsUrl);
+    await runAuthRealServerTest(TCP_PORT);
     console.log('\n=== 全部真实服务端 E2E 验收通过！ ===');
   } finally {
     await gateway.stop();

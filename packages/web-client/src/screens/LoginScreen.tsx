@@ -1,5 +1,15 @@
 import { useState } from 'react';
-import { LogIn, Plug, ShieldAlert, Sparkles, UserPlus, Wrench } from 'lucide-react';
+import {
+  Eye,
+  EyeOff,
+  LogIn,
+  Plug,
+  ShieldAlert,
+  Sparkles,
+  UserPlus,
+  Wrench,
+  Zap,
+} from 'lucide-react';
 import { BACKGROUNDS, getHeroArt } from '../assets/assetMap.js';
 import { useGameStore } from '../store/gameStore.js';
 
@@ -7,25 +17,38 @@ export function LoginScreen() {
   const {
     wsUrl,
     transportState,
+    authBusy,
     lastError,
     autoReconnecting,
     setWsUrl,
     setDevDrawerOpen,
+    authGuestLogin,
+    authLogin,
+    authRegister,
     loginWithAutoConnect,
     clearError,
   } = useGameStore();
 
-  const [account, setAccount] = useState('student_01');
-  const [mode, setMode] = useState<'register' | 'login'>('register');
-  const [showServerInput, setShowServerInput] = useState(false);
+  const [mode, setMode] = useState<'login' | 'register'>('login');
+  const [username, setUsername] = useState('');
+  const [password, setPassword] = useState('');
+  const [nickname, setNickname] = useState('');
+  const [showPassword, setShowPassword] = useState(false);
+
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [legacyAccount, setLegacyAccount] = useState('student_01');
 
   const gedaArt = getHeroArt(3);
-  const busy = transportState === 'connecting' || autoReconnecting;
+  const busy = authBusy || transportState === 'connecting' || autoReconnecting;
 
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     clearError();
-    void loginWithAutoConnect(account, mode === 'register');
+    if (mode === 'register') {
+      void authRegister(username, password, nickname);
+    } else {
+      void authLogin(username, password);
+    }
   };
 
   return (
@@ -44,7 +67,7 @@ export function LoginScreen() {
         className="absolute right-4 top-4 z-20 inline-flex items-center gap-1.5 rounded-lg border border-slate-700/80 bg-slate-900/80 px-3 py-1.5 text-xs text-slate-300 backdrop-blur hover:border-emerald-500/60 hover:text-white"
       >
         <Wrench className="h-3.5 w-3.5 text-emerald-400" />
-        M0 诊断台
+        诊断台
       </button>
 
       <div className="relative z-10 mx-4 grid w-full max-w-4xl items-center gap-6 md:grid-cols-12">
@@ -60,10 +83,10 @@ export function LoginScreen() {
           </div>
         </div>
 
-        {/* Right Login Form */}
+        {/* Right Login Card */}
         <div className="md:col-span-6">
-          <div className="rounded-2xl border border-emerald-500/30 bg-slate-950/85 p-6 shadow-2xl backdrop-blur-md">
-            <div className="mb-5 flex items-center gap-3">
+          <div className="rounded-2xl border border-emerald-500/30 bg-slate-950/88 p-6 shadow-2xl backdrop-blur-md">
+            <div className="mb-4 flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-400 ring-1 ring-emerald-500/40">
                 <Sparkles className="h-5 w-5" />
               </div>
@@ -75,68 +98,116 @@ export function LoginScreen() {
 
             {autoReconnecting && (
               <div className="mb-4 rounded-lg border border-sky-500/40 bg-sky-500/15 px-3 py-2 text-xs text-sky-200">
-                检测到上次会话，正在自动重连并恢复对局...
+                检测到上次登录会话，正在自动恢复...
               </div>
             )}
+
+            {/* Primary Hero CTA: Guest Instant Play */}
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => {
+                clearError();
+                void authGuestLogin();
+              }}
+              className="mb-4 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 py-3 text-sm font-black text-white shadow-lg shadow-rose-950/60 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+            >
+              <Zap className="h-4 w-4 fill-white" />
+              {busy ? '正在进入学院...' : '游客一键进院（免注册立即开玩）'}
+            </button>
+
+            <div className="mb-3 flex items-center gap-3 text-[11px] text-slate-500">
+              <div className="h-px flex-1 bg-slate-800" />
+              <span>或使用正式账号</span>
+              <div className="h-px flex-1 bg-slate-800" />
+            </div>
 
             {/* Mode Switch */}
             <div className="mb-4 grid grid-cols-2 gap-1.5 rounded-xl bg-slate-900 p-1">
               <button
                 type="button"
-                onClick={() => setMode('register')}
-                className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-sm font-medium transition ${
-                  mode === 'register'
-                    ? 'bg-emerald-600 text-white shadow'
-                    : 'text-slate-400 hover:text-slate-200'
-                }`}
-              >
-                <UserPlus className="h-4 w-4" />
-                新生入学（注册）
-              </button>
-              <button
-                type="button"
-                onClick={() => setMode('login')}
-                className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-sm font-medium transition ${
+                onClick={() => {
+                  setMode('login');
+                  clearError();
+                }}
+                className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition ${
                   mode === 'login'
                     ? 'bg-emerald-600 text-white shadow'
                     : 'text-slate-400 hover:text-slate-200'
                 }`}
               >
-                <LogIn className="h-4 w-4" />
-                老生返校（登录）
+                <LogIn className="h-3.5 w-3.5" />
+                账号登录
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  setMode('register');
+                  clearError();
+                }}
+                className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition ${
+                  mode === 'register'
+                    ? 'bg-emerald-600 text-white shadow'
+                    : 'text-slate-400 hover:text-slate-200'
+                }`}
+              >
+                <UserPlus className="h-3.5 w-3.5" />
+                注册正式账号
               </button>
             </div>
 
-            <form onSubmit={handleSubmit} className="space-y-4">
+            <form onSubmit={handleSubmit} className="space-y-3">
               <div>
-                <label className="mb-1.5 block text-xs font-medium text-slate-300">学号 / 账号名</label>
+                <label className="mb-1 block text-xs font-medium text-slate-300">用户名</label>
                 <input
                   type="text"
-                  value={account}
-                  onChange={(e) => setAccount(e.target.value)}
-                  placeholder="输入任意英文或中文学号"
-                  className="w-full rounded-xl border border-slate-700 bg-slate-900/90 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+                  autoComplete="username"
+                  required
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  placeholder="3~24 位字母、数字、下划线或点号"
+                  className="w-full rounded-xl border border-slate-700 bg-slate-900/90 px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
                 />
               </div>
 
               <div>
-                <button
-                  type="button"
-                  onClick={() => setShowServerInput((v) => !v)}
-                  className="inline-flex items-center gap-1 text-xs text-slate-400 hover:text-emerald-300"
-                >
-                  <Plug className="h-3.5 w-3.5" />
-                  网关地址：{wsUrl}（{showServerInput ? '收起' : '修改'}）
-                </button>
-                {showServerInput && (
+                <label className="mb-1 block text-xs font-medium text-slate-300">密码</label>
+                <div className="relative">
+                  <input
+                    type={showPassword ? 'text' : 'password'}
+                    autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
+                    required
+                    minLength={mode === 'register' ? 8 : 1}
+                    value={password}
+                    onChange={(e) => setPassword(e.target.value)}
+                    placeholder={mode === 'register' ? '请设置 8~64 位密码' : '请输入密码'}
+                    className="w-full rounded-xl border border-slate-700 bg-slate-900/90 px-3.5 py-2 pr-10 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+                  />
+                  <button
+                    type="button"
+                    onClick={() => setShowPassword((v) => !v)}
+                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200"
+                    aria-label={showPassword ? '隐藏密码' : '显示密码'}
+                  >
+                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                  </button>
+                </div>
+              </div>
+
+              {mode === 'register' && (
+                <div>
+                  <label className="mb-1 block text-xs font-medium text-slate-300">
+                    展示昵称（可选）
+                  </label>
                   <input
                     type="text"
-                    value={wsUrl}
-                    onChange={(e) => setWsUrl(e.target.value)}
-                    className="mt-2 w-full rounded-lg border border-slate-700 bg-slate-900 px-3 py-2 font-mono text-xs text-slate-100 focus:border-emerald-500 focus:outline-none"
+                    value={nickname}
+                    onChange={(e) => setNickname(e.target.value)}
+                    placeholder="对外显示，2~16 字符，之后可随时修改"
+                    className="w-full rounded-xl border border-slate-700 bg-slate-900/90 px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
                   />
-                )}
-              </div>
+                </div>
+              )}
 
               {lastError && (
                 <div className="flex items-start gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-200">
@@ -147,16 +218,59 @@ export function LoginScreen() {
 
               <button
                 type="submit"
-                disabled={busy || !account.trim()}
-                className="w-full rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-950/60 transition hover:from-emerald-500 hover:to-teal-400 disabled:cursor-not-allowed disabled:opacity-50"
+                disabled={busy || !username.trim() || !password}
+                className="w-full rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 py-2.5 text-sm font-bold text-white shadow-lg shadow-emerald-950/60 transition hover:from-emerald-500 hover:to-teal-400 disabled:cursor-not-allowed disabled:opacity-50"
               >
-                {busy
-                  ? '正在连接学院服务器...'
-                  : mode === 'register'
-                    ? '报到入学并进入大厅'
-                    : '登录学院大厅'}
+                {busy ? '正在验证...' : mode === 'register' ? '注册并进入大厅' : '登录学院大厅'}
               </button>
             </form>
+
+            {/* Collapsible Server & Dev Legacy Entry */}
+            <div className="mt-4 border-t border-slate-800/80 pt-3">
+              <button
+                type="button"
+                onClick={() => setShowAdvanced((v) => !v)}
+                className="inline-flex items-center gap-1 text-[11px] text-slate-400 hover:text-emerald-300"
+              >
+                <Plug className="h-3.5 w-3.5" />
+                高级设置 / 网关：{wsUrl}（{showAdvanced ? '收起' : '展开'}）
+              </button>
+              {showAdvanced && (
+                <div className="mt-2.5 space-y-2 rounded-xl border border-slate-800 bg-slate-900/70 p-3">
+                  <input
+                    type="text"
+                    value={wsUrl}
+                    onChange={(e) => setWsUrl(e.target.value)}
+                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 font-mono text-xs text-slate-100 focus:border-emerald-500 focus:outline-none"
+                  />
+                  <div className="flex items-center gap-2 pt-1">
+                    <input
+                      type="text"
+                      value={legacyAccount}
+                      onChange={(e) => setLegacyAccount(e.target.value)}
+                      placeholder="本地免鉴权调试账号"
+                      className="flex-1 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs text-slate-200 focus:border-emerald-500 focus:outline-none"
+                    />
+                    <button
+                      type="button"
+                      disabled={busy || !legacyAccount.trim()}
+                      onClick={() => void loginWithAutoConnect(legacyAccount, true)}
+                      className="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] text-slate-300 hover:border-emerald-500 hover:text-white disabled:opacity-50"
+                    >
+                      旧直连注册
+                    </button>
+                    <button
+                      type="button"
+                      disabled={busy || !legacyAccount.trim()}
+                      onClick={() => void loginWithAutoConnect(legacyAccount, false)}
+                      className="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] text-slate-300 hover:border-emerald-500 hover:text-white disabled:opacity-50"
+                    >
+                      登录
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         </div>
       </div>

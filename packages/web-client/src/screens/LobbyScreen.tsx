@@ -3,11 +3,13 @@ import { AnimatePresence, motion } from 'framer-motion';
 import {
   Clock,
   Crosshair,
+  KeyRound,
   LogOut,
   RotateCcw,
   ShieldAlert,
   Sparkles,
   Swords,
+  UserCog,
   Wifi,
   WifiOff,
   Wrench,
@@ -25,11 +27,12 @@ import {
 import { sfx } from '../audio/sfxManager.js';
 import { resolveSchoolKey, SCHOOL_CARD_THEMES, SCHOOL_ORDER } from '../battle/skillCardTemplate.js';
 import { SkillCardView } from '../battle/SkillCardView.js';
+import { AccountModal } from '../components/AccountModal.js';
 import { AudioControlButton } from '../components/AudioControlButton.js';
 import { BattleRulesModal } from '../components/BattleRulesModal.js';
 import { useGameStore } from '../store/gameStore.js';
 
-type LobbyModal = null | 'archives' | 'cards' | 'rules';
+type LobbyModal = null | 'archives' | 'cards' | 'rules' | 'account';
 
 /**
  * 1:1 还原原 KPL 客户端 Persona 潮酷漫画风主大厅：
@@ -40,6 +43,7 @@ type LobbyModal = null | 'archives' | 'cards' | 'rules';
 export function LobbyScreen() {
   const {
     account,
+    authProfile,
     heroes,
     serverCards,
     selectedHeroId,
@@ -210,6 +214,28 @@ export function LobbyScreen() {
           </span>
 
           <AudioControlButton />
+
+          <button
+            type="button"
+            onClick={() => setActiveModal('account')}
+            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-bold transition ${
+              authProfile?.accountType === 'guest'
+                ? 'border-amber-400/80 bg-amber-500/20 text-amber-200 hover:bg-amber-500/30'
+                : 'border-zinc-700 bg-zinc-900 text-slate-300 hover:border-emerald-400 hover:text-white'
+            }`}
+          >
+            {authProfile?.accountType === 'guest' ? (
+              <>
+                <KeyRound className="h-3.5 w-3.5 text-amber-300" />
+                绑定账号
+              </>
+            ) : (
+              <>
+                <UserCog className="h-3.5 w-3.5 text-emerald-400" />
+                账号
+              </>
+            )}
+          </button>
 
           <button
             type="button"
@@ -718,6 +744,9 @@ export function LobbyScreen() {
 
       {/* ============ 战斗规则弹窗（玩家视角交互手册，严格固定 880×620px） ============ */}
       {activeModal === 'rules' && <BattleRulesModal onClose={() => setActiveModal(null)} />}
+
+      {/* ============ 账号中心弹窗（游客升级绑定 / 改昵称） ============ */}
+      {activeModal === 'account' && <AccountModal onClose={() => setActiveModal(null)} />}
     </div>
   );
 }
