@@ -1,0 +1,1053 @@
+import { useEffect, useMemo, useState } from 'react';
+import { motion } from 'framer-motion';
+import {
+  Check,
+  LogOut,
+  MessageSquare,
+  ScrollText,
+  Shield,
+  Wrench,
+} from 'lucide-react';
+import {
+  CommonProto,
+  GameStateProto,
+  isNoDeadline,
+  LoginProto,
+  meldTypeName,
+  phaseName,
+  sortHandTiles,
+  tileKindFromId,
+  tileName,
+  tileNameFromKind,
+  windName,
+  type ServerCardRow,
+} from '@mahjong-web/shared';
+import {
+  BACKGROUNDS,
+  BATTLE_UI,
+  getHeroSkillIcon,
+  getTileArtByKind,
+} from '../assets/assetMap.js';
+import { sfx } from '../audio/sfxManager.js';
+import { CutInBanner } from '../battle/CutInBanner.js';
+import { InputCollectorModal, isInstantCast, type SkillCastRequest } from '../battle/InputCollectorModal.js';
+import { MahjongTable25D } from '../battle/MahjongTable25D.js';
+import { PendingOverlays } from '../battle/PendingOverlays.js';
+import { SeatCard } from '../battle/SeatCard.js';
+import { SettleModal } from '../battle/SettleModal.js';
+import { SkillCardView } from '../battle/SkillCardView.js';
+import { computeDiscardWaitMap } from '../battle/tenpaiHint.js';
+import { TileSprite } from '../battle/TileSprite.js';
+import { isTargetTile, resolveTutorialGuide } from '../battle/tutorialGuide.js';
+import { WinDamageOverlay } from '../battle/WinDamageOverlay.js';
+import { AudioControlButton } from '../components/AudioControlButton.js';
+import { useGameStore } from '../store/gameStore.js';
+
+/**
+ * 对标《雀魂》基础体验的全屏 2.5D 麻将战局界面：
+ * - 满屏透视实木翡翠麻将桌（MahjongTable25D）占据视觉主舞台
+ * - 四角不重叠名牌 + 非遮挡左下角可折叠战报抽屉
+ * - 悬停/选中手牌自动弹出《雀魂》听牌提示浮窗（含每张剩余枚数）
+ * - 动漫角色技能/和牌横扫切入（CutInBanner）+ 真实音效开关
+ */
+export function BattleScreen() {
+  const {
+    stateSync,
+    matchMode,
+    heroes,
+    serverCards,
+    seatNicknames,
+    bannerText,
+    activeCutIns,
+    activeDiscardAnim,
+    activeWinDamage,
+    seatHpPulses,
+    lastDrawnTileId,
+    battleLogs,
+    emoteBubbles,
+    lastActionAck,
+    remainingMs,
+    setDevDrawerOpen,
+    returnToLobby,
+    abandonTutorialToLobby,
+    playSkillCard,
+    playHeroSkill,
+    endSkillPhase,
+    setSafeTiles,
+    discardTile,
+    selfKan,
+    tributeOffer,
+    sendEmote,
+  } = useGameStore();
+
+  const [selectedHandTileId, setSelectedHandTileId] = useState<number | null>(null);
+  const [hoveredHandTileId, setHoveredHandTileId] = useState<number | null>(null);
+  const [safeMode, setSafeMode] = useState(false);
+  const [activeSkillModal, setActiveSkillModal] = useState<SkillCastRequest | null>(null);
+  const [showLogDrawer, setShowLogDrawer] = useState(false);
+  const [showEmoteBar, setShowEmoteBar] = useState(false);
+  const [countdownSec, setCountdownSec] = useState<number | null>(null);
+  const [tutorialStrict, setTutorialStrict] = useState(true);
+  const [showExitConfirm, setShowExitConfirm] = useState(false);
+  const [hoveredHoldCardIdx, setHoveredHoldCardIdx] = useState<number | null>(null);
+  const [screenShake, setScreenShake] = useState<{ id: number; intensity: number } | null>(null);
+
+  // 和牌伤害光束命中瞬间（t=740ms）触发轻微整屏震动反馈
+  useEffect(() => {
+    if (!activeWinDamage || activeWinDamage.targets.length === 0) return;
+    const maxDmg = Math.max(...activeWinDamage.targets.map((t) => t.damageX10));
+    const hasKo = activeWinDamage.targets.some((t) => t.isKo);
+    const intensity = hasKo ? 11 : maxDmg >= 100 ? 8 : 5;
+    const startId = window.setTimeout(() => {
+      setScreenShake({ id: activeWinDamage.id, intensity });
+    }, 730);
+    const clearId = window.setTimeout(() => {
+      setScreenShake((cur) => (cur?.id === activeWinDamage.id ? null : cur));
+    }, 1150);
+    return () => {
+      window.clearTimeout(startId);
+      window.clearTimeout(clearId);
+    };
+  }, [activeWinDamage]);
+
+  const isTutorialMatch = matchMode === CommonProto.MatchMode.MATCH_MODE_TUTORIAL;
+  const tutorialGuide = useMemo(
+    () => (isTutorialMatch && tutorialStrict ? resolveTutorialGuide(stateSync, matchMode) : null),
+    [isTutorialMatch, tutorialStrict, stateSync, matchMode],
+  );
+
+  const cardMap = useMemo(() => {
+    const m = new Map<number, ServerCardRow>();
+    for (const c of serverCards) m.set(c.id, c);
+    return m;
+  }, [serverCards]);
+
+  const heroMap = useMemo(() => {
+    const m = new Map<number, LoginProto.HeroConfig>();
+    for (const h of heroes) m.set(h.heroId, h);
+    return m;
+  }, [heroes]);
+
+  // 实时倒计时（接入 ClockSync 单调时钟，自动识别新手局 BigInt 无超时哨兵）
+  const pendingDeadline = stateSync?.pending?.deadlineMs ?? 0n;
+  useEffect(() => {
+    if (!stateSync?.pending || stateSync.pending.kind === GameStateProto.PendingAction_Kind.PENDING_NONE) {
+      setCountdownSec(null);
+      return;
+    }
+    if (isNoDeadline(pendingDeadline)) {
+      setCountdownSec(null);
+      return;
+    }
+    const update = () => {
+      const rem = remainingMs(pendingDeadline);
+      setCountdownSec(rem === null ? null : Math.ceil(rem / 1000));
+    };
+    update();
+    const id = window.setInterval(update, 200);
+    return () => window.clearInterval(id);
+  }, [pendingDeadline, remainingMs, stateSync?.pending]);
+
+  const pendingKind = stateSync?.pending?.kind ?? GameStateProto.PendingAction_Kind.PENDING_NONE;
+  const tutorialSafeGateActive =
+    matchMode === CommonProto.MatchMode.MATCH_MODE_TUTORIAL &&
+    pendingKind === GameStateProto.PendingAction_Kind.PENDING_DISCARD &&
+    Boolean(stateSync?.pending?.canSetSafeTiles) &&
+    (stateSync?.self?.discardTiles.length ?? 0) === 2 &&
+    (stateSync?.self?.safeTileIds.length ?? 0) < 4;
+
+  useEffect(() => {
+    setSelectedHandTileId(null);
+    setHoveredHandTileId(null);
+    if (pendingKind !== GameStateProto.PendingAction_Kind.PENDING_DISCARD) {
+      setSafeMode(false);
+    } else if (tutorialSafeGateActive) {
+      // 教程局 R3 安全牌闸门：自动切入安全牌标记模式，彻底消除“点击切牌报错卡死”困惑
+      setSafeMode(true);
+    }
+  }, [pendingKind, stateSync?.stateVersion, tutorialSafeGateActive]);
+
+  // 安全牌一旦设满 4 张且处于教程安全牌闸门结束瞬间，自动退出安全牌选择态以便立即切牌
+  const currentSafeCount = stateSync?.self?.safeTileIds.length ?? 0;
+  useEffect(() => {
+    if (
+      matchMode === CommonProto.MatchMode.MATCH_MODE_TUTORIAL &&
+      pendingKind === GameStateProto.PendingAction_Kind.PENDING_DISCARD &&
+      currentSafeCount >= 4 &&
+      safeMode
+    ) {
+      setSafeMode(false);
+    }
+  }, [matchMode, pendingKind, currentSafeCount, safeMode]);
+
+  // 预计算切牌听牌提示表（仅在 3n+2 张手牌时执行，纯内存 < 1ms）
+  const discardWaitMap = useMemo(() => {
+    if (!stateSync || !stateSync.self) return new Map();
+    return computeDiscardWaitMap(stateSync);
+  }, [stateSync]);
+
+  if (!stateSync || !stateSync.self) {
+    return (
+      <div className="relative flex h-screen w-screen items-center justify-center overflow-hidden bg-slate-950 text-slate-200">
+        <img
+          src={BACKGROUNDS.battle}
+          alt="牌桌背景"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-35"
+        />
+        <div className="relative z-10 flex flex-col items-center gap-3 rounded-2xl border border-amber-400/40 bg-slate-950/90 px-8 py-6 shadow-2xl backdrop-blur">
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-amber-400 border-t-transparent" />
+          <div className="text-sm font-bold tracking-wider text-amber-200">新局洗牌配桌中...</div>
+        </div>
+      </div>
+    );
+  }
+
+  const self = stateSync.self;
+  const selfSeat = self.seat;
+
+  const oppByRel = (offset: 1 | 2 | 3) => {
+    const targetSeat = (selfSeat + offset) % 4;
+    return stateSync.opponents.find((o) => o.seat === targetSeat);
+  };
+  const rightOpp = oppByRel(1);
+  const acrossOpp = oppByRel(2);
+  const leftOpp = oppByRel(3);
+
+  const pending = stateSync.pending;
+  const isDiscardPending = pendingKind === GameStateProto.PendingAction_Kind.PENDING_DISCARD;
+  const isSkillPending = pendingKind === GameStateProto.PendingAction_Kind.PENDING_SKILL;
+  const isTributeOfferPending = pendingKind === GameStateProto.PendingAction_Kind.PENDING_TRIBUTE_OFFER;
+  const canSetSafe = isDiscardPending && Boolean(pending?.canSetSafeTiles);
+  const forcedDiscardSet = new Set(pending?.forcedDiscardTileIds ?? []);
+
+  const safeSet = new Set(self.safeTileIds);
+  const goldIdSet = new Set(self.myGoldTiles.map((g) => g.tileId));
+  const bodyguardIdSet = new Set(
+    self.activeStatuses
+      .filter((st) => st.type === CommonProto.StatusType.STATUS_SAFEBOX)
+      .flatMap((st) => st.affectedTileIds),
+  );
+  const myJiKindSet = new Set(
+    stateSync.specialTiles
+      .filter(
+        (mk) =>
+          mk.markType === CommonProto.SpecialMarkType.MARK_JI &&
+          (mk.applySeats.length === 0 || mk.applySeats.includes(selfSeat)),
+      )
+      .map((mk) => mk.kindIndex),
+  );
+  if (self.heroId === 3) myJiKindSet.add(18);
+
+  // 手牌拆分：摸入第 3n+2 张时，将“真正刚摸到的那张牌”独立放在最右侧留出物理空隙，
+  // 左侧 13（或 3n+1）张理牌后紧密贴合排列，绝不把刚摸入的牌混排到中间。
+  const { standingHand, drawnTile } = (() => {
+    if (self.handTiles.length % 3 !== 2) {
+      return { standingHand: sortHandTiles(self.handTiles), drawnTile: null as CommonProto.Tile | null };
+    }
+    const targetDrawn =
+      (lastDrawnTileId !== null ? self.handTiles.find((t) => t.tileId === lastDrawnTileId) : undefined) ??
+      self.handTiles[self.handTiles.length - 1] ??
+      null;
+    if (!targetDrawn) {
+      return { standingHand: sortHandTiles(self.handTiles), drawnTile: null as CommonProto.Tile | null };
+    }
+    const rest = self.handTiles.filter((t) => t.tileId !== targetDrawn.tileId);
+    return { standingHand: sortHandTiles(rest), drawnTile: targetDrawn };
+  })();
+  const orderedHand = drawnTile ? [...standingHand, drawnTile] : standingHand;
+
+  const marksForSeat = (seat: number) =>
+    stateSync.specialTiles.filter((mk) => mk.applySeats.includes(seat));
+
+  const activeEmoteForSeat = (seat: number) => {
+    const now = Date.now();
+    return emoteBubbles.find((b) => b.seat === seat && b.expiresAt > now)?.emoteId ?? null;
+  };
+
+  const toggleSafeTile = (tileId: number) => {
+    if (!canSetSafe) return;
+    const next = safeSet.has(tileId)
+      ? self.safeTileIds.filter((id) => id !== tileId)
+      : self.safeTileIds.length < 4
+        ? [...self.safeTileIds, tileId]
+        : self.safeTileIds;
+    setSafeTiles(next);
+  };
+
+  const handleHandTileClick = (tileId: number) => {
+    const clickedTile = self.handTiles.find((t) => t.tileId === tileId);
+    if (isTributeOfferPending) {
+      if (
+        tutorialGuide?.actionKind === 'tribute_offer' &&
+        clickedTile &&
+        !isTargetTile(clickedTile, tutorialGuide)
+      ) {
+        return;
+      }
+      tributeOffer(tileId);
+      return;
+    }
+    if (!isDiscardPending) {
+      setSelectedHandTileId((prev) => (prev === tileId ? null : tileId));
+      return;
+    }
+    if (safeMode && canSetSafe) {
+      toggleSafeTile(tileId);
+      return;
+    }
+    if (tutorialGuide?.actionKind === 'self_kan') {
+      return;
+    }
+    if (
+      tutorialGuide?.actionKind === 'discard_tile' &&
+      clickedTile &&
+      !isTargetTile(clickedTile, tutorialGuide)
+    ) {
+      return;
+    }
+    if (forcedDiscardSet.size > 0 && !forcedDiscardSet.has(tileId)) {
+      return;
+    }
+    if (selectedHandTileId === tileId) {
+      discardTile(tileId);
+      setSelectedHandTileId(null);
+    } else {
+      sfx.play('click', 0.6);
+      setSelectedHandTileId(tileId);
+    }
+  };
+
+  const handleCastSkillRequest = (req: SkillCastRequest) => {
+    if (isInstantCast(req)) {
+      if (req.kind === 'card') {
+        playSkillCard(req.cardId);
+      } else {
+        playHeroSkill(req.heroSkill.skillId);
+      }
+      return;
+    }
+    setActiveSkillModal(req);
+  };
+
+  const playableCardMap = new Map((pending?.playableCards ?? []).map((p) => [p.cardId, p]));
+
+  // 当前悬停或选中的听牌提示
+  const focusWaitTileId = hoveredHandTileId ?? selectedHandTileId;
+  const activeWaitSummary =
+    isDiscardPending && focusWaitTileId !== null ? discardWaitMap.get(focusWaitTileId) ?? null : null;
+
+  return (
+    <motion.div
+      animate={
+        screenShake
+          ? {
+              x: [
+                0,
+                -screenShake.intensity,
+                screenShake.intensity,
+                -screenShake.intensity * 0.7,
+                screenShake.intensity * 0.5,
+                0,
+              ],
+              y: [0, screenShake.intensity * 0.45, -screenShake.intensity * 0.4, screenShake.intensity * 0.25, 0],
+            }
+          : { x: 0, y: 0 }
+      }
+      transition={{ duration: 0.36, ease: 'easeOut' }}
+      className="relative flex h-screen w-screen flex-col overflow-hidden bg-[#0a1311] text-slate-100 select-none"
+    >
+      {/* 暗调雀室环境背景 */}
+      <img
+        src={BACKGROUNDS.battle}
+        alt="对局室背景"
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20 blur-[1px]"
+      />
+      <div
+        className="pointer-events-none absolute inset-0"
+        style={{
+          background:
+            'radial-gradient(ellipse at 50% 42%, rgba(16,65,51,0.35) 0%, rgba(7,14,14,0.88) 72%, rgba(4,7,10,0.98) 100%)',
+        }}
+      />
+
+      {/* ============ 顶部精简信息条（不抢牌桌视觉） ============ */}
+      <header className="relative z-30 flex items-center justify-between gap-2 px-4 pt-2.5">
+        {/* 左上：局次与阶段胶囊 */}
+        <div className="flex items-center gap-2 rounded-full border border-amber-300/25 bg-slate-950/75 px-3.5 py-1 text-xs backdrop-blur-md">
+          <span className="font-black text-amber-300">
+            {windName(stateSync.prevalentWind)} {stateSync.roundInWind} 局
+          </span>
+          <span className="text-slate-500">|</span>
+          <span className="text-slate-300">第 {stateSync.turnIndex} 回合</span>
+          <span className="text-slate-500">|</span>
+          <span className="font-medium text-emerald-300">
+            {phaseName(stateSync.phase)} · {seatNicknames[stateSync.currentSeat] || `座位${stateSync.currentSeat}`}
+          </span>
+        </div>
+
+        {/* 中上：轻提示 / 错因提示横幅（全视口宽度均可见） */}
+        {(bannerText || (lastActionAck && lastActionAck.code !== CommonProto.ErrorCode.ERR_OK)) && (
+          <div
+            className={`max-w-lg truncate rounded-full border px-4 py-1 text-xs font-bold shadow backdrop-blur ${
+              lastActionAck && lastActionAck.code !== CommonProto.ErrorCode.ERR_OK
+                ? 'border-amber-400/70 bg-amber-950/90 text-amber-200'
+                : 'border-emerald-400/35 bg-slate-950/80 text-emerald-200'
+            }`}
+          >
+            {bannerText}
+          </div>
+        )}
+
+        {/* 右上：音频控制/战报/诊断/大厅（表情入口已移至点击左下角自身头像） */}
+        <div className="flex items-center gap-1.5">
+          <AudioControlButton />
+          <button
+            onClick={() => setShowLogDrawer((v) => !v)}
+            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs backdrop-blur ${
+              showLogDrawer
+                ? 'border-sky-400/70 bg-sky-500/20 text-sky-200'
+                : 'border-slate-700/80 bg-slate-950/75 text-slate-300 hover:text-white'
+            }`}
+          >
+            <ScrollText className="h-3.5 w-3.5 text-sky-300" />
+            战报 ({battleLogs.length})
+          </button>
+          <button
+            onClick={() => setDevDrawerOpen(true)}
+            className="inline-flex items-center gap-1 rounded-full border border-slate-700/80 bg-slate-950/75 px-2.5 py-1 text-xs text-slate-300 backdrop-blur hover:text-white"
+          >
+            <Wrench className="h-3.5 w-3.5 text-emerald-400" />
+            诊断
+          </button>
+          <button
+            onClick={() => {
+              sfx.play('click', 0.65);
+              setShowExitConfirm(true);
+            }}
+            className="inline-flex items-center gap-1 rounded-full border border-slate-700/80 bg-slate-950/75 px-2.5 py-1 text-xs text-slate-300 backdrop-blur hover:border-rose-500/50 hover:text-rose-200"
+          >
+            <LogOut className="h-3.5 w-3.5" />
+            大厅
+          </button>
+        </div>
+      </header>
+
+      {/* ============ 中央 2.5D 雀魂牌桌主舞台 + 四角名牌 ============ */}
+      <main className="relative z-10 flex flex-1 items-center justify-center px-3 pb-2 pt-1">
+        {/* 2.5D 透视麻将桌本体 */}
+        <MahjongTable25D
+          stateSync={stateSync}
+          countdownSec={countdownSec}
+          activeDiscardAnim={activeDiscardAnim}
+        />
+
+        {/* 新手局 · 爱麻鹅强引导教练卡片（镜像置于右上角空区，不遮挡任何牌背/牌河，且弹窗期保持 z-[45] 可见） */}
+        {isTutorialMatch && (
+          <div className="pointer-events-auto fixed right-4 top-12 z-[45] flex w-[min(365px,36vw)] min-w-[270px] items-start gap-2.5 rounded-2xl border-2 border-amber-400/85 bg-slate-950/94 px-3 py-2 shadow-[0_12px_32px_rgba(0,0,0,0.82)] backdrop-blur-md sm:right-6">
+            <img
+              src={BATTLE_UI.npcTeaching}
+              alt="爱麻鹅教官"
+              className="h-12 w-12 shrink-0 rounded-xl border border-amber-300/65 bg-slate-900 object-cover object-top"
+            />
+            <div className="min-w-0 flex-1">
+              <div className="flex items-center justify-between gap-1.5">
+                <div className="flex items-center gap-1.5 min-w-0">
+                  <span className="truncate rounded bg-amber-400 px-1.5 py-0.5 text-[10px] font-black tracking-wide text-slate-950">
+                    {tutorialGuide ? tutorialGuide.roundLabel : tutorialStrict ? '入学实战演练' : '自由练习中'}
+                  </span>
+                  <span className="shrink-0 text-[10px] font-semibold text-emerald-300">爱麻鹅教官</span>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => setTutorialStrict((v) => !v)}
+                  className={`shrink-0 rounded-md border px-1.5 py-0.5 text-[10px] font-bold transition ${
+                    tutorialStrict
+                      ? 'border-slate-700 bg-slate-900/90 text-slate-400 hover:border-slate-500 hover:text-slate-200'
+                      : 'border-amber-400 bg-amber-500/20 text-amber-200 hover:bg-amber-500/30'
+                  }`}
+                >
+                  {tutorialStrict ? '自由操作' : '恢复引导'}
+                </button>
+              </div>
+              <p className="mt-1 text-[11px] font-bold leading-snug text-amber-50">
+                {tutorialGuide
+                  ? tutorialGuide.coachText
+                  : tutorialStrict
+                    ? '开局洗牌或对手行动中，请观察场上局势变化...'
+                    : '已切换为自由操作模式，可随时点击右上恢复强引导。'}
+              </p>
+            </div>
+          </div>
+        )}
+
+        {/* 对家名牌（顶部居中偏左，完全不挡对家牌背与弃牌河） */}
+        {acrossOpp && (
+          <div className="absolute left-2.5 top-2 z-20 hover:z-40 xl:left-5">
+            <SeatCard
+              seat={acrossOpp.seat}
+              nickname={seatNicknames[acrossOpp.seat] || acrossOpp.playerId}
+              heroId={acrossOpp.heroId}
+              heroConfig={heroMap.get(acrossOpp.heroId)}
+              tooltipPlacement="top-right"
+              hpX10={acrossOpp.hpX10}
+              hpMaxX10={acrossOpp.hpMaxX10}
+              seatWind={acrossOpp.seatWind}
+              eliminated={acrossOpp.eliminated}
+              connected={acrossOpp.connected}
+              isCurrentTurn={stateSync.currentSeat === acrossOpp.seat}
+              isDealer={stateSync.dealerSeat === acrossOpp.seat}
+              handCount={acrossOpp.handCount}
+              holdCardCount={acrossOpp.holdCardCount}
+              statuses={acrossOpp.activeStatuses}
+              specialMarks={marksForSeat(acrossOpp.seat)}
+              winRecords={acrossOpp.winRecords}
+              emoteId={activeEmoteForSeat(acrossOpp.seat)}
+              hpPulse={seatHpPulses[acrossOpp.seat] ?? null}
+              compact
+            />
+          </div>
+        )}
+
+        {/* 上家名牌（左侧中上） */}
+        {leftOpp && (
+          <div className="absolute left-2.5 top-1/2 z-20 -translate-y-1/2 hover:z-40 xl:left-5">
+            <SeatCard
+              seat={leftOpp.seat}
+              nickname={seatNicknames[leftOpp.seat] || leftOpp.playerId}
+              heroId={leftOpp.heroId}
+              heroConfig={heroMap.get(leftOpp.heroId)}
+              tooltipPlacement="right"
+              hpX10={leftOpp.hpX10}
+              hpMaxX10={leftOpp.hpMaxX10}
+              seatWind={leftOpp.seatWind}
+              eliminated={leftOpp.eliminated}
+              connected={leftOpp.connected}
+              isCurrentTurn={stateSync.currentSeat === leftOpp.seat}
+              isDealer={stateSync.dealerSeat === leftOpp.seat}
+              handCount={leftOpp.handCount}
+              holdCardCount={leftOpp.holdCardCount}
+              statuses={leftOpp.activeStatuses}
+              specialMarks={marksForSeat(leftOpp.seat)}
+              winRecords={leftOpp.winRecords}
+              emoteId={activeEmoteForSeat(leftOpp.seat)}
+              hpPulse={seatHpPulses[leftOpp.seat] ?? null}
+              compact
+            />
+          </div>
+        )}
+
+        {/* 下家名牌（右侧中上） */}
+        {rightOpp && (
+          <div className="absolute right-2.5 top-1/2 z-20 -translate-y-1/2 hover:z-40 xl:right-5">
+            <SeatCard
+              seat={rightOpp.seat}
+              nickname={seatNicknames[rightOpp.seat] || rightOpp.playerId}
+              heroId={rightOpp.heroId}
+              heroConfig={heroMap.get(rightOpp.heroId)}
+              tooltipPlacement="left"
+              hpX10={rightOpp.hpX10}
+              hpMaxX10={rightOpp.hpMaxX10}
+              seatWind={rightOpp.seatWind}
+              eliminated={rightOpp.eliminated}
+              connected={rightOpp.connected}
+              isCurrentTurn={stateSync.currentSeat === rightOpp.seat}
+              isDealer={stateSync.dealerSeat === rightOpp.seat}
+              handCount={rightOpp.handCount}
+              holdCardCount={rightOpp.holdCardCount}
+              statuses={rightOpp.activeStatuses}
+              specialMarks={marksForSeat(rightOpp.seat)}
+              winRecords={rightOpp.winRecords}
+              emoteId={activeEmoteForSeat(rightOpp.seat)}
+              hpPulse={seatHpPulses[rightOpp.seat] ?? null}
+              compact
+            />
+          </div>
+        )}
+
+        {/* 左下角非遮挡战报抽屉（打开时贴在左下角，绝不挡住右侧下家名牌！） */}
+        {showLogDrawer && (
+          <aside className="absolute bottom-2 left-4 z-30 flex max-h-60 w-80 flex-col overflow-hidden rounded-2xl border border-slate-700/90 bg-slate-950/92 shadow-2xl backdrop-blur">
+            <div className="flex items-center justify-between border-b border-slate-800 px-3 py-1.5 text-xs font-bold text-white">
+              <span className="flex items-center gap-1.5">
+                <MessageSquare className="h-3.5 w-3.5 text-sky-400" />
+                实时战报
+              </span>
+              <button onClick={() => setShowLogDrawer(false)} className="text-slate-400 hover:text-white">
+                收起
+              </button>
+            </div>
+            <div className="flex-1 overflow-y-auto p-2 text-[11px] space-y-1">
+              {battleLogs.map((log) => (
+                <div
+                  key={log.id}
+                  className={`rounded-lg px-2 py-1 ${
+                    log.tone === 'win'
+                      ? 'bg-amber-500/15 text-amber-200'
+                      : log.tone === 'damage'
+                        ? 'bg-rose-500/15 text-rose-200'
+                        : log.tone === 'skill'
+                          ? 'bg-sky-500/15 text-sky-200'
+                          : log.tone === 'warn'
+                            ? 'bg-orange-500/15 text-orange-200'
+                            : 'bg-slate-900/90 text-slate-300'
+                  }`}
+                >
+                  <span className="mr-1 font-mono text-[9px] opacity-60">{log.at}</span>
+                  {log.text}
+                </div>
+              ))}
+            </div>
+          </aside>
+        )}
+
+        {/* 《雀魂》悬停听牌浮窗（切牌阶段指向任意听牌张时自动显示所听牌种 + 余张） */}
+        {activeWaitSummary && (
+          <div className="pointer-events-none absolute bottom-3 left-1/2 z-30 flex -translate-x-1/2 items-center gap-3 rounded-2xl border border-amber-400/70 bg-slate-950/92 px-4 py-2 shadow-2xl backdrop-blur-md">
+            <div className="text-xs">
+              <div className="font-black text-amber-300">听牌提示</div>
+              <div className="font-mono text-[10px] text-emerald-300">共余 {activeWaitSummary.totalRemaining} 张</div>
+            </div>
+            <div className="flex items-center gap-2">
+              {activeWaitSummary.waits.map((w: { kindIndex: number; remaining: number }) => (
+                <div key={w.kindIndex} className="flex flex-col items-center">
+                  <img
+                    src={getTileArtByKind(w.kindIndex)}
+                    alt={tileNameFromKind(w.kindIndex)}
+                    className="h-11 w-8 object-contain drop-shadow"
+                  />
+                  <span
+                    className={`mt-0.5 font-mono text-[10px] font-bold ${
+                      w.remaining > 0 ? 'text-amber-200' : 'text-rose-400'
+                    }`}
+                  >
+                    余{w.remaining}
+                  </span>
+                </div>
+              ))}
+            </div>
+          </div>
+        )}
+      </main>
+
+      {/* ============ 底部手牌排架 + 自家名牌 + 技能卡与英雄技 ============ */}
+      <footer className="relative z-30 border-t border-amber-300/20 bg-gradient-to-t from-slate-950 via-slate-950/92 to-slate-950/70 px-3 pb-3 pt-2 backdrop-blur-md">
+        <div className="mx-auto flex max-w-[1400px] flex-col gap-2">
+          {/* 上行：自家名牌 | 上下文浮空动作按钮 | 备用技能卡 3 槽 */}
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <SeatCard
+              seat={selfSeat}
+              nickname={seatNicknames[selfSeat] || self.playerId}
+              heroId={self.heroId}
+              heroConfig={heroMap.get(self.heroId)}
+              tooltipPlacement="top"
+              hpX10={self.hpX10}
+              hpMaxX10={self.hpMaxX10}
+              ap={self.ap}
+              apMax={self.apMax}
+              seatWind={self.seatWind}
+              eliminated={self.eliminated}
+              isCurrentTurn={stateSync.currentSeat === selfSeat}
+              isDealer={stateSync.dealerSeat === selfSeat}
+              isSelf
+              statuses={self.activeStatuses}
+              specialMarks={marksForSeat(selfSeat)}
+              winRecords={self.winRecords}
+              emoteId={activeEmoteForSeat(selfSeat)}
+              hpPulse={seatHpPulses[selfSeat] ?? null}
+              emotePickerOpen={showEmoteBar}
+              onAvatarClick={() => {
+                sfx.play('click', 0.65);
+                setShowEmoteBar((v) => !v);
+              }}
+              onSelectEmote={(eid) => {
+                sendEmote(eid);
+                setShowEmoteBar(false);
+              }}
+              onCloseEmotePicker={() => setShowEmoteBar(false)}
+            />
+
+            {/* 阶段动作操作条 */}
+            <div className="flex flex-wrap items-center justify-center gap-2">
+              {isSkillPending && (
+                <>
+                  {(pending?.usableHeroSkills ?? []).map((hs) => {
+                    const icon = getHeroSkillIcon(hs.skillId, hs.usable);
+                    const lockedByTutorial = Boolean(tutorialGuide);
+                    return (
+                      <button
+                        key={hs.skillId}
+                        disabled={!hs.usable || lockedByTutorial}
+                        title={hs.usable ? `消耗 ${hs.apCost} AP` : CommonProto.errorCodeToJSON(hs.reason)}
+                        onClick={() => handleCastSkillRequest({ kind: 'hero', heroSkill: hs })}
+                        className="inline-flex items-center gap-1.5 rounded-xl border border-sky-400/50 bg-slate-900/90 px-2.5 py-1.5 text-xs font-bold text-sky-100 transition hover:scale-105 hover:border-amber-400 disabled:cursor-not-allowed disabled:opacity-40"
+                      >
+                        {icon ? (
+                          <img src={icon} alt={hs.name} className="h-8 w-auto object-contain" />
+                        ) : (
+                          <span>
+                            {hs.name} ({hs.apCost}AP)
+                          </span>
+                        )}
+                      </button>
+                    );
+                  })}
+
+                  <button
+                    disabled={tutorialGuide?.actionKind === 'cast_reserve_card'}
+                    onClick={endSkillPhase}
+                    className={`relative inline-flex items-center gap-1.5 rounded-full border px-6 py-2 text-sm font-black text-white transition disabled:cursor-not-allowed disabled:opacity-35 disabled:grayscale ${
+                      tutorialGuide?.actionKind === 'end_skill_phase'
+                        ? 'border-amber-200 bg-gradient-to-r from-emerald-500 to-teal-400 ring-2 ring-amber-300 shadow-[0_0_26px_rgba(251,191,36,0.75)] hover:scale-105'
+                        : 'border-emerald-300/60 bg-gradient-to-r from-emerald-600 to-teal-500 shadow-[0_0_20px_rgba(16,185,129,0.5)] hover:scale-105'
+                    }`}
+                  >
+                    <Check className="h-4 w-4" />
+                    结束技能阶段（进入摸牌）
+                    {tutorialGuide?.actionKind === 'end_skill_phase' && (
+                      <img
+                        src={BATTLE_UI.tutorialHand}
+                        alt="引导点击"
+                        className="pointer-events-none absolute -right-4 -top-5 h-8 w-8 animate-bounce object-contain drop-shadow-[0_4px_8px_rgba(0,0,0,0.95)]"
+                      />
+                    )}
+                  </button>
+                </>
+              )}
+
+              {isDiscardPending && (
+                <>
+                  {tutorialSafeGateActive && (
+                    <div className="flex flex-wrap items-center gap-2 rounded-full border-2 border-amber-400 bg-amber-500/20 px-3.5 py-1 text-xs font-black text-amber-100 shadow-[0_0_20px_rgba(245,158,11,0.55)]">
+                      <Shield className="h-4 w-4 shrink-0 text-amber-300" />
+                      <span>
+                        安全牌教学：请先点击手牌标记满 4 张安全牌 ({self.safeTileIds.length}/4) 后再切牌
+                      </span>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          const firstFour = standingHand.slice(0, 4).map((t) => t.tileId);
+                          setSafeTiles(firstFour);
+                          setSafeMode(false);
+                        }}
+                        className="relative rounded-full bg-amber-400 px-2.5 py-0.5 text-[11px] font-black text-slate-950 hover:bg-amber-300"
+                      >
+                        一键标记 4 张
+                        {tutorialGuide?.actionKind === 'mark_safe_tiles' && (
+                          <img
+                            src={BATTLE_UI.tutorialHand}
+                            alt="一键标记"
+                            className="pointer-events-none absolute -right-4 -top-5 h-7 w-7 animate-bounce object-contain drop-shadow-[0_3px_6px_rgba(0,0,0,0.95)]"
+                          />
+                        )}
+                      </button>
+                    </div>
+                  )}
+
+                  {canSetSafe && (
+                    <button
+                      onClick={() => setSafeMode((v) => !v)}
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-1.5 text-xs font-bold transition ${
+                        safeMode
+                          ? 'border-amber-300 bg-amber-500 text-slate-950 shadow-[0_0_16px_rgba(245,158,11,0.7)]'
+                          : 'border-amber-400/50 bg-amber-500/15 text-amber-200 hover:bg-amber-500/25'
+                      }`}
+                    >
+                      <Shield className="h-3.5 w-3.5" />
+                      {safeMode
+                        ? `安全牌选择中 (${self.safeTileIds.length}/4)`
+                        : `安全牌 (${self.safeTileIds.length}/4)`}
+                    </button>
+                  )}
+
+                  {(pending?.selfKanOptions ?? []).map((opt, idx) => (
+                    <button
+                      key={idx}
+                      onClick={() => selfKan(opt.kanType, opt.tileIds)}
+                      className={`relative rounded-full border bg-gradient-to-r from-indigo-600 to-violet-600 px-4 py-1.5 text-xs font-black text-white shadow-lg transition hover:scale-105 ${
+                        tutorialGuide?.actionKind === 'self_kan'
+                          ? 'border-amber-200 ring-2 ring-amber-300 shadow-[0_0_24px_rgba(251,191,36,0.8)]'
+                          : 'border-indigo-300/70'
+                      }`}
+                    >
+                      {meldTypeName(opt.kanType)} · {tileNameFromKind(opt.kindIndex)}
+                      {tutorialGuide?.actionKind === 'self_kan' && (
+                        <img
+                          src={BATTLE_UI.tutorialHand}
+                          alt="引导暗杠"
+                          className="pointer-events-none absolute -right-4 -top-5 h-8 w-8 animate-bounce object-contain drop-shadow-[0_4px_8px_rgba(0,0,0,0.95)]"
+                        />
+                      )}
+                    </button>
+                  ))}
+
+                  {selectedHandTileId !== null && !safeMode && (
+                    <button
+                      onClick={() => {
+                        discardTile(selectedHandTileId);
+                        setSelectedHandTileId(null);
+                      }}
+                      className="relative rounded-full border border-amber-200 bg-gradient-to-r from-amber-500 to-orange-500 px-5 py-1.5 text-sm font-black text-slate-950 shadow-[0_0_18px_rgba(245,158,11,0.65)] transition hover:scale-105"
+                    >
+                      切出【{tileName(self.handTiles.find((t) => t.tileId === selectedHandTileId))}】
+                      {tutorialGuide?.actionKind === 'discard_tile' && (
+                        <img
+                          src={BATTLE_UI.tutorialHand}
+                          alt="确认切出"
+                          className="pointer-events-none absolute -right-4 -top-5 h-8 w-8 animate-bounce object-contain drop-shadow-[0_4px_8px_rgba(0,0,0,0.95)]"
+                        />
+                      )}
+                    </button>
+                  )}
+                </>
+              )}
+
+              {!isSkillPending && !isDiscardPending && (
+                <span className="rounded-full bg-slate-900/80 px-4 py-1 text-xs text-slate-400">
+                  {isTributeOfferPending
+                    ? '上贡阶段：请在下方手牌点击 1 张牌上贡'
+                    : `等待 ${seatNicknames[stateSync.currentSeat] || `座位${stateSync.currentSeat}`} 行动...`}
+                </span>
+              )}
+            </div>
+
+            {/* 备用技能卡 3 槽（外层 div 响应 hover，即使禁用态也可悬停展开完整卡面阅读效果） */}
+            <div className="flex items-center gap-2">
+              <div className="text-right text-[10px] text-slate-400">
+                <div className="font-bold text-slate-300">备用卡 {self.holdCards.length}/3</div>
+                <div className="font-mono">冷却 {self.cooldownCards.length}</div>
+              </div>
+              <div className="flex gap-2">
+                {self.holdCards.map((cid, idx) => {
+                  const row = cardMap.get(cid);
+                  const playable = playableCardMap.get(cid);
+                  const isGuidedCard =
+                    tutorialGuide?.actionKind === 'cast_reserve_card' && tutorialGuide.targetCardId === cid;
+                  const lockedByTutorial =
+                    isSkillPending &&
+                    Boolean(tutorialGuide) &&
+                    !isGuidedCard;
+                  const usable = Boolean(isSkillPending && playable?.usable && row && !lockedByTutorial);
+                  const disabledHint = !isSkillPending
+                    ? '仅在技能阶段可施放'
+                    : lockedByTutorial
+                      ? '请先按当前教学引导操作'
+                      : playable && !playable.usable
+                        ? playable.reason === CommonProto.ErrorCode.ERR_NOT_ENOUGH_AP
+                          ? 'AP 不足'
+                          : CommonProto.errorCodeToJSON(playable.reason)
+                        : '';
+                  return (
+                    <div
+                      key={`${cid}-${idx}`}
+                      className="relative"
+                      onMouseEnter={() => setHoveredHoldCardIdx(idx)}
+                      onMouseLeave={() => setHoveredHoldCardIdx((cur) => (cur === idx ? null : cur))}
+                    >
+                      <button
+                        type="button"
+                        disabled={!usable}
+                        onClick={() => {
+                          if (usable && row && playable) {
+                            setHoveredHoldCardIdx(null);
+                            handleCastSkillRequest({ kind: 'card', cardId: cid, cardRow: row, playable });
+                          }
+                        }}
+                        className={`relative rounded-[12px] p-0.5 transition-all duration-150 ${
+                          isGuidedCard && usable
+                            ? 'ring-2 ring-amber-300 shadow-[0_0_24px_rgba(251,191,36,0.85)] hover:-translate-y-2 hover:scale-105 cursor-pointer'
+                            : usable
+                              ? 'ring-1 ring-amber-400/90 shadow-[0_0_14px_rgba(251,191,36,0.45)] hover:-translate-y-2 hover:scale-105 cursor-pointer'
+                              : 'opacity-70 hover:opacity-100 cursor-not-allowed'
+                        }`}
+                      >
+                        <SkillCardView card={row} cardId={cid} size="xs" selected={isGuidedCard && usable} />
+                        {isGuidedCard && usable && (
+                          <img
+                            src={BATTLE_UI.tutorialHand}
+                            alt="引导施放"
+                            className="pointer-events-none absolute -top-6 left-1/2 z-30 h-8 w-8 -translate-x-1/2 animate-bounce object-contain drop-shadow-[0_4px_8px_rgba(0,0,0,0.95)]"
+                          />
+                        )}
+                      </button>
+
+                      {/* 悬停浮出的完整大卡面预览 */}
+                      {hoveredHoldCardIdx === idx && (
+                        <div className="pointer-events-none absolute bottom-full right-0 z-50 mb-3 flex flex-col items-center gap-1.5 rounded-2xl border-2 border-amber-300/75 bg-slate-950/94 p-2 shadow-[0_22px_64px_rgba(0,0,0,0.92)] backdrop-blur-md">
+                          <SkillCardView card={row} cardId={cid} size="lg" />
+                          <span
+                            className={`rounded-full px-3 py-0.5 text-[11px] font-black ${
+                              usable
+                                ? 'bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-400/50'
+                                : 'bg-slate-800 text-amber-200 ring-1 ring-slate-600'
+                            }`}
+                          >
+                            {usable ? '点击立即施放' : disabledHint || '当前不可施放'}
+                          </span>
+                        </div>
+                      )}
+                    </div>
+                  );
+                })}
+                {Array.from({ length: Math.max(0, 3 - self.holdCards.length) }).map((_, i) => (
+                  <div
+                    key={`empty-${i}`}
+                    className="flex aspect-[5/7] w-[72px] items-center justify-center rounded-[10px] border border-dashed border-slate-700/80 bg-slate-900/40 text-[10px] text-slate-600"
+                  >
+                    空槽
+                  </div>
+                ))}
+              </div>
+            </div>
+          </div>
+
+          {/* 下行：直立 2.5D 大手牌排架（左侧立牌无缝紧密贴合，最右侧摸入牌留出清晰物理空隙） */}
+          <div className="flex items-end justify-center pb-0.5 pt-3">
+            {orderedHand.map((t) => {
+              const isSeparatedDrawn = drawnTile !== null && t.tileId === drawnTile.tileId;
+              const isSafe = safeSet.has(t.tileId);
+              const isGold = goldIdSet.has(t.tileId);
+              const isJi = myJiKindSet.has(tileKindFromId(t.tileId));
+              const isGuidedTileAction =
+                (isDiscardPending && !safeMode && tutorialGuide?.actionKind === 'discard_tile') ||
+                (isTributeOfferPending && tutorialGuide?.actionKind === 'tribute_offer');
+              const isGuidedTile = isGuidedTileAction && isTargetTile(t, tutorialGuide);
+              const isForced = forcedDiscardSet.has(t.tileId) || isGuidedTile;
+              const lockedByGuide =
+                (isDiscardPending && !safeMode && tutorialGuide?.actionKind === 'self_kan') ||
+                (isGuidedTileAction && !isGuidedTile);
+              const disabled = lockedByGuide || (isDiscardPending && forcedDiscardSet.size > 0 && !forcedDiscardSet.has(t.tileId));
+              const isTenpaiDrop = isDiscardPending && discardWaitMap.has(t.tileId);
+              return (
+                <TileSprite
+                  key={t.tileId}
+                  tile={t}
+                  size="hand"
+                  variant="hand"
+                  separated={isSeparatedDrawn}
+                  isNewlyDrawn={isSeparatedDrawn && lastDrawnTileId === t.tileId}
+                  selected={selectedHandTileId === t.tileId}
+                  isSafe={isSafe}
+                  isGold={isGold}
+                  isJi={isJi}
+                  isBodyguard={bodyguardIdSet.has(t.tileId)}
+                  isForced={isForced}
+                  isTenpaiDrop={isTenpaiDrop}
+                  showTutorialPointer={isGuidedTile && selectedHandTileId !== t.tileId}
+                  disabled={disabled}
+                  onMouseEnter={() => setHoveredHandTileId(t.tileId)}
+                  onMouseLeave={() => setHoveredHandTileId((prev) => (prev === t.tileId ? null : prev))}
+                  onClick={() => handleHandTileClick(t.tileId)}
+                  onDoubleClick={() => {
+                    if (isDiscardPending && !safeMode && !disabled) {
+                      discardTile(t.tileId);
+                      setSelectedHandTileId(null);
+                    }
+                  }}
+                  onContextMenu={(e) => {
+                    e.preventDefault();
+                    toggleSafeTile(t.tileId);
+                  }}
+                />
+              );
+            })}
+          </div>
+        </div>
+      </footer>
+
+      {/* 动漫技能 / 鸣牌立绘横扫切入层 */}
+      <CutInBanner cutIns={activeCutIns} />
+
+      {/* 全屏和牌元素光束、冲击波与大号伤害跳字演出层 */}
+      <WinDamageOverlay event={activeWinDamage} selfSeat={selfSeat} seatNicknames={seatNicknames} />
+
+      {/* 各类 Pending 浮空按钮与弹窗 */}
+      <PendingOverlays
+        stateSync={stateSync}
+        cardMap={cardMap}
+        tutorialGuide={tutorialGuide}
+        onOpenSkillModal={handleCastSkillRequest}
+      />
+
+      {/* 统一技能/卡牌参数收集器 */}
+      {activeSkillModal && (
+        <InputCollectorModal
+          request={activeSkillModal}
+          stateSync={stateSync}
+          seatNicknames={seatNicknames}
+          tutorialGuide={tutorialGuide}
+          onCancel={() => setActiveSkillModal(null)}
+          onConfirm={(params) => {
+            if (activeSkillModal.kind === 'card') {
+              playSkillCard(activeSkillModal.cardId, params);
+            } else {
+              playHeroSkill(activeSkillModal.heroSkill.skillId, params);
+            }
+            setActiveSkillModal(null);
+          }}
+        />
+      )}
+
+      {/* 返回大厅二次确认弹窗（新手局确认退出时解散当前房间） */}
+      {showExitConfirm && (
+        <div
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          onClick={() => setShowExitConfirm(false)}
+        >
+          <div
+            className="w-full max-w-md overflow-hidden rounded-2xl border-2 border-amber-400/75 bg-slate-950 shadow-[0_24px_60px_rgba(0,0,0,0.85)]"
+            onClick={(e) => e.stopPropagation()}
+          >
+            <div className="border-b border-slate-800 bg-gradient-to-r from-rose-950/60 via-slate-900 to-slate-900 px-5 py-3.5">
+              <h3 className="text-base font-black text-amber-200">
+                {isTutorialMatch ? '确认退出新手教学？' : '确认返回学院大厅？'}
+              </h3>
+            </div>
+            <div className="px-5 py-4 text-sm leading-relaxed text-slate-300">
+              {isTutorialMatch ? (
+                <>
+                  现在返回大厅将视为<span className="font-bold text-rose-300">退出本次新手教学对局</span>，系统会立即
+                  <span className="font-bold text-amber-200">解散当前教学房间</span>，下次进入「入学回顾」将从头开始体验。
+                </>
+              ) : (
+                <>
+                  返回学院大厅后对局仍会在后台保留，您可以随时通过大厅顶部横幅重新回到本局牌桌。
+                </>
+              )}
+            </div>
+            <div className="flex items-center justify-end gap-2.5 border-t border-slate-800 bg-slate-900/70 px-5 py-3">
+              <button
+                type="button"
+                onClick={() => setShowExitConfirm(false)}
+                className="rounded-xl border border-slate-700 bg-slate-900 px-4 py-2 text-xs font-bold text-slate-300 transition hover:border-slate-500 hover:text-white"
+              >
+                {isTutorialMatch ? '继续教学' : '留在牌桌'}
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  sfx.play('click', 0.7);
+                  setShowExitConfirm(false);
+                  if (isTutorialMatch) {
+                    void abandonTutorialToLobby();
+                  } else {
+                    returnToLobby();
+                  }
+                }}
+                className={`rounded-xl px-4 py-2 text-xs font-black text-white shadow-lg transition hover:brightness-110 ${
+                  isTutorialMatch
+                    ? 'bg-gradient-to-r from-rose-600 to-red-600'
+                    : 'bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950'
+                }`}
+              >
+                {isTutorialMatch ? '确认退出并解散房间' : '返回大厅'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* 淘汰保密结算与终局结算页 */}
+      <SettleModal />
+    </motion.div>
+  );
+}

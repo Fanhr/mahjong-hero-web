@@ -1,0 +1,28 @@
+[Unit]
+Description=MahjongHero WebSocket to TCP Gateway
+After=network-online.target mahjong-hero-server.service
+Wants=network-online.target mahjong-hero-server.service
+StartLimitIntervalSec=300
+StartLimitBurst=10
+
+[Service]
+Type=simple
+User=ubuntu
+Group=ubuntu
+WorkingDirectory=/srv/mahjong/gateway
+EnvironmentFile=/srv/mahjong/gateway.env
+ExecStart=/usr/bin/node /srv/mahjong/gateway/packages/ws-gateway/dist/index.js
+
+Restart=always
+RestartSec=2
+KillSignal=SIGTERM
+TimeoutStopSec=15
+LimitNOFILE=65535
+MemoryMax=512M
+
+StandardOutput=journal
+StandardError=journal
+SyslogIdentifier=mahjong_ws_gateway
+
+[Install]
+WantedBy=multi-user.target

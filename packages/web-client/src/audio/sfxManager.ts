@@ -1,0 +1,555 @@
+export type SfxKey =
+  | 'tileDrop'
+  | 'tileWash'
+  | 'safeLock'
+  | 'safeUnlock'
+  | 'cardDrop'
+  | 'cardWash'
+  | 'button'
+  | 'buttonAlt'
+  | 'click'
+  | 'diceRoll'
+  | 'goldGet'
+  | 'whoosh'
+  | 'knock'
+  | 'hitCharacter'
+  | 'error';
+
+export type BgmScene = 'none' | 'lobby' | 'battle';
+export type HeroActionVoice = 'chi' | 'pon' | 'kan' | 'ron' | 'tsumo';
+
+const SFX_URLS: Record<SfxKey, string> = {
+  tileDrop: '/assets/audio/sfx/mahjong-drop.m4a',
+  tileWash: '/assets/audio/sfx/mahjong-wash.m4a',
+  safeLock: '/assets/audio/sfx/safe-mahjong-lock.m4a',
+  safeUnlock: '/assets/audio/sfx/safe-mahjong-unlock.m4a',
+  cardDrop: '/assets/audio/sfx/card-drop.m4a',
+  cardWash: '/assets/audio/sfx/card-wash.m4a',
+  button: '/assets/audio/sfx/button-click.m4a',
+  buttonAlt: '/assets/audio/sfx/button-click2.m4a',
+  click: '/assets/audio/sfx/bubble-click.m4a',
+  diceRoll: '/assets/audio/sfx/dice-roll.m4a',
+  goldGet: '/assets/audio/sfx/gold-get.m4a',
+  whoosh: '/assets/audio/sfx/whoosh.m4a',
+  knock: '/assets/audio/sfx/single-knock.m4a',
+  hitCharacter: '/assets/audio/characters/Basic_Issue/Hit-Character.m4a',
+  error: '/assets/audio/sfx/error.m4a',
+};
+
+const BGM_PLAYLISTS: Record<Exclude<BgmScene, 'none'>, string[]> = {
+  lobby: [
+    '/assets/audio/bgm/Lobby-1.m4a',
+    '/assets/audio/bgm/Lobby-2.m4a',
+    '/assets/audio/bgm/Lobby-3.m4a',
+  ],
+  battle: [
+    '/assets/audio/bgm/Battle-1.m4a',
+    '/assets/audio/bgm/Battle-2.m4a',
+    '/assets/audio/bgm/Battle-3.m4a',
+    '/assets/audio/bgm/Battle-4.m4a',
+  ],
+};
+
+const HERO_VOICE_PREFIX: Record<number, string> = {
+  1: 'XiaoYao',
+  2: 'XiJin',
+  3: 'GeDa',
+  4: 'Mio',
+  5: 'AiMaE',
+};
+
+const HERO_ACTION_SUFFIX: Record<HeroActionVoice, string> = {
+  chi: 'Chi',
+  pon: 'Peng',
+  kan: 'Gang',
+  ron: 'HuLa',
+  tsumo: 'ZiMo',
+};
+
+/** 英雄专属和牌冲击特效音（对应五大学派/角色风格） */
+const HERO_WIN_ELEMENT_SFX: Record<number, string> = {
+  1: '/assets/audio/characters/Basic_Issue/Hu-Fire.m4a', // 小幺 · 烈焰学院
+  2: '/assets/audio/characters/Basic_Issue/Hu-Flow.m4a', // 汐金 · 观澜学院
+  3: '/assets/audio/characters/Basic_Issue/Hu-Canon.m4a', // 咯哒 · 山鸣学院
+  4: '/assets/audio/characters/Basic_Issue/Hu-Electric.m4a', // 澪 · 静水/雷电
+  5: '/assets/audio/characters/Basic_Issue/Hu-Basic-Sword.m4a', // 爱麻鹅 · 陪练
+};
+
+/** 英雄专属技能语音（1:1 对齐 KPL EventPerformer.cs 与 CharacterVoice 表） */
+const HERO_SKILL_VOICE_URLS: Record<number, string> = {
+  1001: '/assets/audio/characters/Skills/XiaoYao-TiaoShi.m4a',
+  1002: '/assets/audio/characters/Skills/XiaoYao-DingQue.m4a',
+  1003: '/assets/audio/characters/Skills/XiaoYao-XiongBian.m4a',
+  1101: '/assets/audio/characters/Skills/XiJin-SanJinDao.m4a',
+  1102: '/assets/audio/characters/Skills/XiJin-DuoJin.m4a',
+  1103: '/assets/audio/characters/Skills/XiJin-LianJin.m4a',
+  1201: '/assets/audio/characters/Skills/GeDa-ChongFengJi.m4a',
+  1202: '/assets/audio/characters/Skills/GeDa-FanJi.m4a',
+  1203: '/assets/audio/characters/Skills/GeDa-ShengDan.m4a',
+  1301: '/assets/audio/characters/Skills/Mio-WuHui.m4a',
+  1303: '/assets/audio/characters/Skills/Mio-Riichi.m4a',
+  1401: '/assets/audio/characters/Skills/AiMaE-RuiXue.m4a',
+  1402: '/assets/audio/characters/Skills/AiMaE-WenZhong.m4a',
+  1403: '/assets/audio/characters/Skills/AiMaE-HuiGou.m4a',
+};
+
+const MUTE_KEY = 'mh_web_sfx_muted';
+const BGM_VOL_KEY = 'mh_web_bgm_vol';
+const SFX_VOL_KEY = 'mh_web_sfx_vol';
+
+function clamp01(v: number): number {
+  return Math.max(0, Math.min(1, v));
+}
+
+function loadSavedNumber(key: string, fallback: number): number {
+  if (typeof window === 'undefined') return fallback;
+  try {
+    const raw = window.localStorage.getItem(key);
+    if (raw === null) return fallback;
+    const n = Number(raw);
+    return Number.isFinite(n) ? clamp01(n) : fallback;
+  } catch {
+    return fallback;
+  }
+}
+
+/** Fisher-Yates 洗牌队列：复刻 KPL AudioManager.BgmPlaylist，保证不重复连播 */
+class ShufflePlaylist {
+  private bag: string[] = [];
+  private cursor = 0;
+  private lastUrl: string | null = null;
+
+  constructor(private readonly tracks: readonly string[]) {}
+
+  next(): string | null {
+    if (this.tracks.length === 0) return null;
+    if (this.cursor >= this.bag.length) {
+      this.bag = [...this.tracks];
+      for (let i = this.bag.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [this.bag[i], this.bag[j]] = [this.bag[j]!, this.bag[i]!];
+      }
+      if (this.bag.length > 1 && this.bag[0] === this.lastUrl) {
+        const swap = 1 + Math.floor(Math.random() * (this.bag.length - 1));
+        [this.bag[0], this.bag[swap]] = [this.bag[swap]!, this.bag[0]!];
+      }
+      this.cursor = 0;
+    }
+    this.lastUrl = this.bag[this.cursor++] ?? null;
+    return this.lastUrl;
+  }
+}
+
+export interface AudioSnapshot {
+  muted: boolean;
+  bgmVolume: number;
+  sfxVolume: number;
+  bgmScene: BgmScene;
+  currentTrackName: string | null;
+  autoplayBlocked: boolean;
+}
+
+class AudioManager {
+  private muted = false;
+  private bgmVolume = 0.34;
+  private sfxVolume = 0.72;
+  private bgmScene: BgmScene = 'none';
+  private activeBgm: HTMLAudioElement | null = null;
+  private fadeTimer: ReturnType<typeof setInterval> | null = null;
+  private currentTrackUrl: string | null = null;
+  private autoplayBlocked = false;
+  private gestureHooked = false;
+  private audioCtx: AudioContext | null = null;
+  private readonly listeners = new Set<() => void>();
+
+  private readonly playlists: Record<Exclude<BgmScene, 'none'>, ShufflePlaylist> = {
+    lobby: new ShufflePlaylist(BGM_PLAYLISTS.lobby),
+    battle: new ShufflePlaylist(BGM_PLAYLISTS.battle),
+  };
+
+  constructor() {
+    if (typeof window !== 'undefined') {
+      try {
+        this.muted = window.localStorage.getItem(MUTE_KEY) === '1';
+      } catch {
+        this.muted = false;
+      }
+      this.bgmVolume = loadSavedNumber(BGM_VOL_KEY, 0.34);
+      this.sfxVolume = loadSavedNumber(SFX_VOL_KEY, 0.72);
+    }
+  }
+
+  get isMuted(): boolean {
+    return this.muted;
+  }
+
+  getSnapshot(): AudioSnapshot {
+    const trackName = this.currentTrackUrl
+      ? this.currentTrackUrl.split('/').pop()?.replace(/\.m4a$/i, '') ?? null
+      : null;
+    return {
+      muted: this.muted,
+      bgmVolume: this.bgmVolume,
+      sfxVolume: this.sfxVolume,
+      bgmScene: this.bgmScene,
+      currentTrackName: trackName,
+      autoplayBlocked: this.autoplayBlocked,
+    };
+  }
+
+  subscribe(fn: () => void): () => void {
+    this.listeners.add(fn);
+    return () => {
+      this.listeners.delete(fn);
+    };
+  }
+
+  private emit(): void {
+    for (const fn of this.listeners) fn();
+  }
+
+  private ensureGestureUnlock(): void {
+    if (this.gestureHooked || typeof window === 'undefined') return;
+    this.gestureHooked = true;
+    const unlock = () => {
+      this.gestureHooked = false;
+      window.removeEventListener('pointerdown', unlock, true);
+      window.removeEventListener('keydown', unlock, true);
+      if (this.autoplayBlocked && !this.muted && this.bgmScene !== 'none') {
+        this.resumeActiveBgm();
+      }
+    };
+    window.addEventListener('pointerdown', unlock, true);
+    window.addEventListener('keydown', unlock, true);
+  }
+
+  private resumeActiveBgm(): void {
+    if (this.muted || this.bgmScene === 'none') return;
+    if (this.activeBgm) {
+      this.activeBgm.volume = this.bgmVolume;
+      void this.activeBgm
+        .play()
+        .then(() => {
+          this.autoplayBlocked = false;
+          this.emit();
+        })
+        .catch(() => {
+          this.autoplayBlocked = true;
+          this.ensureGestureUnlock();
+          this.emit();
+        });
+    } else {
+      this.startNextTrack(this.bgmScene, 450);
+    }
+  }
+
+  setMuted(muted: boolean): void {
+    this.muted = muted;
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem(MUTE_KEY, muted ? '1' : '0');
+      } catch {
+        // ignore
+      }
+    }
+    if (this.activeBgm) {
+      if (muted) {
+        this.activeBgm.pause();
+      } else if (this.bgmScene !== 'none') {
+        this.resumeActiveBgm();
+      }
+    } else if (!muted && this.bgmScene !== 'none') {
+      this.startNextTrack(this.bgmScene, 350);
+    }
+    this.emit();
+  }
+
+  setBgmVolume(vol: number): void {
+    this.bgmVolume = clamp01(vol);
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem(BGM_VOL_KEY, String(this.bgmVolume));
+      } catch {
+        // ignore
+      }
+    }
+    if (this.activeBgm && !this.muted) {
+      this.activeBgm.volume = this.bgmVolume;
+    }
+    this.emit();
+  }
+
+  setSfxVolume(vol: number): void {
+    this.sfxVolume = clamp01(vol);
+    if (typeof window !== 'undefined') {
+      try {
+        window.localStorage.setItem(SFX_VOL_KEY, String(this.sfxVolume));
+      } catch {
+        // ignore
+      }
+    }
+    this.emit();
+  }
+
+  /** 切换场景 BGM（同一场景不重头打断；不同场景执行平滑交叉淡化） */
+  setBgmScene(scene: BgmScene): void {
+    if (scene === this.bgmScene) {
+      if (this.autoplayBlocked && !this.muted && scene !== 'none') {
+        this.ensureGestureUnlock();
+      }
+      return;
+    }
+    this.bgmScene = scene;
+    if (scene === 'none') {
+      this.fadeOutAndStop(this.activeBgm, 300);
+      this.activeBgm = null;
+      this.currentTrackUrl = null;
+      this.emit();
+      return;
+    }
+    this.startNextTrack(scene, 550);
+  }
+
+  /** 手动切到当前场景洗牌队列的下一首 BGM */
+  nextBgmTrack(): void {
+    if (this.bgmScene === 'none') return;
+    this.startNextTrack(this.bgmScene, 350);
+  }
+
+  private fadeOutAndStop(audio: HTMLAudioElement | null, durationMs: number): void {
+    if (!audio) return;
+    const startVol = audio.volume;
+    const steps = Math.max(1, Math.round(durationMs / 35));
+    let step = 0;
+    const timer = setInterval(() => {
+      step++;
+      const nextVol = startVol * Math.max(0, 1 - step / steps);
+      try {
+        audio.volume = clamp01(nextVol);
+      } catch {
+        // ignore
+      }
+      if (step >= steps) {
+        clearInterval(timer);
+        try {
+          audio.pause();
+          audio.src = '';
+        } catch {
+          // ignore
+        }
+      }
+    }, 35);
+  }
+
+  private startNextTrack(scene: Exclude<BgmScene, 'none'>, fadeDurationMs: number): void {
+    if (typeof Audio === 'undefined') return;
+    const url = this.playlists[scene].next();
+    if (!url) return;
+
+    const prevAudio = this.activeBgm;
+    if (prevAudio) {
+      this.fadeOutAndStop(prevAudio, fadeDurationMs);
+    }
+    if (this.fadeTimer) {
+      clearInterval(this.fadeTimer);
+      this.fadeTimer = null;
+    }
+
+    const nextAudio = new Audio(url);
+    nextAudio.preload = 'auto';
+    nextAudio.volume = 0;
+    nextAudio.onended = () => {
+      if (this.activeBgm === nextAudio && this.bgmScene === scene) {
+        this.startNextTrack(scene, 250);
+      }
+    };
+
+    this.activeBgm = nextAudio;
+    this.currentTrackUrl = url;
+    this.emit();
+
+    if (this.muted) return;
+
+    void nextAudio
+      .play()
+      .then(() => {
+        this.autoplayBlocked = false;
+        this.emit();
+        const steps = Math.max(1, Math.round(fadeDurationMs / 35));
+        let step = 0;
+        this.fadeTimer = setInterval(() => {
+          step++;
+          if (this.activeBgm !== nextAudio || this.muted) {
+            if (this.fadeTimer) clearInterval(this.fadeTimer);
+            this.fadeTimer = null;
+            return;
+          }
+          nextAudio.volume = clamp01(this.bgmVolume * Math.min(1, step / steps));
+          if (step >= steps) {
+            if (this.fadeTimer) clearInterval(this.fadeTimer);
+            this.fadeTimer = null;
+          }
+        }, 35);
+      })
+      .catch(() => {
+        // 浏览器首次手势前阻止自动播放：记录状态并在首个点击/按键后无缝续播
+        this.autoplayBlocked = true;
+        this.ensureGestureUnlock();
+        this.emit();
+      });
+  }
+
+  playUrl(url: string, volumeScale = 1): void {
+    if (this.muted || typeof Audio === 'undefined') return;
+    try {
+      const audio = new Audio(url);
+      audio.volume = clamp01(this.sfxVolume * volumeScale);
+      void audio.play().catch(() => {
+        // Ignore browser autoplay block prior to first gesture
+      });
+    } catch {
+      // Ignore in non-DOM test environments
+    }
+  }
+
+  play(key: SfxKey, volumeScale = 1): void {
+    this.playUrl(SFX_URLS[key], volumeScale);
+  }
+
+  /** 播放角色专属吃/碰/杠/荣和/自摸语音 */
+  playHeroActionVoice(heroId: number, action: HeroActionVoice, volumeScale = 1.05): void {
+    const prefix = HERO_VOICE_PREFIX[heroId] ?? 'AiMaE';
+    const suffix = HERO_ACTION_SUFFIX[action];
+    this.playUrl(`/assets/audio/characters/Basic_Issue/${prefix}-${suffix}.m4a`, volumeScale);
+  }
+
+  /** 播放角色专属和牌元素冲击音效（烈焰/观澜/炮击/雷电/剑气） */
+  playHeroWinSfx(heroId: number, volumeScale = 0.85): void {
+    const url = HERO_WIN_ELEMENT_SFX[heroId] ?? HERO_WIN_ELEMENT_SFX[5]!;
+    this.playUrl(url, volumeScale);
+  }
+
+  /** 播放角色专属技能触发语音（精准区分咯哒冲锋鸡成功与反噬） */
+  playHeroSkillVoice(heroSkillId: number, opts?: { isFail?: boolean }): boolean {
+    if (heroSkillId === 1201 && opts?.isFail) {
+      this.playUrl('/assets/audio/characters/Skills/GeDa-ChongFengJi-Fail.m4a', 1.08);
+      return true;
+    }
+    const url = HERO_SKILL_VOICE_URLS[heroSkillId];
+    if (!url) return false;
+    this.playUrl(url, 1.08);
+    return true;
+  }
+
+  private ensureAudioContext(): AudioContext | null {
+    if (typeof window === 'undefined') return null;
+    const Ctx = window.AudioContext || (window as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
+    if (!Ctx) return null;
+    if (!this.audioCtx) {
+      this.audioCtx = new Ctx();
+    }
+    if (this.audioCtx.state === 'suspended') {
+      void this.audioCtx.resume().catch(() => {
+        // Ignore gesture block
+      });
+    }
+    return this.audioCtx;
+  }
+
+  /**
+   * 和牌伤害命中音效：
+   * 叠加原生 Hit-Character.m4a 击打声与 Web Audio 低频冲击震荡 + 瞬态爆裂音，
+   * 按伤害量级（重击 >= 10.0）与是否击杀（KO）增强低音下潜与尾音力度。
+   */
+  playWinDamageImpact(opts: { damageX10: number; isKo: boolean }): void {
+    if (this.muted) return;
+    const heavy = opts.damageX10 >= 100 || opts.isKo;
+    this.play('hitCharacter', heavy ? 1.1 : 0.92);
+
+    const ctx = this.ensureAudioContext();
+    if (!ctx) return;
+    try {
+      const now = ctx.currentTime;
+      const masterGain = clamp01(this.sfxVolume * (opts.isKo ? 0.58 : heavy ? 0.45 : 0.34));
+
+      // 1) 低频重击下潜（Sub-bass thump）
+      const osc = ctx.createOscillator();
+      const oscGain = ctx.createGain();
+      osc.type = opts.isKo ? 'sawtooth' : 'triangle';
+      osc.frequency.setValueAtTime(opts.isKo ? 135 : heavy ? 155 : 180, now);
+      osc.frequency.exponentialRampToValueAtTime(opts.isKo ? 28 : 42, now + (opts.isKo ? 0.46 : 0.28));
+      oscGain.gain.setValueAtTime(0.001, now);
+      oscGain.gain.linearRampToValueAtTime(masterGain, now + 0.012);
+      oscGain.gain.exponentialRampToValueAtTime(0.001, now + (opts.isKo ? 0.52 : 0.32));
+
+      const lowpass = ctx.createBiquadFilter();
+      lowpass.type = 'lowpass';
+      lowpass.frequency.setValueAtTime(opts.isKo ? 640 : 480, now);
+      lowpass.frequency.exponentialRampToValueAtTime(90, now + 0.35);
+
+      osc.connect(lowpass);
+      lowpass.connect(oscGain);
+      oscGain.connect(ctx.destination);
+      osc.start(now);
+      osc.stop(now + (opts.isKo ? 0.55 : 0.35));
+
+      // 2) 短促爆裂噪音瞬态（Impact crack）
+      const duration = opts.isKo ? 0.24 : 0.14;
+      const bufferSize = Math.floor(ctx.sampleRate * duration);
+      const buffer = ctx.createBuffer(1, bufferSize, ctx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) {
+        data[i] = (Math.random() * 2 - 1) * Math.exp(-i / (bufferSize * 0.22));
+      }
+      const noise = ctx.createBufferSource();
+      noise.buffer = buffer;
+
+      const bandpass = ctx.createBiquadFilter();
+      bandpass.type = 'bandpass';
+      bandpass.frequency.setValueAtTime(opts.isKo ? 1400 : 1800, now);
+      bandpass.Q.value = 0.85;
+
+      const noiseGain = ctx.createGain();
+      noiseGain.gain.setValueAtTime(masterGain * (opts.isKo ? 0.72 : 0.45), now);
+      noiseGain.gain.exponentialRampToValueAtTime(0.001, now + duration);
+
+      noise.connect(bandpass);
+      bandpass.connect(noiseGain);
+      noiseGain.connect(ctx.destination);
+      noise.start(now);
+      noise.stop(now + duration);
+    } catch {
+      // Ignore audio synth errors in restricted browsers
+    }
+  }
+
+  /** 回血轻盈晶莹泛音音效（光合作用 / 休养生息 / 生生不息等） */
+  playHealSfx(): void {
+    if (this.muted) return;
+    const ctx = this.ensureAudioContext();
+    if (!ctx) return;
+    try {
+      const now = ctx.currentTime;
+      const notes = [523.25, 659.25, 783.99]; // C5 -> E5 -> G5
+      const vol = clamp01(this.sfxVolume * 0.18);
+      notes.forEach((freq, i) => {
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        const start = now + i * 0.06;
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, start);
+        gain.gain.setValueAtTime(0.001, start);
+        gain.gain.linearRampToValueAtTime(vol, start + 0.015);
+        gain.gain.exponentialRampToValueAtTime(0.001, start + 0.34);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start(start);
+        osc.stop(start + 0.36);
+      });
+    } catch {
+      // Ignore
+    }
+  }
+}
+
+export const sfx = new AudioManager();

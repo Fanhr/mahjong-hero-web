@@ -1,0 +1,13 @@
+# 接管 MahjongHero C++ 与网关文本日志，防止单日暴涨打满 40GB SSD
+# 说明：C++ Logger 持有当天打开的 ofstream，因此必须使用 copytruncate
+/srv/mahjong/logs/server-*.log /srv/mahjong/logs/gateway*.log {
+    daily
+    rotate 14
+    maxsize 200M
+    missingok
+    notifempty
+    compress
+    delaycompress
+    copytruncate
+    create 0644 ubuntu ubuntu
+}

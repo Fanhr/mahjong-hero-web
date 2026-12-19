@@ -1,0 +1,30 @@
+{
+  "name": "@mahjong-web/web-client",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "dev": "PATH=\"$PWD/../../.tools/node/bin:$PATH\" vite --host 0.0.0.0 --port 5173",
+    "build": "tsc -p tsconfig.json --noEmit && PATH=\"$PWD/../../.tools/node/bin:$PATH\" vite build",
+    "preview": "PATH=\"$PWD/../../.tools/node/bin:$PATH\" vite preview --host 0.0.0.0 --port 4173",
+    "typecheck": "tsc -p tsconfig.json --noEmit"
+  },
+  "dependencies": {
+    "@mahjong-web/shared": "*",
+    "framer-motion": "^11.15.0",
+    "lucide-react": "^0.468.0",
+    "pixi.js": "^8.6.6",
+    "react": "^18.3.1",
+    "react-dom": "^18.3.1",
+    "zustand": "^5.0.2"
+  },
+  "devDependencies": {
+    "@types/react": "^18.3.12",
+    "@types/react-dom": "^18.3.1",
+    "@vitejs/plugin-react": "^4.3.4",
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.4.49",
+    "tailwindcss": "^3.4.16",
+    "vite": "^5.4.11"
+  }
+}

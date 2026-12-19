@@ -1,0 +1,1478 @@
+import { create } from 'zustand';
+import { subscribeWithSelector } from 'zustand/middleware';
+import {
+  CommonProto,
+  formatX10,
+  GameActionProto,
+  GameStateProto,
+  LoginProto,
+  MatchProto,
+  meldTypeName,
+  MsgId,
+  RoomProto,
+  type AssetsManifest,
+  type ConfigSyncReport,
+  type ServerCardRow,
+  type ServerPacket,
+} from '@mahjong-web/shared';
+import type { ActiveCutIn } from '../battle/CutInBanner.js';
+import type { SeatHpPulse, WinDamageAnimEvent } from '../battle/WinDamageOverlay.js';
+import type { CutInEventKind } from '../assets/assetMap.js';
+import { sfx } from '../audio/sfxManager.js';
+import type { ClockSyncSnapshot } from '../net/ClockSync.js';
+import { SessionClient, type FrameTraceEntry } from '../net/SessionClient.js';
+import type { TransportState } from '../net/WsTransport.js';
+
+export type AppScreen = 'login' | 'lobby' | 'room' | 'battle';
+
+export interface BattleLogEntry {
+  id: number;
+  at: string;
+  tone: 'info' | 'win' | 'damage' | 'skill' | 'meld' | 'warn';
+  text: string;
+}
+
+export interface EmoteBubble {
+  seat: number;
+  emoteId: number;
+  expiresAt: number;
+}
+
+export interface DiscardAnimEvent {
+  id: number;
+  seat: number;
+  tile: CommonProto.Tile;
+  discardIndex: number;
+}
+
+const SESSION_STORAGE_KEY = 'mahjong_web_session_v1';
+
+interface SavedSession {
+  wsUrl: string;
+  account: string;
+}
+
+function loadSavedSession(): SavedSession | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    const raw = window.sessionStorage.getItem(SESSION_STORAGE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<SavedSession>;
+    if (typeof parsed.wsUrl === 'string' && typeof parsed.account === 'string' && parsed.account) {
+      return { wsUrl: parsed.wsUrl, account: parsed.account };
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+function saveSession(wsUrl: string, account: string): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.sessionStorage.setItem(SESSION_STORAGE_KEY, JSON.stringify({ wsUrl, account }));
+  } catch {
+    // ignore storage quota errors
+  }
+}
+
+function clearSavedSession(): void {
+  if (typeof window === 'undefined') return;
+  try {
+    window.sessionStorage.removeItem(SESSION_STORAGE_KEY);
+  } catch {
+    // ignore
+  }
+}
+
+function getDefaultWsUrl(): string {
+  const saved = loadSavedSession();
+  if (saved?.wsUrl) return saved.wsUrl;
+  if (typeof window === 'undefined') return 'ws://127.0.0.1:9528/ws';
+  const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+  const host = window.location.hostname || '127.0.0.1';
+  return `${proto}//${host}:9528/ws`;
+}
+
+export interface GameStoreState {
+  // Navigation & dev drawer
+  screen: AppScreen;
+  devDrawerOpen: boolean;
+
+  // Connection & auth
+  wsUrl: string;
+  transportState: TransportState;
+  clock: ClockSyncSnapshot;
+  playerId: string | null;
+  account: LoginProto.AccountInfo | null;
+  heroes: LoginProto.HeroConfig[];
+  resumableRoomId: string;
+  lastError: string | null;
+  lastKick: LoginProto.KickNotify | null;
+  autoReconnecting: boolean;
+  traces: FrameTraceEntry[];
+
+  // Static config & asset manifest
+  configReport: ConfigSyncReport | null;
+  serverCards: ServerCardRow[];
+  assetsManifest: AssetsManifest | null;
+
+  // Lobby & Room state
+  selectedHeroId: number;
+  matching: boolean;
+  matchQueueSize: number;
+  matchStartedAt: number | null;
+  matchMode: CommonProto.MatchMode;
+  matchFound: MatchProto.MatchFoundNotify | null;
+  roomState: RoomProto.RoomStateNotify | null;
+  seatNicknames: Record<number, string>;
+
+  // Authoritative Battle state
+  gameStart: RoomProto.GameStartNotify | null;
+  stateSync: GameStateProto.StateSync | null;
+  lastStateVersion: bigint;
+  lastActionAck: GameStateProto.ActionAck | null;
+  tributeReveal: GameStateProto.TributeRevealNotify | null;
+  inspectResult: GameStateProto.InspectHandResult | null;
+  settleDetail: GameStateProto.SettleDetail | null;
+  gameOver: GameStateProto.GameOverEvent | null;
+  bannerText: string | null;
+  activeCutIns: ActiveCutIn[];
+  activeDiscardAnim: DiscardAnimEvent | null;
+  activeWinDamage: WinDamageAnimEvent | null;
+  seatHpPulses: Record<number, SeatHpPulse>;
+  lastDrawnTileId: number | null;
+  battleLogs: BattleLogEntry[];
+  emoteBubbles: EmoteBubble[];
+
+  // UI/System actions
+  setScreen: (screen: AppScreen) => void;
+  setDevDrawerOpen: (open: boolean) => void;
+  setWsUrl: (url: string) => void;
+  clearError: () => void;
+  clearTraces: () => void;
+  previewEndgameRiver: () => void;
+  previewFullMelds: () => void;
+  previewWinDamage: () => void;
+  previewReserveSwap: () => void;
+  setStaticData: (
+    configReport: ConfigSyncReport | null,
+    serverCards: ServerCardRow[],
+    assetsManifest: AssetsManifest | null,
+  ) => void;
+
+  // Network & Auth actions
+  connect: () => Promise<boolean>;
+  disconnect: () => void;
+  loginWithAutoConnect: (account: string, isNewAccount: boolean) => Promise<void>;
+  resumeGame: (roomId?: string) => void;
+  tryAutoReconnectOnBoot: () => Promise<void>;
+  ping: () => void;
+  remainingMs: (deadlineMs: bigint) => number | null;
+
+  // Lobby & Room actions
+  selectHero: (heroId: number) => void;
+  joinMatch: (mode: CommonProto.MatchMode, heroId?: number) => void;
+  cancelMatch: () => void;
+  sendReady: (ready?: boolean) => void;
+  returnToLobby: () => void;
+  abandonTutorialToLobby: () => void;
+
+  // 12 In-Game ClientAction senders
+  chooseDrawCard: (chosen: CommonProto.CardId, replaceTarget?: CommonProto.CardId) => void;
+  redrawCard: () => void;
+  playSkillCard: (cardId: CommonProto.CardId, params?: Partial<GameActionProto.SkillParams>) => void;
+  playHeroSkill: (heroSkillId: number, params?: Partial<GameActionProto.SkillParams>) => void;
+  endSkillPhase: () => void;
+  declareTsumo: (declare: boolean) => void;
+  setSafeTiles: (safeTileIds: number[]) => void;
+  discardTile: (tileId: number) => void;
+  respondMeld: (type: GameActionProto.RespondMeldAction_RespondType, useTileIds?: number[]) => void;
+  selfKan: (kanType: CommonProto.MeldType, tileIds: number[]) => void;
+  tributeOffer: (tileId: number) => void;
+  tributeDecide: (swap: boolean, offeredTileId?: number, myTileId?: number) => void;
+  skillTargetResponse: (payload: Partial<GameActionProto.SkillTargetResponseAction>) => void;
+  sendEmote: (emoteId: number) => void;
+  dismissInspectResult: () => void;
+}
+
+let clientSingleton: SessionClient | null = null;
+let battleLogSeq = 1;
+let cutInSeq = 1;
+let cutInTimer: ReturnType<typeof setTimeout> | null = null;
+let discardAnimSeq = 1;
+let discardAnimTimer: ReturnType<typeof setTimeout> | null = null;
+let winDamageSeq = 1;
+let winDamageTimer: ReturnType<typeof setTimeout> | null = null;
+let winDamageImpactTimers: Array<ReturnType<typeof setTimeout>> = [];
+let hpPulseSeq = 1;
+const recentWinDamageAt = new Map<number, number>();
+let pendingLoginAccount = '';
+let triedAutoRegisterFallback = false;
+let pendingMatchAfterLogin: { heroId: number; mode: CommonProto.MatchMode } | null = null;
+
+function nowClockStr(): string {
+  const d = new Date();
+  return `${String(d.getHours()).padStart(2, '0')}:${String(d.getMinutes()).padStart(2, '0')}:${String(
+    d.getSeconds(),
+  ).padStart(2, '0')}`;
+}
+
+export const useGameStore = create<GameStoreState>()(
+  subscribeWithSelector((set, get) => {
+    const pushLog = (tone: BattleLogEntry['tone'], text: string, showBanner = false) => {
+      const entry: BattleLogEntry = {
+        id: battleLogSeq++,
+        at: nowClockStr(),
+        tone,
+        text,
+      };
+      set((s) => ({
+        battleLogs: [entry, ...s.battleLogs].slice(0, 100),
+        bannerText: showBanner ? text : s.bannerText,
+      }));
+    };
+
+    const ensureClient = (): SessionClient => {
+      if (clientSingleton) return clientSingleton;
+      clientSingleton = new SessionClient({
+        onTransportState: (transportState) => set({ transportState }),
+        onClockSync: (clock) => set({ clock }),
+        onTrace: (entry) =>
+          set((s) => ({
+            traces: [entry, ...s.traces].slice(0, 120),
+          })),
+        onDisconnected: () => {
+          set({ transportState: 'disconnected', matching: false, matchStartedAt: null });
+        },
+        onPacket: (packet: ServerPacket) => {
+          handleServerPacket(packet);
+        },
+      });
+      return clientSingleton;
+    };
+
+    const handleServerPacket = (packet: ServerPacket) => {
+      switch (packet.msgId) {
+        case MsgId.S_LOGIN_RESP: {
+          const resp = packet.body;
+          if (resp.code === CommonProto.ErrorCode.ERR_OK) {
+            triedAutoRegisterFallback = false;
+            const acct = resp.account ?? null;
+            const preferredHero = acct && acct.lastHero >= 1 && acct.lastHero <= 4 ? acct.lastHero : 3;
+            saveSession(get().wsUrl, pendingLoginAccount || resp.playerId);
+            const queuedMatch = pendingMatchAfterLogin;
+            pendingMatchAfterLogin = null;
+            set({
+              playerId: resp.playerId,
+              account: acct,
+              heroes: resp.heroes,
+              selectedHeroId: queuedMatch ? queuedMatch.heroId : preferredHero,
+              resumableRoomId: resp.resumableRoomId,
+              lastError: null,
+              autoReconnecting: false,
+              screen: resp.resumableRoomId ? get().screen : 'lobby',
+            });
+            // 若服务端提示有可恢复对局，自动拉回战局（覆盖 F5 刷新无缝重连！）
+            if (resp.resumableRoomId) {
+              pushLog('info', `检测到进行中的对局 ${resp.resumableRoomId}，正在恢复...`, true);
+              ensureClient().resumeGame(resp.resumableRoomId);
+            } else if (queuedMatch) {
+              ensureClient().joinMatch(queuedMatch.heroId, queuedMatch.mode);
+            }
+          } else if (
+            resp.code === CommonProto.ErrorCode.ERR_AUTH_FAILED &&
+            (get().autoReconnecting || pendingMatchAfterLogin !== null) &&
+            pendingLoginAccount &&
+            !triedAutoRegisterFallback
+          ) {
+            // 本地内存服重启后旧临时账号失效：自动无缝重新注册并继续进入大厅/匹配
+            triedAutoRegisterFallback = true;
+            ensureClient().login(pendingLoginAccount, true);
+          } else {
+            pendingMatchAfterLogin = null;
+            triedAutoRegisterFallback = false;
+            set({
+              lastError: `登录失败：${CommonProto.errorCodeToJSON(resp.code)}`,
+              autoReconnecting: false,
+              matching: false,
+              matchStartedAt: null,
+            });
+          }
+          break;
+        }
+
+        case MsgId.S_RESUME_GAME_RESP: {
+          const resp = packet.body;
+          if (resp.code === CommonProto.ErrorCode.ERR_OK) {
+            set({
+              resumableRoomId: '',
+              screen: 'battle',
+              lastError: null,
+            });
+            pushLog('info', `已重连回房间 ${resp.roomId}`, true);
+          } else {
+            set({
+              resumableRoomId: '',
+              screen: 'lobby',
+              lastError: `重连失败 (${CommonProto.errorCodeToJSON(resp.code)})，已返回大厅`,
+            });
+          }
+          break;
+        }
+
+        case MsgId.S_KICK: {
+          const kick = packet.body;
+          if (kick.reason === LoginProto.KickNotify_Reason.KICK_ROOM_DISSOLVED) {
+            set({
+              roomState: null,
+              matchFound: null,
+              matching: false,
+              screen: 'lobby',
+              lastError: `房间已解散：${kick.detail || '玩家超时未准备'}`,
+            });
+          } else {
+            clearSavedSession();
+            set({
+              lastKick: kick,
+              screen: 'login',
+              matching: false,
+              lastError: `连接已断开 (${LoginProto.kickNotify_ReasonToJSON(kick.reason)}): ${kick.detail}`,
+            });
+          }
+          break;
+        }
+
+        case MsgId.S_JOIN_MATCH_RESP: {
+          const resp = packet.body;
+          if (resp.code === CommonProto.ErrorCode.ERR_OK) {
+            set({
+              matching: true,
+              matchQueueSize: resp.queueSize,
+              matchStartedAt: get().matchStartedAt ?? Date.now(),
+              lastError: null,
+            });
+          } else {
+            set({
+              matching: false,
+              matchStartedAt: null,
+              lastError: `匹配失败：${CommonProto.errorCodeToJSON(resp.code)}`,
+            });
+          }
+          break;
+        }
+
+        case MsgId.S_CANCEL_MATCH_RESP: {
+          set({ matching: false, matchQueueSize: 0, matchStartedAt: null });
+          break;
+        }
+
+        case MsgId.S_MATCH_FOUND: {
+          const mf = packet.body;
+          const names: Record<number, string> = {};
+          for (const p of mf.players) {
+            names[p.seat] = p.nickname || p.playerId;
+          }
+          set({
+            matching: false,
+            matchStartedAt: null,
+            matchFound: mf,
+            seatNicknames: names,
+            screen: 'room',
+            lastError: null,
+          });
+          // 匹配成功后自动发送一次准备，提升体验（玩家也可在房间页查看座位）
+          ensureClient().ready(true);
+          break;
+        }
+
+        case MsgId.S_ROOM_STATE: {
+          const rs = packet.body;
+          const names: Record<number, string> = { ...get().seatNicknames };
+          for (const seat of rs.seats) {
+            names[seat.seat] = seat.nickname || seat.playerId;
+          }
+          set({
+            roomState: rs,
+            matchMode: rs.mode,
+            seatNicknames: names,
+            screen: get().screen === 'battle' ? 'battle' : 'room',
+          });
+          break;
+        }
+
+        case MsgId.S_GAME_START: {
+          const gs = packet.body;
+          cutInQueue.length = 0;
+          cutInGroupKind = null;
+          if (cutInTimer) {
+            clearTimeout(cutInTimer);
+            cutInTimer = null;
+          }
+          if (winDamageTimer) {
+            clearTimeout(winDamageTimer);
+            winDamageTimer = null;
+          }
+          for (const t of winDamageImpactTimers) clearTimeout(t);
+          winDamageImpactTimers = [];
+          recentWinDamageAt.clear();
+          sfx.play('tileWash', 0.85);
+          setTimeout(() => sfx.play('diceRoll', 0.78), 260);
+          set({
+            gameStart: gs,
+            stateSync: null,
+            lastStateVersion: -1n,
+            lastActionAck: null,
+            tributeReveal: null,
+            inspectResult: null,
+            settleDetail: null,
+            gameOver: null,
+            activeCutIns: [],
+            activeDiscardAnim: null,
+            activeWinDamage: null,
+            seatHpPulses: {},
+            lastDrawnTileId: null,
+            battleLogs: [],
+            bannerText: `第 ${gs.roundIndex} 局开始！`,
+            screen: 'battle',
+          });
+          pushLog('info', `对局开始！房间 ${gs.roomId} · 起家座位 ${gs.dealerSeat}`, true);
+          break;
+        }
+
+        case MsgId.S_SERVER_MESSAGE: {
+          handleBattleServerMessage(packet.body);
+          break;
+        }
+
+        default:
+          break;
+      }
+    };
+
+    const seatLabel = (seat: number): string => {
+      const s = get();
+      const nick = s.seatNicknames[seat];
+      const selfSeat = s.stateSync?.self?.seat;
+      if (seat === selfSeat) return nick ? `${nick}(你)` : `座位${seat}(你)`;
+      return nick || `座位${seat}`;
+    };
+
+    const heroIdForSeat = (seat: number): number => {
+      const s = get();
+      if (s.stateSync?.self?.seat === seat && s.stateSync.self.heroId > 0) {
+        return s.stateSync.self.heroId;
+      }
+      const opp = s.stateSync?.opponents.find((o) => o.seat === seat);
+      if (opp && opp.heroId > 0) return opp.heroId;
+      const rs = s.roomState?.seats.find((x) => x.seat === seat);
+      if (rs && rs.heroId > 0) return rs.heroId;
+      if (s.stateSync?.self?.seat === seat) return s.selectedHeroId || 3;
+      return 5;
+    };
+
+    // 切入队列：同一瞬间的一炮多响（多个荣和）并发同屏展示（自家居主位）；
+    // 其余后续演出（例如别人和牌或技能反应）排入队列依次播完，绝不覆盖刚刚触发的英雄立绘！
+    const cutInQueue: ActiveCutIn[] = [];
+    let cutInGroupKind: CutInEventKind | null = null;
+    let cutInGroupStartedAt = 0;
+
+    const flushNextCutInQueue = () => {
+      if (cutInQueue.length === 0) {
+        cutInGroupKind = null;
+        set({ activeCutIns: [] });
+        return;
+      }
+      const nextItem = cutInQueue.shift()!;
+      const batch: ActiveCutIn[] = [nextItem];
+      // 若队列里还有连续的同类型荣和（一炮多响），打包同屏展示
+      while (
+        nextItem.kind === 'ron' &&
+        cutInQueue.length > 0 &&
+        cutInQueue[0]!.kind === 'ron' &&
+        !batch.some((b) => b.seat === cutInQueue[0]!.seat)
+      ) {
+        batch.push(cutInQueue.shift()!);
+      }
+      cutInGroupKind = nextItem.kind;
+      cutInGroupStartedAt = Date.now();
+      set({ activeCutIns: batch });
+      const duration = nextItem.kind === 'ron' || nextItem.kind === 'tsumo' ? 2200 : 1650;
+      if (cutInTimer) clearTimeout(cutInTimer);
+      cutInTimer = setTimeout(flushNextCutInQueue, duration);
+    };
+
+    const triggerCutIn = (seat: number, kind: CutInEventKind, label: string, heroSkillId?: number) => {
+      const selfSeat = get().stateSync?.self?.seat;
+      const next: ActiveCutIn = {
+        id: cutInSeq++,
+        seat,
+        heroId: heroIdForSeat(seat),
+        isSelf: selfSeat !== undefined && seat === selfSeat,
+        kind,
+        heroSkillId,
+        label,
+        actorName: seatLabel(seat),
+      };
+
+      const current = get().activeCutIns;
+      const now = Date.now();
+
+      // 1) 正在播荣和且 450ms 内又来另一家荣和 -> 一炮多响并发同屏展示（绝不覆盖自家立绘！）
+      if (
+        current.length > 0 &&
+        kind === 'ron' &&
+        cutInGroupKind === 'ron' &&
+        now - cutInGroupStartedAt <= 450 &&
+        !current.some((c) => c.seat === seat)
+      ) {
+        set({ activeCutIns: [...current, next] });
+        if (cutInTimer) clearTimeout(cutInTimer);
+        cutInTimer = setTimeout(flushNextCutInQueue, 2400);
+        return;
+      }
+
+      // 2) 当前无播报 -> 立即播放
+      if (current.length === 0) {
+        cutInGroupKind = kind;
+        cutInGroupStartedAt = now;
+        set({ activeCutIns: [next] });
+        const duration = kind === 'ron' || kind === 'tsumo' ? 2200 : 1650;
+        if (cutInTimer) clearTimeout(cutInTimer);
+        cutInTimer = setTimeout(flushNextCutInQueue, duration);
+        return;
+      }
+
+      // 3) 当前正在播放其他英雄切入 -> 排队顺延播放（最多保留 3 条防积压）
+      if (cutInQueue.length < 3) {
+        cutInQueue.push(next);
+      }
+    };
+
+    const pushSeatHpPulse = (seat: number, deltaX10: number, isKo = false) => {
+      if (deltaX10 === 0) return;
+      const pulse: SeatHpPulse = {
+        id: hpPulseSeq++,
+        seat,
+        deltaX10,
+        isKo,
+        createdAt: Date.now(),
+      };
+      set((s) => ({
+        seatHpPulses: {
+          ...s.seatHpPulses,
+          [seat]: pulse,
+        },
+      }));
+      window.setTimeout(() => {
+        set((s) => {
+          if (s.seatHpPulses[seat]?.id !== pulse.id) return {};
+          const next = { ...s.seatHpPulses };
+          delete next[seat];
+          return { seatHpPulses: next };
+        });
+      }, 1700);
+    };
+
+    const launchWinDamageChoreography = (
+      winnerSeat: number,
+      winnerHeroId: number,
+      winType: CommonProto.WinType,
+      damages: Array<{ targetSeat: number; damageX10: number; hpAfterX10: number }>,
+      coinReward: bigint,
+    ) => {
+      const isTsumo = winType === CommonProto.WinType.WIN_TSUMO;
+      const wType = isTsumo ? '自摸' : '荣和';
+      const now = Date.now();
+      const targets = damages
+        .filter((d) => d.damageX10 > 0)
+        .map((d) => ({
+          seat: d.targetSeat,
+          damageX10: d.damageX10,
+          hpAfterX10: d.hpAfterX10,
+          isKo: d.hpAfterX10 <= 0,
+        }));
+
+      for (const t of targets) {
+        recentWinDamageAt.set(t.seat, now);
+      }
+
+      if (winDamageTimer) clearTimeout(winDamageTimer);
+      for (const t of winDamageImpactTimers) clearTimeout(t);
+      winDamageImpactTimers = [];
+
+      // t=0ms: 英雄胡牌语音 + 立绘切入 + 全屏和牌伤害事件启动
+      sfx.playHeroActionVoice(winnerHeroId, isTsumo ? 'tsumo' : 'ron');
+      triggerCutIn(winnerSeat, isTsumo ? 'tsumo' : 'ron', `${wType}和牌！`);
+
+      const animEvent: WinDamageAnimEvent = {
+        id: winDamageSeq++,
+        winnerSeat,
+        winnerHeroId,
+        winType,
+        targets,
+        coinReward,
+        createdAt: now,
+      };
+      set({ activeWinDamage: animEvent });
+
+      // t=280ms: 英雄专属元素蓄力/发射冲击音（烈焰/观澜/炮击/雷电/剑气）
+      winDamageImpactTimers.push(
+        setTimeout(() => {
+          sfx.playHeroWinSfx(winnerHeroId, 0.95);
+        }, 280),
+      );
+
+      // t=740ms (+110ms stagger per target): 命中爆裂音 + 各受害者 SeatCard 受击抖动与掉血反馈
+      targets.forEach((t, idx) => {
+        winDamageImpactTimers.push(
+          setTimeout(() => {
+            sfx.playWinDamageImpact({ damageX10: t.damageX10, isKo: t.isKo });
+            pushSeatHpPulse(t.seat, -t.damageX10, t.isKo);
+          }, 740 + idx * 110),
+        );
+      });
+
+      // t=1180ms: 雀币到账音效
+      winDamageImpactTimers.push(
+        setTimeout(() => {
+          sfx.play('goldGet', 0.8);
+        }, 1180),
+      );
+
+      winDamageTimer = setTimeout(() => {
+        set((s) => (s.activeWinDamage?.id === animEvent.id ? { activeWinDamage: null } : {}));
+      }, 2550);
+    };
+
+    const triggerDiscardAnim = (seat: number, tile: CommonProto.Tile, discardIndex: number, isOpponent: boolean) => {
+      if (discardAnimTimer) clearTimeout(discardAnimTimer);
+      const next: DiscardAnimEvent = {
+        id: discardAnimSeq++,
+        seat,
+        tile,
+        discardIndex,
+      };
+      if (isOpponent) {
+        // 对手切牌落地拍桌声（与原 DiscardHandAnimation.cs 第 10 帧落牌音效口径一致）
+        setTimeout(() => sfx.play('tileDrop', 0.85), 140);
+      }
+      set({ activeDiscardAnim: next });
+      discardAnimTimer = setTimeout(() => {
+        set((s) => (s.activeDiscardAnim?.id === next.id ? { activeDiscardAnim: null } : {}));
+      }, 580);
+    };
+
+    const handleBattleServerMessage = (msg: GameStateProto.ServerMessage) => {
+      if (msg.stateSync) {
+        const next = msg.stateSync;
+        const prevSync = get().stateSync;
+        const prevVer = get().lastStateVersion;
+        // 严格版本单调前进 + 全量替换（proto3 零值不上线，严禁浅合并）
+        if (next.stateVersion >= prevVer) {
+          const pendingKind = next.pending?.kind ?? GameStateProto.PendingAction_Kind.PENDING_NONE;
+
+          // 1) 精准识别刚摸入的那张牌（用于手牌最右侧物理分离空隙）
+          let nextLastDrawn = get().lastDrawnTileId;
+          const nextHand = next.self?.handTiles ?? [];
+          if (nextHand.length % 3 !== 2) {
+            nextLastDrawn = null;
+          } else {
+            const prevHand = prevSync?.self?.handTiles ?? [];
+            const prevIds = new Set(prevHand.map((t) => t.tileId));
+            const added = nextHand.filter((t) => !prevIds.has(t.tileId));
+            if (added.length === 1) {
+              nextLastDrawn = added[0]!.tileId;
+            } else if (nextLastDrawn === null || !nextHand.some((t) => t.tileId === nextLastDrawn)) {
+              nextLastDrawn = nextHand[nextHand.length - 1]?.tileId ?? null;
+            }
+          }
+
+          // 2) 检测本帧哪家新增了弃牌 -> 触发 2.5D 切牌手部掠影与飞入落桌动效
+          if (prevSync && prevSync.roundIndex === next.roundIndex) {
+            const selfPrevLen = prevSync.self?.discardTiles.length ?? 0;
+            const selfNextLen = next.self?.discardTiles.length ?? 0;
+            if (next.self && selfNextLen === selfPrevLen + 1) {
+              const t = next.self.discardTiles[selfNextLen - 1]!;
+              triggerDiscardAnim(next.self.seat, t, selfNextLen - 1, false);
+            } else {
+              for (const opp of next.opponents) {
+                const prevOpp = prevSync.opponents.find((o) => o.seat === opp.seat);
+                const prevLen = prevOpp?.discardTiles.length ?? 0;
+                if (opp.discardTiles.length === prevLen + 1) {
+                  const t = opp.discardTiles[opp.discardTiles.length - 1]!;
+                  triggerDiscardAnim(opp.seat, t, opp.discardTiles.length - 1, true);
+                  break;
+                }
+              }
+            }
+          }
+
+          set({
+            stateSync: next,
+            lastStateVersion: next.stateVersion,
+            lastDrawnTileId: nextLastDrawn,
+            screen: 'battle',
+            // 离开上贡决策阶段后自动清掉上贡揭示缓存
+            tributeReveal:
+              pendingKind === GameStateProto.PendingAction_Kind.PENDING_TRIBUTE_DECIDE
+                ? get().tributeReveal
+                : null,
+          });
+        }
+        return;
+      }
+
+      if (msg.actionAck) {
+        const ack = msg.actionAck;
+        set({ lastActionAck: ack });
+        if (ack.code !== CommonProto.ErrorCode.ERR_OK) {
+          sfx.play('error');
+          const curSync = get().stateSync;
+          const isSafeGateReject =
+            ack.code === CommonProto.ErrorCode.ERR_CONDITION_NOT_MET &&
+            curSync?.pending?.kind === GameStateProto.PendingAction_Kind.PENDING_DISCARD &&
+            Boolean(curSync.pending.canSetSafeTiles) &&
+            (curSync.self?.safeTileIds.length ?? 0) < 4;
+          const friendlyReason = (() => {
+            if (isSafeGateReject) {
+              return '新手安全牌教学：请先标记满 4 张安全牌后再切牌（点击「安全牌」或右键手牌）';
+            }
+            if (ack.detail) return ack.detail;
+            switch (ack.code) {
+              case CommonProto.ErrorCode.ERR_NOT_ENOUGH_AP:
+                return 'AP 不足，无法施放';
+              case CommonProto.ErrorCode.ERR_SAFE_TILE_CONFLICT:
+                return '所选牌受安全牌/保镖保护，无法作为目标';
+              case CommonProto.ErrorCode.ERR_SAFE_TILE_LIMIT:
+                return '最多只能标记 4 张安全牌';
+              case CommonProto.ErrorCode.ERR_SAFE_TILE_NOT_ALLOWED:
+                return '当前阶段不可调整安全牌';
+              case CommonProto.ErrorCode.ERR_CONDITION_NOT_MET:
+                return '当前操作未满足前置条件';
+              case CommonProto.ErrorCode.ERR_NOT_YOUR_TURN:
+                return '当前并非你的操作窗口';
+              default:
+                return CommonProto.errorCodeToJSON(ack.code);
+            }
+          })();
+          pushLog('warn', friendlyReason, true);
+        }
+        return;
+      }
+
+      if (msg.winEvent) {
+        const w = msg.winEvent;
+        const isTsumo = w.winType === CommonProto.WinType.WIN_TSUMO;
+        const wType = isTsumo ? '自摸' : '荣和';
+        const winnerHeroId = heroIdForSeat(w.winnerSeat);
+        launchWinDamageChoreography(w.winnerSeat, winnerHeroId, w.winType, w.damages, w.coinReward);
+        const dmgText = w.damages
+          .map((d) => `${seatLabel(d.targetSeat)} -${formatX10(d.damageX10)}`)
+          .join(' / ');
+        pushLog('win', `🎉 ${seatLabel(w.winnerSeat)} ${wType}！伤害：${dmgText}（+${w.coinReward.toString()} 雀币）`, true);
+        return;
+      }
+
+      if (msg.meldEvent) {
+        const m = msg.meldEvent;
+        const mType = m.meld?.type ?? CommonProto.MeldType.MELD_UNKNOWN;
+        const cutKind: CutInEventKind =
+          mType === CommonProto.MeldType.MELD_CHI
+            ? 'chi'
+            : mType === CommonProto.MeldType.MELD_PON
+              ? 'pon'
+              : 'kan';
+        sfx.play('knock', 0.85);
+        sfx.playHeroActionVoice(heroIdForSeat(m.seat), cutKind);
+        triggerCutIn(m.seat, cutKind, meldTypeName(mType));
+        pushLog('meld', `${seatLabel(m.seat)} 触发【${meldTypeName(mType)}】`, true);
+        return;
+      }
+
+      if (msg.cardActivated) {
+        const c = msg.cardActivated;
+        if (c.heroSkillId > 0) {
+          const isFail = c.heroSkillId === 1201 && c.targetSeats.includes(c.seat);
+          const playedVoice = sfx.playHeroSkillVoice(c.heroSkillId, { isFail });
+          sfx.play('whoosh', playedVoice ? 0.45 : 0.85);
+          const shortTitle = c.effectDesc.split(/[：:]/)[0] || '英雄技能';
+          triggerCutIn(c.seat, 'skill', shortTitle, c.heroSkillId);
+        } else {
+          sfx.play('whoosh', 0.85);
+        }
+        pushLog('skill', `✨ ${seatLabel(c.seat)} 触发效果：${c.effectDesc}`, true);
+        return;
+      }
+
+      if (msg.hpChange) {
+        const h = msg.hpChange;
+        const lastWinAt = recentWinDamageAt.get(h.seat) ?? 0;
+        const suppressedByWinAnim = h.deltaX10 < 0 && Date.now() - lastWinAt < 750;
+        if (!suppressedByWinAnim) {
+          if (h.deltaX10 < 0) {
+            sfx.play('hitCharacter', 0.9);
+            pushSeatHpPulse(h.seat, h.deltaX10, h.hpAfterX10 <= 0);
+          } else if (h.deltaX10 > 0) {
+            sfx.playHealSfx();
+            pushSeatHpPulse(h.seat, h.deltaX10, false);
+          }
+        }
+        const sign = h.deltaX10 >= 0 ? '+' : '';
+        pushLog(
+          h.deltaX10 < 0 ? 'damage' : 'info',
+          `${seatLabel(h.seat)} HP ${sign}${formatX10(h.deltaX10)}（余 ${formatX10(h.hpAfterX10)}）`,
+          h.deltaX10 !== 0,
+        );
+        return;
+      }
+
+      if (msg.tributeReveal) {
+        set({ tributeReveal: msg.tributeReveal });
+        pushLog('info', `收到 ${msg.tributeReveal.offers.length} 张上贡牌，请决定是否交换`, true);
+        return;
+      }
+
+      if (msg.tributeEvent) {
+        const t = msg.tributeEvent;
+        pushLog(
+          'info',
+          t.swapped
+            ? `${seatLabel(t.winnerSeat)} 与 ${seatLabel(t.swapWithSeat)} 完成了上贡换牌`
+            : `${seatLabel(t.winnerSeat)} 放弃了上贡换牌`,
+        );
+        return;
+      }
+
+      if (msg.inspectResult) {
+        set({ inspectResult: msg.inspectResult });
+        pushLog('skill', `验牌成功：查看了 ${seatLabel(msg.inspectResult.targetSeat)} 的 ${msg.inspectResult.tiles.length} 张非安全手牌`, true);
+        return;
+      }
+
+      if (msg.eliminate) {
+        pushLog('damage', `💀 ${seatLabel(msg.eliminate.seat)} 已被淘汰（结算顺位 #${msg.eliminate.settleOrder}）`, true);
+        return;
+      }
+
+      if (msg.newRound) {
+        sfx.play('tileWash', 0.82);
+        setTimeout(() => sfx.play('diceRoll', 0.78), 240);
+        pushLog('info', `进入第 ${msg.newRound.roundIndex} 局（余 ${msg.newRound.aliveSeats.length} 名存活者）`, true);
+        return;
+      }
+
+      if (msg.drawGameNotify) {
+        pushLog('warn', '牌山已摸空，本局荒牌！', true);
+        return;
+      }
+
+      if (msg.drawGame) {
+        if (msg.drawGame.liujuManguanSeats.length > 0) {
+          pushLog(
+            'win',
+            `流局满贯：${msg.drawGame.liujuManguanSeats.map((s) => seatLabel(s)).join(', ')}`,
+            true,
+          );
+        }
+        return;
+      }
+
+      if (msg.timeout) {
+        pushLog('warn', `⏱ ${seatLabel(msg.timeout.seat)} 超时：${msg.timeout.autoActionDesc}`);
+        return;
+      }
+
+      if (msg.coinReward) {
+        const cr = msg.coinReward;
+        const selfSeat = get().stateSync?.self?.seat;
+        if (cr.seat === selfSeat && cr.balance > 0n && get().account) {
+          set((s) => ({
+            account: s.account ? { ...s.account, coins: cr.balance } : null,
+          }));
+        }
+        return;
+      }
+
+      if (msg.emoteEvent) {
+        const ev = msg.emoteEvent;
+        sfx.play('click', 0.85);
+        const expiresAt = Date.now() + 3200;
+        set((s) => ({
+          emoteBubbles: [
+            ...s.emoteBubbles.filter((b) => b.seat !== ev.fromSeat && b.expiresAt > Date.now()),
+            { seat: ev.fromSeat, emoteId: ev.emoteId, expiresAt },
+          ],
+        }));
+        setTimeout(() => {
+          const now = Date.now();
+          set((s) => ({
+            emoteBubbles: s.emoteBubbles.filter((b) => b.expiresAt > now),
+          }));
+        }, 3300);
+        return;
+      }
+
+      if (msg.settleDetail) {
+        set({ settleDetail: msg.settleDetail });
+        pushLog('win', '收到本场战绩结算明细！', true);
+        return;
+      }
+
+      if (msg.gameOver) {
+        set({ gameOver: msg.gameOver });
+        pushLog('win', `🏆 对局结束！胜者：${seatLabel(msg.gameOver.winnerSeat)}`, true);
+        return;
+      }
+    };
+
+    return {
+      screen: 'login',
+      devDrawerOpen: false,
+
+      wsUrl: getDefaultWsUrl(),
+      transportState: 'disconnected',
+      clock: {
+        synced: false,
+        rttMs: 0,
+        serverOffsetMs: 0n,
+        lastPongServerMs: 0n,
+        sampleCount: 0,
+      },
+      playerId: null,
+      account: null,
+      heroes: [],
+      resumableRoomId: '',
+      lastError: null,
+      lastKick: null,
+      autoReconnecting: false,
+      traces: [],
+
+      configReport: null,
+      serverCards: [],
+      assetsManifest: null,
+
+      selectedHeroId: 3,
+      matching: false,
+      matchQueueSize: 0,
+      matchStartedAt: null,
+      matchMode: CommonProto.MatchMode.MATCH_MODE_NORMAL,
+      matchFound: null,
+      roomState: null,
+      seatNicknames: {},
+
+      gameStart: null,
+      stateSync: null,
+      lastStateVersion: -1n,
+      lastActionAck: null,
+      tributeReveal: null,
+      inspectResult: null,
+      settleDetail: null,
+      gameOver: null,
+      bannerText: null,
+      activeCutIns: [],
+      activeDiscardAnim: null,
+      activeWinDamage: null,
+      seatHpPulses: {},
+      lastDrawnTileId: null,
+      battleLogs: [],
+      emoteBubbles: [],
+
+      setScreen: (screen) => set({ screen }),
+      setDevDrawerOpen: (devDrawerOpen) => set({ devDrawerOpen }),
+      setWsUrl: (wsUrl) => set({ wsUrl }),
+      clearError: () => set({ lastError: null }),
+      clearTraces: () => set({ traces: [] }),
+      previewEndgameRiver: () => {
+        const cur = get().stateSync;
+        if (!cur || !cur.self) return;
+        const makeTiles = (count: number, offset: number): CommonProto.Tile[] =>
+          Array.from({ length: count }, (_, i) => {
+            const tileId = (offset + i * 3) % 136;
+            const kind = Math.floor(tileId / 4);
+            const suit =
+              kind < 9
+                ? CommonProto.Suit.SUIT_WAN
+                : kind < 18
+                  ? CommonProto.Suit.SUIT_TONG
+                  : kind < 27
+                    ? CommonProto.Suit.SUIT_TIAO
+                    : CommonProto.Suit.SUIT_HONOR;
+            const rank = kind < 27 ? (kind % 9) + 1 : kind - 27 + 1;
+            return CommonProto.Tile.create({ tileId, suit, rank });
+          });
+        const selfSeat = cur.self.seat;
+        const nextOpps = cur.opponents.map((opp) => {
+          const rel = (opp.seat - selfSeat + 4) % 4;
+          if (rel === 2) {
+            // 对家存活：30 张弃牌（6 + 6 + 12 + 6）
+            return { ...opp, eliminated: false, discardTiles: makeTiles(30, 17) };
+          }
+          // 上家/下家已淘汰：停留在 6 张弃牌
+          return { ...opp, eliminated: true, handCount: 0, hpX10: 0, discardTiles: makeTiles(6, rel * 11) };
+        });
+        const nextSelfDiscards = makeTiles(32, 3); // 自家存活：32 张弃牌（6 + 6 + 12 + 8）
+        const cloned: GameStateProto.StateSync = {
+          ...cur,
+          wallRemaining: 14,
+          self: { ...cur.self, discardTiles: nextSelfDiscards },
+          opponents: nextOpps,
+        };
+        set({ stateSync: cloned, devDrawerOpen: false });
+        triggerDiscardAnim(selfSeat, nextSelfDiscards[nextSelfDiscards.length - 1]!, nextSelfDiscards.length - 1, false);
+      },
+      previewFullMelds: () => {
+        const cur = get().stateSync;
+        if (!cur || !cur.self) return;
+        const selfSeat = cur.self.seat;
+        const makeTile = (tileId: number): CommonProto.Tile => {
+          const kind = Math.floor(tileId / 4);
+          const suit =
+            kind < 9
+              ? CommonProto.Suit.SUIT_WAN
+              : kind < 18
+                ? CommonProto.Suit.SUIT_TONG
+                : kind < 27
+                  ? CommonProto.Suit.SUIT_TIAO
+                  : CommonProto.Suit.SUIT_HONOR;
+          const rank = kind < 27 ? (kind % 9) + 1 : kind - 27 + 1;
+          return CommonProto.Tile.create({ tileId, suit, rank });
+        };
+        const sampleMeldsFor = (ownerSeat: number, count: number): CommonProto.Meld[] => {
+          const list: CommonProto.Meld[] = [
+            CommonProto.Meld.create({
+              type: CommonProto.MeldType.MELD_CHI,
+              fromSeat: (ownerSeat + 3) % 4,
+              claimedTileId: 4,
+              tiles: [makeTile(0), makeTile(4), makeTile(8)],
+            }),
+            CommonProto.Meld.create({
+              type: CommonProto.MeldType.MELD_PON,
+              fromSeat: (ownerSeat + 2) % 4,
+              claimedTileId: 109,
+              tiles: [makeTile(108), makeTile(109), makeTile(110)],
+            }),
+            CommonProto.Meld.create({
+              type: CommonProto.MeldType.MELD_KAN_CLOSED,
+              fromSeat: ownerSeat,
+              claimedTileId: -1,
+              tiles: [makeTile(124), makeTile(125), makeTile(126), makeTile(127)],
+            }),
+            CommonProto.Meld.create({
+              type: CommonProto.MeldType.MELD_KAN_OPEN,
+              fromSeat: (ownerSeat + 1) % 4,
+              claimedTileId: 43,
+              tiles: [makeTile(40), makeTile(41), makeTile(42), makeTile(43)],
+            }),
+          ];
+          return list.slice(0, count);
+        };
+        const nextOpps = cur.opponents.map((opp) => {
+          const rel = (opp.seat - selfSeat + 4) % 4;
+          const meldCount = rel === 2 ? 3 : 4;
+          return {
+            ...opp,
+            eliminated: false,
+            handCount: Math.max(1, 13 - meldCount * 3),
+            melds: sampleMeldsFor(opp.seat, meldCount),
+          };
+        });
+        set({
+          stateSync: {
+            ...cur,
+            self: {
+              ...cur.self,
+              melds: sampleMeldsFor(selfSeat, 4),
+            },
+            opponents: nextOpps,
+          },
+          devDrawerOpen: false,
+        });
+      },
+      previewWinDamage: () => {
+        const cur = get().stateSync;
+        if (!cur || !cur.self) return;
+        const selfSeat = cur.self.seat;
+        const winnerHeroId = heroIdForSeat(selfSeat);
+        const targets = cur.opponents.slice(0, 3).map((opp, idx) => ({
+          targetSeat: opp.seat,
+          damageX10: idx === 0 ? 125 : idx === 1 ? 85 : 150,
+          hpAfterX10: idx === 2 ? 0 : Math.max(20, opp.hpX10 - (idx === 0 ? 125 : 85)),
+        }));
+        set({ devDrawerOpen: false });
+        launchWinDamageChoreography(selfSeat, winnerHeroId, CommonProto.WinType.WIN_TSUMO, targets, 360n);
+      },
+      previewReserveSwap: () => {
+        const cur = get().stateSync;
+        if (!cur || !cur.self) return;
+        const basePending = cur.pending ?? GameStateProto.PendingAction.create({});
+        set({
+          stateSync: {
+            ...cur,
+            self: {
+              ...cur.self,
+              holdCards: [
+                CommonProto.CardId.CARD_WOYAO_CHONGKAI,
+                CommonProto.CardId.CARD_YOUGANJUE_LE,
+                CommonProto.CardId.CARD_XIANGWO_KAIPAO,
+              ],
+            },
+            pending: {
+              ...basePending,
+              kind: GameStateProto.PendingAction_Kind.PENDING_DRAW_CARD,
+              drawCandidates: [
+                CommonProto.CardId.CARD_NALAI_BANI,
+                CommonProto.CardId.CARD_GUANGHE_ZUOYONG,
+                CommonProto.CardId.CARD_XIANGSI_ERSHENG,
+              ],
+            },
+          },
+          devDrawerOpen: false,
+        });
+      },
+      setStaticData: (configReport, serverCards, assetsManifest) =>
+        set({ configReport, serverCards, assetsManifest }),
+
+      connect: async () => {
+        set({ lastError: null, lastKick: null });
+        const client = ensureClient();
+        try {
+          await client.connect(get().wsUrl);
+          return true;
+        } catch (err) {
+          set({ lastError: err instanceof Error ? err.message : String(err) });
+          return false;
+        }
+      },
+
+      disconnect: () => {
+        clearSavedSession();
+        ensureClient().disconnect();
+        set({
+          playerId: null,
+          account: null,
+          matching: false,
+          roomState: null,
+          stateSync: null,
+          screen: 'login',
+        });
+      },
+
+      loginWithAutoConnect: async (account, isNewAccount) => {
+        const trimmed = account.trim();
+        if (!trimmed) {
+          set({ lastError: '请输入账号名' });
+          return;
+        }
+        pendingLoginAccount = trimmed;
+        const client = ensureClient();
+        if (!client.isConnected) {
+          const ok = await get().connect();
+          if (!ok) return;
+        }
+        client.login(trimmed, isNewAccount);
+      },
+
+      resumeGame: (roomId) => {
+        const target = roomId ?? get().resumableRoomId;
+        if (!target) return;
+        ensureClient().resumeGame(target);
+      },
+
+      tryAutoReconnectOnBoot: async () => {
+        const saved = loadSavedSession();
+        if (!saved) return;
+        set({ wsUrl: saved.wsUrl, autoReconnecting: true });
+        pendingLoginAccount = saved.account;
+        const ok = await get().connect();
+        if (!ok) {
+          set({ autoReconnecting: false });
+          return;
+        }
+        // 老生登录恢复会话；若该账号在内存服里存在且有进行中房间，LoginResp 会带 resumableRoomId 并自动恢复！
+        ensureClient().login(saved.account, false);
+      },
+
+      ping: () => ensureClient().ping(),
+      remainingMs: (deadlineMs) => ensureClient().remainingMs(deadlineMs),
+
+      selectHero: (selectedHeroId) => set({ selectedHeroId }),
+
+      joinMatch: (mode, heroId) => {
+        const hid = heroId ?? get().selectedHeroId;
+        const isQueued = mode === CommonProto.MatchMode.MATCH_MODE_NORMAL;
+        set({
+          matchMode: mode,
+          lastError: null,
+          settleDetail: null,
+          gameOver: null,
+          matching: isQueued,
+          matchQueueSize: isQueued ? 1 : 0,
+          matchStartedAt: isQueued ? Date.now() : null,
+        });
+
+        // 若在大厅停留期间服务端重启或断线，点击开始游戏时自动无缝重连并续发匹配请求
+        if (get().transportState !== 'connected') {
+          const loginId = get().account?.playerId || pendingLoginAccount || loadSavedSession()?.account || '';
+          if (!loginId) {
+            set({
+              matching: false,
+              matchStartedAt: null,
+              screen: 'login',
+              lastError: '与服务器连接已断开，请重新登录',
+            });
+            return;
+          }
+          pendingLoginAccount = loginId;
+          pendingMatchAfterLogin = { heroId: hid, mode };
+          triedAutoRegisterFallback = false;
+          void get()
+            .connect()
+            .then((ok) => {
+              if (!ok) {
+                pendingMatchAfterLogin = null;
+                set({
+                  matching: false,
+                  matchStartedAt: null,
+                  lastError: '无法连接网关服务器，请检查服务是否运行',
+                });
+                return;
+              }
+              ensureClient().login(loginId, false);
+            });
+          return;
+        }
+
+        ensureClient().joinMatch(hid, mode);
+      },
+
+      cancelMatch: () => {
+        pendingMatchAfterLogin = null;
+        if (get().transportState === 'connected') {
+          ensureClient().cancelMatch();
+        }
+        set({ matching: false, matchQueueSize: 0, matchStartedAt: null });
+      },
+      sendReady: (ready = true) => ensureClient().ready(ready),
+
+      returnToLobby: () => {
+        cutInQueue.length = 0;
+        cutInGroupKind = null;
+        if (cutInTimer) {
+          clearTimeout(cutInTimer);
+          cutInTimer = null;
+        }
+        if (winDamageTimer) {
+          clearTimeout(winDamageTimer);
+          winDamageTimer = null;
+        }
+        for (const t of winDamageImpactTimers) clearTimeout(t);
+        winDamageImpactTimers = [];
+        recentWinDamageAt.clear();
+        set({
+          screen: 'lobby',
+          matching: false,
+          matchFound: null,
+          roomState: null,
+          gameStart: null,
+          stateSync: null,
+          lastStateVersion: -1n,
+          tributeReveal: null,
+          inspectResult: null,
+          settleDetail: null,
+          gameOver: null,
+          bannerText: null,
+          activeCutIns: [],
+          activeDiscardAnim: null,
+          activeWinDamage: null,
+          seatHpPulses: {},
+          lastDrawnTileId: null,
+        });
+      },
+
+      abandonTutorialToLobby: () => {
+        // 退出新手教程局并解散服务端房间：断开当前连接使单人新手房触发 all human players offline -> room destroyed，
+        // 随后无缝自动重连回学院大厅，确保无残余房间或重连弹窗。
+        const loginId = get().account?.playerId || pendingLoginAccount || loadSavedSession()?.account || '';
+        const keepHero = get().selectedHeroId;
+        get().returnToLobby();
+        set({ resumableRoomId: '', lastError: null });
+        ensureClient().disconnect();
+        if (!loginId) return;
+        pendingLoginAccount = loginId;
+        triedAutoRegisterFallback = false;
+        window.setTimeout(() => {
+          void get()
+            .connect()
+            .then((ok) => {
+              if (!ok) return;
+              set({ selectedHeroId: keepHero });
+              ensureClient().login(loginId, false);
+            });
+        }, 220);
+      },
+
+      // ---- 12 类局内动作 ----
+      chooseDrawCard: (chosen, replaceTarget = CommonProto.CardId.CARD_NONE) => {
+        sfx.play(chosen === CommonProto.CardId.CARD_NONE ? 'button' : 'cardDrop');
+        ensureClient().sendClientAction(
+          {
+            chooseDrawCard: GameActionProto.ChooseDrawCardAction.create({
+              chosen,
+              replaceTarget,
+            }),
+          },
+          `ChooseDrawCard chosen=${chosen} replace=${replaceTarget}`,
+        );
+      },
+
+      redrawCard: () => {
+        sfx.play('cardWash');
+        ensureClient().sendClientAction(
+          { redrawCard: GameActionProto.RedrawCardAction.create({}) },
+          'RedrawCard',
+        );
+      },
+
+      playSkillCard: (cardId, params) => {
+        sfx.play('cardWash');
+        ensureClient().sendClientAction(
+          {
+            playSkill: GameActionProto.PlaySkillAction.create({
+              cardId,
+              params: params ? GameActionProto.SkillParams.create(params) : undefined,
+            }),
+          },
+          `PlaySkillCard card=${cardId}`,
+        );
+      },
+
+      playHeroSkill: (heroSkillId, params) => {
+        sfx.play('whoosh');
+        ensureClient().sendClientAction(
+          {
+            playSkill: GameActionProto.PlaySkillAction.create({
+              heroSkillId,
+              params: params ? GameActionProto.SkillParams.create(params) : undefined,
+            }),
+          },
+          `PlayHeroSkill skill=${heroSkillId}`,
+        );
+      },
+
+      endSkillPhase: () => {
+        sfx.play('button');
+        ensureClient().sendClientAction(
+          { endSkillPhase: GameActionProto.EndSkillPhaseAction.create({}) },
+          'EndSkillPhase',
+        );
+      },
+
+      declareTsumo: (declare) => {
+        sfx.play(declare ? 'goldGet' : 'button');
+        ensureClient().sendClientAction(
+          { declareTsumo: GameActionProto.DeclareTsumoAction.create({ declare }) },
+          `DeclareTsumo declare=${String(declare)}`,
+        );
+      },
+
+      setSafeTiles: (safeTileIds) => {
+        const prevCount = get().stateSync?.self?.safeTileIds.length ?? 0;
+        sfx.play(safeTileIds.length < prevCount ? 'safeUnlock' : 'safeLock');
+        ensureClient().sendClientAction(
+          { setSafeTiles: GameActionProto.SetSafeTilesAction.create({ safeTileIds }) },
+          `SetSafeTiles [${safeTileIds.join(',')}]`,
+        );
+      },
+
+      discardTile: (tileId) => {
+        sfx.play('tileDrop');
+        ensureClient().sendClientAction(
+          { discard: GameActionProto.DiscardAction.create({ tileId }) },
+          `Discard tileId=${tileId}`,
+        );
+      },
+
+      respondMeld: (type, useTileIds = []) => {
+        ensureClient().sendClientAction(
+          {
+            respondMeld: GameActionProto.RespondMeldAction.create({
+              type,
+              useTileIds,
+            }),
+          },
+          `RespondMeld type=${type} tiles=[${useTileIds.join(',')}]`,
+        );
+      },
+
+      selfKan: (kanType, tileIds) => {
+        ensureClient().sendClientAction(
+          {
+            selfKan: GameActionProto.SelfKanAction.create({
+              kanType,
+              tileIds,
+            }),
+          },
+          `SelfKan type=${kanType} tiles=[${tileIds.join(',')}]`,
+        );
+      },
+
+      tributeOffer: (tileId) => {
+        ensureClient().sendClientAction(
+          { tributeOffer: GameActionProto.TributeOfferAction.create({ tileId }) },
+          `TributeOffer tileId=${tileId}`,
+        );
+      },
+
+      tributeDecide: (swap, offeredTileId = -1, myTileId = -1) => {
+        ensureClient().sendClientAction(
+          {
+            tributeDecide: GameActionProto.TributeDecideAction.create({
+              swap,
+              offeredTileId,
+              myTileId,
+            }),
+          },
+          `TributeDecide swap=${String(swap)} offered=${offeredTileId} mine=${myTileId}`,
+        );
+      },
+
+      skillTargetResponse: (payload) => {
+        ensureClient().sendClientAction(
+          {
+            skillTargetResponse: GameActionProto.SkillTargetResponseAction.create({
+              chosenTileIds: payload.chosenTileIds ?? [],
+              chosenSuit: payload.chosenSuit ?? CommonProto.Suit.SUIT_UNKNOWN,
+              chosenKindIndex: payload.chosenKindIndex ?? -1,
+              chosenTargetSeat: payload.chosenTargetSeat ?? -1,
+            }),
+          },
+          `SkillTargetResponse`,
+        );
+      },
+
+      sendEmote: (emoteId) => {
+        ensureClient().sendEmote(emoteId);
+        // 服务端 C_EMOTE 仅向其他三家广播（不回传发送者本人），因此本地立即回显自家表情气泡并定时回收
+        const selfSeat = get().stateSync?.self?.seat;
+        if (selfSeat !== undefined) {
+          sfx.play('click', 0.85);
+          const expiresAt = Date.now() + 3200;
+          set((s) => ({
+            emoteBubbles: [
+              ...s.emoteBubbles.filter((b) => b.seat !== selfSeat && b.expiresAt > Date.now()),
+              { seat: selfSeat, emoteId, expiresAt },
+            ],
+          }));
+          setTimeout(() => {
+            const now = Date.now();
+            set((s) => ({
+              emoteBubbles: s.emoteBubbles.filter((b) => b.expiresAt > now),
+            }));
+          }, 3300);
+        }
+      },
+      dismissInspectResult: () => set({ inspectResult: null }),
+    };
+  }),
+);

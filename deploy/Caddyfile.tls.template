@@ -1,0 +1,60 @@
+# ==============================================================================
+# Caddyfile（HTTPS + WSS 正式模板）
+# 支持：
+#   1) 零成本临时域名：43.161.236.163.sslip.io
+#   2) 正式自有域名：例如 mahjong.example.com
+# 将下方 __DOMAIN__ 替换为实际域名后放到 /etc/caddy/Caddyfile 并 reload caddy
+# 前提：控制台防火墙已放通 TCP 80 与 TCP 443，且域名 A 记录已指向 43.161.236.163
+# ==============================================================================
+__DOMAIN__ {
+	encode zstd gzip
+
+	# 基础安全响应头
+	header {
+		X-Content-Type-Options "nosniff"
+		X-Frame-Options "SAMEORIGIN"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+
+	# 静态资源强缓存（Vite hash 资源永久缓存；媒体资产缓存 7 天）
+	@immutableAssets path /assets/* /static/*
+	header @immutableAssets Cache-Control "public, max-age=31536000, immutable"
+
+	@mediaAssets path /media/* /audio/* /images/* /models/* *.webp *.m4a *.mp4 *.woff2
+	header @mediaAssets Cache-Control "public, max-age=604800"
+
+	# index.html 禁止强缓存，确保发版后玩家刷新即得新版
+	@html path / /index.html
+	header @html Cache-Control "no-cache"
+
+	# WebSocket <-> TCP 网关（WSS -> 本机 127.0.0.1:9528）
+	handle /ws {
+		reverse_proxy 127.0.0.1:9528
+	}
+
+	# 健康检查
+	handle /healthz {
+		reverse_proxy 127.0.0.1:9528
+	}
+
+	# 预留 M3 HTTP Auth 接口
+	handle /api/* {
+		reverse_proxy 127.0.0.1:9528
+	}
+
+	# 前端静态页面（SPA fallback）
+	handle {
+		root * /srv/mahjong/web-dist
+		try_files {path} /index.html
+		file_server
+	}
+
+	log {
+		output file /var/log/caddy/mahjong-access.log {
+			roll_size 50mb
+			roll_keep 5
+			roll_keep_for 336h
+		}
+	}
+}

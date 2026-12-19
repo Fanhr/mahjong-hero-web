@@ -1,0 +1,35 @@
+{
+  "name": "mahjong-hero-web",
+  "version": "0.1.0",
+  "private": true,
+  "description": "《开战！麻神力攻学院》2.5D 原生 Web 客户端与 WS-TCP 网关 Monorepo",
+  "workspaces": [
+    "packages/*"
+  ],
+  "engines": {
+    "node": ">=18.15.0"
+  },
+  "scripts": {
+    "gen:proto": "node scripts/gen-proto.mjs",
+    "sync:configs": "node scripts/sync-configs.mjs",
+    "convert:assets": "node scripts/convert-assets.mjs",
+    "build:shared": "npm -w @mahjong-web/shared run build",
+    "build:gateway": "npm -w @mahjong-web/ws-gateway run build",
+    "build:client": "npm -w @mahjong-web/web-client run build",
+    "build": "npm run build:shared && npm run build:gateway && npm run build:client",
+    "typecheck": "npm -w @mahjong-web/shared run typecheck && npm -w @mahjong-web/ws-gateway run typecheck && npm -w @mahjong-web/web-client run typecheck",
+    "test": "node scripts/run-tests.mjs",
+    "verify:e2e": "./.tools/node/bin/node scripts/verify-real-server-e2e.mjs",
+    "build:server": "./.tools/node/bin/node scripts/build-local-server.mjs",
+    "dev:server": "./.tools/server-build/mahjong_hero_server --addr 127.0.0.1 --port 9527 --no-log-file",
+    "dev:gateway": "npm -w @mahjong-web/ws-gateway run dev",
+    "dev:gateway:mock": "MOCK_TCP=1 npm -w @mahjong-web/ws-gateway run dev",
+    "dev:client": "npm -w @mahjong-web/web-client run dev"
+  },
+  "devDependencies": {
+    "@types/node": "^18.19.64",
+    "ts-proto": "^2.6.1",
+    "tsx": "^4.19.2",
+    "typescript": "^5.6.3"
+  }
+}

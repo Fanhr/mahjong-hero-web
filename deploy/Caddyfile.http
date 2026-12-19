@@ -1,0 +1,45 @@
+# ==============================================================================
+# Caddyfile（无域名 · IP HTTP 直连测试版）
+# 适用场景：刚买完服务器、暂无域名时，先通过 http://43.161.236.163 验证全栈连通性
+# 注意：正式对外或需要浏览器 PWA/安全 Cookie 时，请切换为 Caddyfile.tls.template
+# ==============================================================================
+:80 {
+	encode zstd gzip
+
+	# 静态资源强缓存（Vite 带 hash 的 JS/CSS 与转码资产）
+	@immutableAssets path /assets/* /static/*
+	header @immutableAssets Cache-Control "public, max-age=31536000, immutable"
+
+	@mediaAssets path /media/* /audio/* /images/* /models/* *.webp *.m4a *.mp4 *.woff2
+	header @mediaAssets Cache-Control "public, max-age=604800"
+
+	# WebSocket <-> TCP 网关（严格仅转发至本机 127.0.0.1:9528）
+	handle /ws {
+		reverse_proxy 127.0.0.1:9528
+	}
+
+	# 网关健康检查（仅供联调，正式环境可改为仅内网或按需保留）
+	handle /healthz {
+		reverse_proxy 127.0.0.1:9528
+	}
+
+	# 预留 M3 HTTP Auth 接口
+	handle /api/* {
+		reverse_proxy 127.0.0.1:9528
+	}
+
+	# 前端静态页面（SPA fallback）
+	handle {
+		root * /srv/mahjong/web-dist
+		try_files {path} /index.html
+		file_server
+	}
+
+	log {
+		output file /var/log/caddy/mahjong-access.log {
+			roll_size 50mb
+			roll_keep 5
+			roll_keep_for 336h
+		}
+	}
+}

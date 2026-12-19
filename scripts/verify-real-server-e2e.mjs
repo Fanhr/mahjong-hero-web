@@ -1,0 +1,387 @@
+#!/usr/bin/env node
+/**
+ * verify-real-server-e2e.mjs
+ * 真实全链路验收脚本（WebSocket Client <-> ws-gateway <-> 真实 C++17 mahjong_hero_server）：
+ *   1. 通关完整 6 轮「咯哒新手教程局」，核对全链路 12 类协议交互、SettleDetail、GameOver 与终局血量
+ *   2. 4 人正常局模拟 0 号玩家 F5 断线重连（LoginResp.resumableRoomId -> ResumeGameReq -> 恢复 StateSync）
+ */
+import assert from 'node:assert/strict';
+import { spawn } from 'node:child_process';
+import fs from 'node:fs';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import WebSocket from 'ws';
+import {
+  CommonProto,
+  decodeServerPacket,
+  encodeClientPacket,
+  GameActionProto,
+  GameStateProto,
+  LoginProto,
+  MatchProto,
+  MsgId,
+  RoomProto,
+} from '../packages/shared/dist/index.js';
+import { WsTcpGateway } from '../packages/ws-gateway/dist/gateway.js';
+
+const __dirname = path.dirname(fileURLToPath(import.meta.url));
+const ROOT = path.resolve(__dirname, '..');
+const SERVER_BIN = path.join(ROOT, '.tools/server-build/mahjong_hero_server');
+
+if (!fs.existsSync(SERVER_BIN)) {
+  console.error(`[verify-e2e] 未找到编译后的服务端二进制: ${SERVER_BIN}，请先运行 npm run build:server`);
+  process.exit(1);
+}
+
+class WsTestClient {
+  constructor(url) {
+    this.url = url;
+    this.ws = null;
+    this.seq = 1n;
+    this.queue = [];
+    this.waiters = [];
+  }
+
+  async connect() {
+    this.ws = new WebSocket(this.url);
+    await new Promise((resolve, reject) => {
+      this.ws.once('open', resolve);
+      this.ws.once('error', reject);
+    });
+    this.ws.on('message', (data) => {
+      const buf = Buffer.isBuffer(data) ? data : Buffer.from(data);
+      const pkt = decodeServerPacket(new Uint8Array(buf.buffer, buf.byteOffset, buf.byteLength));
+      if (this.waiters.length > 0) {
+        const w = this.waiters.shift();
+        w.resolve(pkt);
+      } else {
+        this.queue.push(pkt);
+      }
+    });
+  }
+
+  send(packet) {
+    this.ws.send(encodeClientPacket(packet));
+  }
+
+  sendAction(partial) {
+    const seq = this.seq++;
+    this.send({
+      msgId: MsgId.C_CLIENT_ACTION,
+      body: GameActionProto.ClientAction.create({ ...partial, seq }),
+    });
+    return seq;
+  }
+
+  async nextPacket(timeoutMs = 15000) {
+    if (this.queue.length > 0) return this.queue.shift();
+    return new Promise((resolve, reject) => {
+      const timer = setTimeout(() => {
+        const idx = this.waiters.findIndex((w) => w.resolve === wrappedResolve);
+        if (idx >= 0) this.waiters.splice(idx, 1);
+        reject(new Error(`Timeout waiting for packet after ${timeoutMs}ms`));
+      }, timeoutMs);
+      const wrappedResolve = (pkt) => {
+        clearTimeout(timer);
+        resolve(pkt);
+      };
+      this.waiters.push({ resolve: wrappedResolve });
+    });
+  }
+
+  close() {
+    if (this.ws) {
+      this.ws.close();
+      this.ws = null;
+    }
+  }
+}
+
+async function runTutorial6RoundTest(wsUrl) {
+  console.log('\n[Test A] 开始测试：6 轮「咯哒新手教程局」全链路通关...');
+  const c = new WsTestClient(wsUrl);
+  await c.connect();
+
+  // 1. Login
+  c.send({
+    msgId: MsgId.C_LOGIN_REQ,
+    body: LoginProto.LoginReq.create({
+      account: 'e2e_geda_01',
+      clientVer: 'web-e2e',
+      isNewAccount: true,
+    }),
+  });
+  let pkt = await c.nextPacket();
+  assert.equal(pkt.msgId, MsgId.S_LOGIN_RESP);
+  assert.equal(pkt.body.code, CommonProto.ErrorCode.ERR_OK);
+  assert.equal(pkt.body.heroes.length, 5, '真实 C++ 服务端应下发 5 名英雄配置');
+
+  // 2. Join Tutorial Match
+  c.send({
+    msgId: MsgId.C_JOIN_MATCH_REQ,
+    body: MatchProto.JoinMatchReq.create({
+      heroId: 3,
+      mode: CommonProto.MatchMode.MATCH_MODE_TUTORIAL,
+    }),
+  });
+
+  // 3. 剧本动作队列（完全对齐 MahjongHero/tools/tutorial_demo.cpp）
+  const PK = GameStateProto.PendingAction_Kind;
+  const RT = GameActionProto.RespondMeldAction_RespondType;
+  const steps = [
+    // R1
+    { expect: PK.PENDING_DRAW_CARD, label: 'R1 抽卡选我要重开', act: () => c.sendAction({ chooseDrawCard: GameActionProto.ChooseDrawCardAction.create({ chosen: CommonProto.CardId.CARD_WOYAO_CHONGKAI }) }) },
+    { expect: PK.PENDING_SKILL, label: 'R1 施放我要重开(换1/4/7万)', act: () => c.sendAction({ playSkill: GameActionProto.PlaySkillAction.create({ cardId: CommonProto.CardId.CARD_WOYAO_CHONGKAI, params: GameActionProto.SkillParams.create({ payTileIds: [0, 12, 24] }) }) }) },
+    { expect: PK.PENDING_DISCARD, label: 'R1 切1条触发冲锋鸡', act: () => c.sendAction({ discard: GameActionProto.DiscardAction.create({ tileId: 75 }) }) },
+
+    // R2
+    { expect: PK.PENDING_DRAW_CARD, label: 'R2 抽卡跳过', act: () => c.sendAction({ chooseDrawCard: GameActionProto.ChooseDrawCardAction.create({ chosen: CommonProto.CardId.CARD_NONE }) }) },
+    { expect: PK.PENDING_SKILL, label: 'R2 结束技能阶段', act: () => c.sendAction({ endSkillPhase: GameActionProto.EndSkillPhaseAction.create({}) }) },
+    { expect: PK.PENDING_DISCARD, label: 'R2 切白板听牌', act: () => c.sendAction({ discard: GameActionProto.DiscardAction.create({ tileId: 116 }) }) },
+
+    // R3
+    { expect: PK.PENDING_DRAW_CARD, label: 'R3 抽卡选我要验牌', act: () => c.sendAction({ chooseDrawCard: GameActionProto.ChooseDrawCardAction.create({ chosen: CommonProto.CardId.CARD_WOYAO_YANPAI }) }) },
+    { expect: PK.PENDING_SKILL, label: 'R3 结束技能阶段', act: () => c.sendAction({ endSkillPhase: GameActionProto.EndSkillPhaseAction.create({}) }) },
+    {
+      expect: PK.PENDING_DISCARD,
+      expectCount: 2,
+      label: 'R3 标4张安全牌并切4条',
+      act: () => {
+        c.sendAction({ setSafeTiles: GameActionProto.SetSafeTilesAction.create({ safeTileIds: [72, 76, 88, 92] }) });
+        c.sendAction({ discard: GameActionProto.DiscardAction.create({ tileId: 85 }) });
+      },
+    },
+    { expect: PK.PENDING_TRIBUTE_OFFER, label: 'R3 向A上贡红中', act: () => c.sendAction({ tributeOffer: GameActionProto.TributeOfferAction.create({ tileId: 124 }) }) },
+    { expect: PK.PENDING_HERO_SKILL_WINDOW, label: 'R3 发动翻鸡', act: () => c.sendAction({ playSkill: GameActionProto.PlaySkillAction.create({ heroSkillId: 1202 }) }) },
+    { expect: PK.PENDING_RESPOND_MELD, label: 'R3 荣和C淘汰C', act: () => c.sendAction({ respondMeld: GameActionProto.RespondMeldAction.create({ type: RT.RESPOND_RON }) }) },
+    { expect: PK.PENDING_TRIBUTE_DECIDE, label: 'R3 上贡交换收1条回赠红中', act: () => c.sendAction({ tributeDecide: GameActionProto.TributeDecideAction.create({ swap: true, offeredTileId: 74, myTileId: 125 }) }) },
+    { expect: PK.PENDING_HERO_SKILL_WINDOW, label: 'R3 跳过第二次翻鸡', act: () => c.sendAction({ endSkillPhase: GameActionProto.EndSkillPhaseAction.create({}) }) },
+
+    // R4
+    { expect: PK.PENDING_DRAW_CARD, label: 'R4 抽卡选早有防备', act: () => c.sendAction({ chooseDrawCard: GameActionProto.ChooseDrawCardAction.create({ chosen: CommonProto.CardId.CARD_ZAOYOU_FANGBEI }) }) },
+    { expect: PK.PENDING_SKILL, label: 'R4 结束技能阶段', act: () => c.sendAction({ endSkillPhase: GameActionProto.EndSkillPhaseAction.create({}) }) },
+    { expect: PK.PENDING_DISCARD, label: 'R4 暗杠8888条', act: () => c.sendAction({ selfKan: GameActionProto.SelfKanAction.create({ kanType: CommonProto.MeldType.MELD_KAN_CLOSED, tileIds: [100, 101, 102, 103] }) }) },
+    { expect: PK.PENDING_DISCARD, label: 'R4 杠尾补牌后切红中听5条', act: () => c.sendAction({ discard: GameActionProto.DiscardAction.create({ tileId: 124 }) }) },
+
+    // R5
+    { expect: PK.PENDING_DRAW_CARD, label: 'R5 抽卡跳过', act: () => c.sendAction({ chooseDrawCard: GameActionProto.ChooseDrawCardAction.create({ chosen: CommonProto.CardId.CARD_NONE }) }) },
+    { expect: PK.PENDING_SKILL, label: 'R5 施放早有防备(金身对A)', act: () => c.sendAction({ playSkill: GameActionProto.PlaySkillAction.create({ cardId: CommonProto.CardId.CARD_ZAOYOU_FANGBEI, params: GameActionProto.SkillParams.create({ targetSeats: [1] }) }) }) },
+    { expect: PK.PENDING_DISCARD, label: 'R5 切9条触发A荣和被金身豁免', act: () => c.sendAction({ discard: GameActionProto.DiscardAction.create({ tileId: 106 }) }) },
+    { expect: PK.PENDING_TRIBUTE_OFFER, label: 'R5 0番上贡交出7条', act: () => c.sendAction({ tributeOffer: GameActionProto.TributeOfferAction.create({ tileId: 96 }) }) },
+
+    // R6
+    { expect: PK.PENDING_DRAW_CARD, label: 'R6 抽卡跳过', act: () => c.sendAction({ chooseDrawCard: GameActionProto.ChooseDrawCardAction.create({ chosen: CommonProto.CardId.CARD_NONE }) }) },
+    { expect: PK.PENDING_SKILL, label: 'R6 结束技能阶段', act: () => c.sendAction({ endSkillPhase: GameActionProto.EndSkillPhaseAction.create({}) }) },
+    { expect: PK.PENDING_DRAW_TILE, label: 'R6 清一色门清自摸双杀！', act: () => c.sendAction({ declareTsumo: GameActionProto.DeclareTsumoAction.create({ declare: true }) }) },
+  ];
+
+  let stepIdx = 0;
+  let lastHandledVersion = -1n;
+  let settleDetail = null;
+  let gameOver = null;
+  let lastSync = null;
+  let sentReady = false;
+  let awaitingAckCount = 0;
+
+  while (!(settleDetail && gameOver)) {
+    const p = await c.nextPacket(25000);
+    if (p.msgId === MsgId.S_MATCH_FOUND && !sentReady) {
+      sentReady = true;
+      c.send({ msgId: MsgId.C_READY_REQ, body: RoomProto.ReadyReq.create({ ready: true }) });
+      continue;
+    }
+    if (p.msgId !== MsgId.S_SERVER_MESSAGE) continue;
+    const msg = p.body;
+
+    if (msg.actionAck) {
+      if (msg.actionAck.code !== CommonProto.ErrorCode.ERR_OK) {
+        throw new Error(`服务端拒绝动作: ${CommonProto.errorCodeToJSON(msg.actionAck.code)} ${msg.actionAck.detail}`);
+      }
+      if (awaitingAckCount > 0) awaitingAckCount--;
+    }
+    if (msg.settleDetail) settleDetail = msg.settleDetail;
+    if (msg.gameOver) gameOver = msg.gameOver;
+
+    if (msg.stateSync) {
+      lastSync = msg.stateSync;
+      const pk = msg.stateSync.pending?.kind ?? PK.PENDING_NONE;
+      if (pk === PK.PENDING_NONE || msg.stateSync.stateVersion === lastHandledVersion || awaitingAckCount > 0) {
+        continue;
+      }
+
+      const cur = steps[stepIdx];
+      if (!cur) continue;
+
+      // 2026-09-01 规则：AP 耗尽后技能阶段仍保留，需显式发送 EndSkillPhase
+      if (pk === PK.PENDING_SKILL && cur.expect !== PK.PENDING_SKILL) {
+        lastHandledVersion = msg.stateSync.stateVersion;
+        awaitingAckCount = 1;
+        c.sendAction({ endSkillPhase: GameActionProto.EndSkillPhaseAction.create({}) });
+        continue;
+      }
+
+      if (pk === cur.expect) {
+        lastHandledVersion = msg.stateSync.stateVersion;
+        console.log(`  ✓ [${stepIdx + 1}/${steps.length}] ${cur.label}`);
+        awaitingAckCount = cur.expectCount ?? 1;
+        cur.act();
+        stepIdx++;
+      }
+    }
+  }
+
+  assert.equal(stepIdx, steps.length, '全部 25 个剧本步骤必须完整执行');
+  assert.equal(gameOver.winnerSeat, 0, '新手局玩家(座位0)必须获胜');
+  assert.equal(settleDetail.stats.length, 4, '终局 SettleDetail 必须包含 4 人榜单');
+  assert.equal(lastSync.self.hpX10, 880, '终局玩家血量应为 88.0 (880)');
+  const oppHp = Object.fromEntries(lastSync.opponents.map((o) => [o.seat, o.hpX10]));
+  console.log(
+    `[Test A] PASS! 终局胜者=座位${gameOver.winnerSeat} | 血量: 玩家=${lastSync.self.hpX10 / 10}, A=${oppHp[1] / 10}, B=${oppHp[2] / 10}, C=${oppHp[3] / 10}`,
+  );
+  c.close();
+}
+
+async function runReconnectTest(wsUrl) {
+  console.log('\n[Test B] 开始测试：4 人正式局模拟 F5 刷新断线重连 (ResumeGameReq)...');
+  const clients = [];
+  for (let i = 0; i < 4; i++) {
+    const cli = new WsTestClient(wsUrl);
+    await cli.connect();
+    cli.send({
+      msgId: MsgId.C_LOGIN_REQ,
+      body: LoginProto.LoginReq.create({
+        account: `reconn_p_${i}`,
+        clientVer: 'web-e2e',
+        isNewAccount: true,
+      }),
+    });
+    const lr = await cli.nextPacket();
+    assert.equal(lr.msgId, MsgId.S_LOGIN_RESP);
+    assert.equal(lr.body.code, CommonProto.ErrorCode.ERR_OK);
+    clients.push(cli);
+  }
+
+  // 4 人全部加入正式匹配，立即开房
+  for (let i = 0; i < 4; i++) {
+    clients[i].send({
+      msgId: MsgId.C_JOIN_MATCH_REQ,
+      body: MatchProto.JoinMatchReq.create({
+        heroId: (i % 4) + 1,
+        mode: CommonProto.MatchMode.MATCH_MODE_NORMAL,
+      }),
+    });
+  }
+
+  // 等待每人收到 MatchFound 并发送 Ready，直到 P0 收到第一条有效 StateSync
+  let roomId = '';
+  let initialHandCount = 0;
+  await Promise.all(
+    clients.map(async (cli, idx) => {
+      let readySent = false;
+      while (true) {
+        const p = await cli.nextPacket(10000);
+        if (p.msgId === MsgId.S_MATCH_FOUND && !readySent) {
+          readySent = true;
+          if (idx === 0) roomId = p.body.roomId;
+          cli.send({ msgId: MsgId.C_READY_REQ, body: RoomProto.ReadyReq.create({ ready: true }) });
+        }
+        if (p.msgId === MsgId.S_SERVER_MESSAGE && p.body.stateSync) {
+          if (idx === 0) initialHandCount = p.body.stateSync.self.handTiles.length;
+          break;
+        }
+      }
+    }),
+  );
+
+  assert.ok(roomId.length > 0, '必须分配到有效房间号');
+  assert.ok(initialHandCount >= 13, `初始手牌数应 >= 13，实际=${initialHandCount}`);
+
+  // 模拟 P0 浏览器 F5 刷新：硬断开旧 WS，开启全新 WS 并老生登录
+  clients[0].close();
+  await new Promise((r) => setTimeout(r, 250));
+
+  const resumed = new WsTestClient(wsUrl);
+  await resumed.connect();
+  resumed.send({
+    msgId: MsgId.C_LOGIN_REQ,
+    body: LoginProto.LoginReq.create({
+      account: 'reconn_p_0',
+      clientVer: 'web-e2e',
+      isNewAccount: false,
+    }),
+  });
+  const loginResp = await resumed.nextPacket();
+  assert.equal(loginResp.msgId, MsgId.S_LOGIN_RESP);
+  assert.equal(loginResp.body.code, CommonProto.ErrorCode.ERR_OK);
+  assert.equal(loginResp.body.resumableRoomId, roomId, '老生重登必须返回正在进行中的 resumableRoomId');
+
+  // 发送 ResumeGameReq 拉回对局
+  resumed.send({
+    msgId: MsgId.C_RESUME_GAME_REQ,
+    body: LoginProto.ResumeGameReq.create({ roomId }),
+  });
+
+  let resumeOk = false;
+  let restoredSync = null;
+  while (!(resumeOk && restoredSync)) {
+    const p = await resumed.nextPacket(10000);
+    if (p.msgId === MsgId.S_RESUME_GAME_RESP) {
+      assert.equal(p.body.code, CommonProto.ErrorCode.ERR_OK);
+      resumeOk = true;
+    }
+    if (p.msgId === MsgId.S_SERVER_MESSAGE && p.body.stateSync) {
+      restoredSync = p.body.stateSync;
+    }
+  }
+
+  assert.equal(restoredSync.roomId, roomId);
+  assert.ok(restoredSync.self.handTiles.length >= 13, '重连后的全量 StateSync 必须完整恢复手牌');
+  console.log(
+    `[Test B] PASS! P0 断线重连恢复房间 ${roomId} 成功（手牌 ${restoredSync.self.handTiles.length} 张, v=${restoredSync.stateVersion}）`,
+  );
+
+  resumed.close();
+  for (let i = 1; i < 4; i++) clients[i].close();
+}
+
+async function main() {
+  const TCP_PORT = 19527;
+  const serverProc = spawn(SERVER_BIN, ['--addr', '127.0.0.1', '--port', String(TCP_PORT), '--no-log-file', '--log-level', 'warn'], {
+    stdio: ['ignore', 'pipe', 'pipe'],
+  });
+
+  // 等待服务端监听就绪
+  await new Promise((r) => setTimeout(r, 600));
+
+  const gateway = new WsTcpGateway({
+    wsHost: '127.0.0.1',
+    wsPort: 0,
+    wsPath: '/ws',
+    tcpHost: '127.0.0.1',
+    tcpPort: TCP_PORT,
+    allowedOrigins: [],
+    maxConnections: 100,
+    maxSendQueueBytes: 1024 * 1024,
+    tcpConnectTimeoutMs: 5000,
+    useMockTcp: false,
+  });
+
+  const wsAddr = await gateway.start();
+  const wsUrl = `ws://127.0.0.1:${wsAddr.port}/ws`;
+  console.log(`[verify-e2e] 真实 C++17 服务端 (127.0.0.1:${TCP_PORT}) + WS 网关 (${wsUrl}) 已就绪`);
+
+  try {
+    await runTutorial6RoundTest(wsUrl);
+    await runReconnectTest(wsUrl);
+    console.log('\n=== 全部真实服务端 E2E 验收通过！ ===');
+  } finally {
+    await gateway.stop();
+    serverProc.kill('SIGINT');
+    await new Promise((r) => setTimeout(r, 200));
+  }
+}
+
+main().catch((err) => {
+  console.error('[verify-e2e] FAILED:', err);
+  process.exit(1);
+});
