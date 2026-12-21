@@ -18,6 +18,7 @@ export interface GatewayConfig {
   authDbPath: string;
   jwtSecret: string;
   cookieSecureMode: 'auto' | 'always' | 'never';
+  cookieSameSite: 'lax' | 'none';
   accessTokenTtlSec: number;
   refreshTokenTtlSec: number;
   wsTicketTtlSec: number;
@@ -44,6 +45,11 @@ function parseCookieSecureMode(): 'auto' | 'always' | 'never' {
   if (raw === 'always' || raw === '1' || raw === 'true') return 'always';
   if (raw === 'never' || raw === '0' || raw === 'false') return 'never';
   return 'auto';
+}
+
+function parseCookieSameSite(): 'lax' | 'none' {
+  const raw = process.env.COOKIE_SAMESITE?.trim().toLowerCase();
+  return raw === 'none' ? 'none' : 'lax';
 }
 
 export function loadGatewayConfig(): GatewayConfig {
@@ -84,6 +90,7 @@ export function loadGatewayConfig(): GatewayConfig {
     authDbPath: process.env.AUTH_DB_PATH || './data/auth.db',
     jwtSecret,
     cookieSecureMode: parseCookieSecureMode(),
+    cookieSameSite: parseCookieSameSite(),
     accessTokenTtlSec: parseIntEnv('ACCESS_TOKEN_TTL_SEC', 900),
     refreshTokenTtlSec: parseIntEnv('REFRESH_TOKEN_TTL_SEC', 30 * 24 * 60 * 60),
     wsTicketTtlSec: parseIntEnv('WS_TICKET_TTL_SEC', 30),

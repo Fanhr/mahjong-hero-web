@@ -1,3 +1,5 @@
+import { assetUrl } from '../config/env.js';
+
 export type SfxKey =
   | 'tileDrop'
   | 'tileWash'
@@ -160,6 +162,8 @@ class AudioManager {
   private autoplayBlocked = false;
   private gestureHooked = false;
   private audioCtx: AudioContext | null = null;
+  private activeTutorialVoice: HTMLAudioElement | null = null;
+  private readonly activeSfxAudios = new Set<HTMLAudioElement>();
   private readonly listeners = new Set<() => void>();
 
   private readonly playlists: Record<Exclude<BgmScene, 'none'>, ShufflePlaylist> = {
@@ -251,6 +255,9 @@ class AudioManager {
       } catch {
         // ignore
       }
+    }
+    if (muted) {
+      this.stopTutorialVoice();
     }
     if (this.activeBgm) {
       if (muted) {
@@ -355,7 +362,7 @@ class AudioManager {
       this.fadeTimer = null;
     }
 
-    const nextAudio = new Audio(url);
+    const nextAudio = new Audio(encodeURI(assetUrl(url)));
     nextAudio.preload = 'auto';
     nextAudio.volume = 0;
     nextAudio.onended = () => {
@@ -402,14 +409,76 @@ class AudioManager {
   playUrl(url: string, volumeScale = 1): void {
     if (this.muted || typeof Audio === 'undefined') return;
     try {
-      const audio = new Audio(url);
+      const audio = new Audio(encodeURI(assetUrl(url)));
       audio.volume = clamp01(this.sfxVolume * volumeScale);
+      const cleanup = () => {
+        this.activeSfxAudios.delete(audio);
+      };
+      audio.onended = cleanup;
+      audio.onerror = cleanup;
+      this.activeSfxAudios.add(audio);
       void audio.play().catch(() => {
-        // Ignore browser autoplay block prior to first gesture
+        cleanup();
       });
     } catch {
       // Ignore in non-DOM test environments
     }
+  }
+
+  /** 立即停止当前播放的新手教官配音 */
+  stopTutorialVoice(): void {
+    const audio = this.activeTutorialVoice;
+    if (!audio) return;
+    this.activeTutorialVoice = null;
+    try {
+      audio.onended = null;
+      audio.onerror = null;
+      audio.pause();
+      audio.currentTime = 0;
+      audio.src = '';
+    } catch {
+      // ignore
+    }
+  }
+
+  /** 播放新手教官原版配音（自动打断上一句，避免多段配音重叠） */
+  playTutorialVoice(url: string, volumeScale = 1.05): void {
+    this.stopTutorialVoice();
+    if (this.muted || typeof Audio === 'undefined') return;
+    try {
+      const audio = new Audio(encodeURI(assetUrl(url)));
+      audio.volume = clamp01(this.sfxVolume * volumeScale);
+      const cleanup = () => {
+        if (this.activeTutorialVoice === audio) {
+          this.activeTutorialVoice = null;
+        }
+      };
+      audio.onended = cleanup;
+      audio.onerror = cleanup;
+      this.activeTutorialVoice = audio;
+      void audio.play().catch(() => {
+        cleanup();
+      });
+    } catch {
+      // Ignore in non-DOM test environments
+    }
+  }
+
+  /** 立即停止所有进行中的一次性音效/角色语音/新手配音（退出对局、断线或重开新局时调用） */
+  stopAllSfx(): void {
+    this.stopTutorialVoice();
+    for (const audio of this.activeSfxAudios) {
+      try {
+        audio.onended = null;
+        audio.onerror = null;
+        audio.pause();
+        audio.currentTime = 0;
+        audio.src = '';
+      } catch {
+        // ignore
+      }
+    }
+    this.activeSfxAudios.clear();
   }
 
   play(key: SfxKey, volumeScale = 1): void {

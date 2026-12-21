@@ -271,12 +271,12 @@ function DiscardHandOverlay({
   } else if (relSeat === 3) {
     const dx = (row + 0.5) * SIDE_ROW_STEP * scale;
     const dy = (-SIDE_HALF_6 + (col + 0.5) * SIDE_COL_STEP) * scale;
-    anchorStyle = { right: `calc(62.5% + ${dx.toFixed(1)}px)`, top: `calc(50% + ${dy.toFixed(1)}px)` };
+    anchorStyle = { right: `calc(61.5% + ${dx.toFixed(1)}px)`, top: `calc(50% + ${dy.toFixed(1)}px)` };
     rotationDeg = 90;
   } else {
     const dx = (row + 0.5) * SIDE_ROW_STEP * scale;
     const dy = (-SIDE_HALF_6 + (col + 0.5) * SIDE_COL_STEP) * scale;
-    anchorStyle = { left: `calc(62.5% + ${dx.toFixed(1)}px)`, bottom: `calc(50% + ${dy.toFixed(1)}px)` };
+    anchorStyle = { left: `calc(61.5% + ${dx.toFixed(1)}px)`, bottom: `calc(50% + ${dy.toFixed(1)}px)` };
     rotationDeg = -90;
   }
 
@@ -388,13 +388,13 @@ export function MahjongTable25D({ stateSync, countdownSec, activeDiscardAnim = n
   return (
     <div
       className="relative flex h-full w-full items-center justify-center overflow-visible"
-      style={{ perspective: '1150px' }}
+      style={{ perspective: '1250px' }}
     >
-      {/* 2.5D 倾斜实木翡翠麻将桌盘面（严格保持 1.22:1 比例，并在左右预留 ≥220px 让 SeatCard 不遮挡副露列） */}
+      {/* 2.5D 倾斜实木翡翠麻将桌盘面（扩大至 820×590px × scale(1.10)，充实舞台并严守左右名牌安全间距） */}
       <div
-        className="relative aspect-[1.22/1] w-[min(715px,calc(100vw-440px),calc((100vh-245px)*1.22))] max-h-[590px] rounded-2xl shadow-[0_32px_64px_rgba(0,0,0,0.85)]"
+        className="relative h-[590px] w-[820px] shrink-0 rounded-2xl shadow-[0_32px_64px_rgba(0,0,0,0.85)]"
         style={{
-          transform: 'rotateX(22deg) translateY(-10px)',
+          transform: 'rotateX(17deg) scale(1.10) translateY(-14px)',
           transformStyle: 'preserve-3d',
         }}
       >
@@ -418,14 +418,14 @@ export function MahjongTable25D({ stateSync, countdownSec, activeDiscardAnim = n
         {acrossOpp && (
           <>
             <div
-              className={`absolute top-[4.4%] z-10 transition-all duration-200 ${
+              className={`absolute top-[3.5%] z-10 transition-all duration-200 ${
                 acrossOpp.melds.length > 0 ? 'right-[12%]' : 'left-1/2 -translate-x-1/2'
               }`}
             >
               <OpponentHandWall count={acrossOpp.handCount} side="top" eliminated={acrossOpp.eliminated} />
             </div>
             {acrossOpp.melds.length > 0 && (
-              <div className="absolute left-[6.8%] top-[4.4%] z-10">
+              <div className="absolute left-[12%] top-[3.5%] z-10">
                 <TableMeldZone melds={acrossOpp.melds} ownerSeat={acrossOpp.seat} side="top" />
               </div>
             )}
@@ -436,14 +436,14 @@ export function MahjongTable25D({ stateSync, countdownSec, activeDiscardAnim = n
         {leftOpp && (
           <>
             <div
-              className={`absolute left-[6.2%] z-10 transition-all duration-200 ${
-                leftOpp.melds.length > 0 ? 'top-[9%]' : 'top-1/2 -translate-y-1/2'
+              className={`absolute left-[4.5%] z-10 transition-all duration-200 ${
+                leftOpp.melds.length > 0 ? 'top-[12%]' : 'top-1/2 -translate-y-1/2'
               }`}
             >
               <OpponentHandWall count={leftOpp.handCount} side="left" eliminated={leftOpp.eliminated} />
             </div>
             {leftOpp.melds.length > 0 && (
-              <div className="absolute bottom-[6.2%] left-[6.2%] z-10">
+              <div className="absolute bottom-[11%] left-[4.5%] z-10">
                 <TableMeldZone melds={leftOpp.melds} ownerSeat={leftOpp.seat} side="left" />
               </div>
             )}
@@ -454,14 +454,14 @@ export function MahjongTable25D({ stateSync, countdownSec, activeDiscardAnim = n
         {rightOpp && (
           <>
             <div
-              className={`absolute right-[6.2%] z-10 transition-all duration-200 ${
-                rightOpp.melds.length > 0 ? 'bottom-[9%]' : 'top-1/2 -translate-y-1/2'
+              className={`absolute right-[4.5%] z-10 transition-all duration-200 ${
+                rightOpp.melds.length > 0 ? 'bottom-[12%]' : 'top-1/2 -translate-y-1/2'
               }`}
             >
               <OpponentHandWall count={rightOpp.handCount} side="right" eliminated={rightOpp.eliminated} />
             </div>
             {rightOpp.melds.length > 0 && (
-              <div className="absolute right-[6.2%] top-[6.2%] z-10">
+              <div className="absolute right-[4.5%] top-[11%] z-10">
                 <TableMeldZone melds={rightOpp.melds} ownerSeat={rightOpp.seat} side="right" />
               </div>
             )}
@@ -493,7 +493,7 @@ export function MahjongTable25D({ stateSync, countdownSec, activeDiscardAnim = n
 
         {/* ============ 5. 上家弃牌河（90°顺时针，统一 river 牌体规格，1–2行6列，第3行起12列共上锚点向下延伸） ============ */}
         <div
-          className="absolute right-[62.5%] z-10 flex flex-row-reverse items-start"
+          className="absolute right-[61.5%] z-10 flex flex-row-reverse items-start"
           style={{
             top: `calc(50% - ${SIDE_HALF_6}px)`,
             transform: `scale(${leftScale})`,
@@ -527,7 +527,7 @@ export function MahjongTable25D({ stateSync, countdownSec, activeDiscardAnim = n
 
         {/* ============ 6. 下家弃牌河（-90°逆时针，统一 river 牌体规格，1–2行6列，第3行起12列共下锚点向上延伸） ============ */}
         <div
-          className="absolute left-[62.5%] z-10 flex flex-row items-end"
+          className="absolute left-[61.5%] z-10 flex flex-row items-end"
           style={{
             bottom: `calc(50% - ${SIDE_HALF_6}px)`,
             transform: `scale(${rightScale})`,
@@ -586,9 +586,9 @@ export function MahjongTable25D({ stateSync, countdownSec, activeDiscardAnim = n
           ))}
         </div>
 
-        {/* ============ 8. 自家副露（绿呢内侧右下角，向左展开） ============ */}
+        {/* ============ 8. 自家副露（绿呢内侧右下角，向左展开，严守 12% 角落安全边距） ============ */}
         {self.melds.length > 0 && (
-          <div className="absolute bottom-[4.5%] right-[6.6%] z-10">
+          <div className="absolute bottom-[3.5%] right-[12%] z-10">
             <TableMeldZone melds={self.melds} ownerSeat={self.seat} side="bottom" />
           </div>
         )}

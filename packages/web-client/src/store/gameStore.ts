@@ -19,6 +19,7 @@ import type { ActiveCutIn } from '../battle/CutInBanner.js';
 import type { SeatHpPulse, WinDamageAnimEvent } from '../battle/WinDamageOverlay.js';
 import type { CutInEventKind } from '../assets/assetMap.js';
 import { sfx } from '../audio/sfxManager.js';
+import { CONFIGURED_WS_URL } from '../config/env.js';
 import {
   apiGuestLogin,
   apiIssueWsTicket,
@@ -26,6 +27,7 @@ import {
   apiLogout,
   apiRefresh,
   apiRegister,
+  apiResolveNicknames,
   apiUpdateNickname,
   apiUpgradeGuest,
   type AuthProfile,
@@ -96,7 +98,55 @@ function clearSavedSession(): void {
   }
 }
 
+export function friendlyErrorCode(code: CommonProto.ErrorCode): string {
+  switch (code) {
+    case CommonProto.ErrorCode.ERR_NOT_ENOUGH_AP:
+      return '雀灵不足';
+    case CommonProto.ErrorCode.ERR_SAFE_TILE_CONFLICT:
+      return '目标手牌受保护，无法选中';
+    case CommonProto.ErrorCode.ERR_SAFE_TILE_LIMIT:
+      return '最多只能标记 4 张安全牌';
+    case CommonProto.ErrorCode.ERR_SAFE_TILE_NOT_ALLOWED:
+      return '当前无法调整安全牌';
+    case CommonProto.ErrorCode.ERR_CONDITION_NOT_MET:
+      return '暂不满足使用条件';
+    case CommonProto.ErrorCode.ERR_NOT_YOUR_TURN:
+      return '当前未轮到你行动';
+    case CommonProto.ErrorCode.ERR_INVALID_PHASE:
+    case CommonProto.ErrorCode.ERR_INVALID_ACTION:
+      return '当前操作无效';
+    case CommonProto.ErrorCode.ERR_WALL_NOT_ENOUGH:
+      return '牌山余牌不足';
+    case CommonProto.ErrorCode.ERR_TARGET_INVALID:
+      return '请选择有效的目标';
+    case CommonProto.ErrorCode.ERR_STATUS_NOT_FOUND:
+      return '当前没有可移除的状态';
+    case CommonProto.ErrorCode.ERR_HAND_LOCKED:
+      return '手牌已锁定，暂不可操作';
+    case CommonProto.ErrorCode.ERR_AUTH_FAILED:
+      return '账号验证未通过，请重新登录';
+    default:
+      return '操作暂不可用';
+  }
+}
+
+export function friendlyKickReason(reason: LoginProto.KickNotify_Reason): string {
+  switch (reason) {
+    case LoginProto.KickNotify_Reason.KICK_DUPLICATE_LOGIN:
+      return '账号已在其他设备登录';
+    case LoginProto.KickNotify_Reason.KICK_SERVER_SHUTDOWN:
+      return '服务器正在维护';
+    case LoginProto.KickNotify_Reason.KICK_HEARTBEAT_TIMEOUT:
+      return '连接超时';
+    case LoginProto.KickNotify_Reason.KICK_ROOM_DISSOLVED:
+      return '对局已结束';
+    default:
+      return '连接已断开';
+  }
+}
+
 function getDefaultWsUrl(): string {
+  if (CONFIGURED_WS_URL) return CONFIGURED_WS_URL;
   const saved = loadSavedSession();
   if (saved?.wsUrl) return saved.wsUrl;
   if (typeof window === 'undefined') return 'ws://127.0.0.1:9528/ws';
@@ -228,8 +278,15 @@ let discardAnimTimer: ReturnType<typeof setTimeout> | null = null;
 let winDamageSeq = 1;
 let winDamageTimer: ReturnType<typeof setTimeout> | null = null;
 let winDamageImpactTimers: Array<ReturnType<typeof setTimeout>> = [];
+const battleSfxTimers = new Set<ReturnType<typeof setTimeout>>();
+let leftBattleToLobby = false;
+const attemptedNicknameLookupIds = new Set<string>();
 let hpPulseSeq = 1;
 const recentWinDamageAt = new Map<number, number>();
+
+function isRawPlayerId(value?: string | null): boolean {
+  return Boolean(value && /^u_[a-z0-9]+$/i.test(value.trim()));
+}
 let pendingLoginAccount = '';
 let triedAutoRegisterFallback = false;
 let pendingMatchAfterLogin: { heroId: number; mode: CommonProto.MatchMode } | null = null;
@@ -298,7 +355,7 @@ export const useGameStore = create<GameStoreState>()(
             });
             // 若服务端提示有可恢复对局，自动拉回战局（覆盖 F5 刷新无缝重连！）
             if (resp.resumableRoomId) {
-              pushLog('info', `检测到进行中的对局 ${resp.resumableRoomId}，正在恢复...`, true);
+              pushLog('info', '正在为你重返对局...', true);
               ensureClient().resumeGame(resp.resumableRoomId);
             } else if (queuedMatch) {
               ensureClient().joinMatch(queuedMatch.heroId, queuedMatch.mode);
@@ -316,7 +373,7 @@ export const useGameStore = create<GameStoreState>()(
             pendingMatchAfterLogin = null;
             triedAutoRegisterFallback = false;
             set({
-              lastError: `登录失败：${CommonProto.errorCodeToJSON(resp.code)}`,
+              lastError: `登录失败：${friendlyErrorCode(resp.code)}`,
               autoReconnecting: false,
               matching: false,
               matchStartedAt: null,
@@ -328,17 +385,18 @@ export const useGameStore = create<GameStoreState>()(
         case MsgId.S_RESUME_GAME_RESP: {
           const resp = packet.body;
           if (resp.code === CommonProto.ErrorCode.ERR_OK) {
+            leftBattleToLobby = false;
             set({
               resumableRoomId: '',
               screen: 'battle',
               lastError: null,
             });
-            pushLog('info', `已重连回房间 ${resp.roomId}`, true);
+            pushLog('info', '已回到牌桌', true);
           } else {
             set({
               resumableRoomId: '',
               screen: 'lobby',
-              lastError: `重连失败 (${CommonProto.errorCodeToJSON(resp.code)})，已返回大厅`,
+              lastError: '重返对局失败，已返回大厅',
             });
           }
           break;
@@ -352,7 +410,7 @@ export const useGameStore = create<GameStoreState>()(
               matchFound: null,
               matching: false,
               screen: 'lobby',
-              lastError: `房间已解散：${kick.detail || '玩家超时未准备'}`,
+              lastError: `对局已结束：${kick.detail || '玩家超时未准备'}`,
             });
           } else {
             clearSavedSession();
@@ -360,7 +418,9 @@ export const useGameStore = create<GameStoreState>()(
               lastKick: kick,
               screen: 'login',
               matching: false,
-              lastError: `连接已断开 (${LoginProto.kickNotify_ReasonToJSON(kick.reason)}): ${kick.detail}`,
+              lastError: kick.detail
+                ? `${friendlyKickReason(kick.reason)}：${kick.detail}`
+                : friendlyKickReason(kick.reason),
             });
           }
           break;
@@ -379,7 +439,7 @@ export const useGameStore = create<GameStoreState>()(
             set({
               matching: false,
               matchStartedAt: null,
-              lastError: `匹配失败：${CommonProto.errorCodeToJSON(resp.code)}`,
+              lastError: '匹配失败，请稍后重试',
             });
           }
           break;
@@ -392,9 +452,17 @@ export const useGameStore = create<GameStoreState>()(
 
         case MsgId.S_MATCH_FOUND: {
           const mf = packet.body;
+          leftBattleToLobby = false;
+          const selfId = get().authProfile?.playerId || get().playerId;
+          const selfNick = getSelfDisplayNickname();
           const names: Record<number, string> = {};
           for (const p of mf.players) {
-            names[p.seat] = p.nickname || p.playerId;
+            const rawNick = p.nickname || '';
+            if (p.playerId === selfId && selfNick && (!rawNick || isRawPlayerId(rawNick))) {
+              names[p.seat] = selfNick;
+            } else {
+              names[p.seat] = rawNick || p.playerId;
+            }
           }
           set({
             matching: false,
@@ -411,9 +479,18 @@ export const useGameStore = create<GameStoreState>()(
 
         case MsgId.S_ROOM_STATE: {
           const rs = packet.body;
+          const selfId = get().authProfile?.playerId || get().playerId;
+          const selfNick = getSelfDisplayNickname();
           const names: Record<number, string> = { ...get().seatNicknames };
           for (const seat of rs.seats) {
-            names[seat.seat] = seat.nickname || seat.playerId;
+            const rawNick = seat.nickname || '';
+            if (seat.playerId === selfId && selfNick && (!rawNick || isRawPlayerId(rawNick))) {
+              names[seat.seat] = selfNick;
+            } else if (rawNick && !isRawPlayerId(rawNick)) {
+              names[seat.seat] = rawNick;
+            } else if (!names[seat.seat] || isRawPlayerId(names[seat.seat])) {
+              names[seat.seat] = rawNick || seat.playerId;
+            }
           }
           set({
             roomState: rs,
@@ -426,21 +503,8 @@ export const useGameStore = create<GameStoreState>()(
 
         case MsgId.S_GAME_START: {
           const gs = packet.body;
-          cutInQueue.length = 0;
-          cutInGroupKind = null;
-          if (cutInTimer) {
-            clearTimeout(cutInTimer);
-            cutInTimer = null;
-          }
-          if (winDamageTimer) {
-            clearTimeout(winDamageTimer);
-            winDamageTimer = null;
-          }
-          for (const t of winDamageImpactTimers) clearTimeout(t);
-          winDamageImpactTimers = [];
-          recentWinDamageAt.clear();
-          sfx.play('tileWash', 0.85);
-          setTimeout(() => sfx.play('diceRoll', 0.78), 260);
+          leftBattleToLobby = false;
+          clearAllBattleTimersAndAudio();
           set({
             gameStart: gs,
             stateSync: null,
@@ -459,7 +523,9 @@ export const useGameStore = create<GameStoreState>()(
             bannerText: `第 ${gs.roundIndex} 局开始！`,
             screen: 'battle',
           });
-          pushLog('info', `对局开始！房间 ${gs.roomId} · 起家座位 ${gs.dealerSeat}`, true);
+          sfx.play('tileWash', 0.85);
+          scheduleBattleSfx(() => sfx.play('diceRoll', 0.78), 260);
+          pushLog('info', '对局开始！', true);
           break;
         }
 
@@ -471,6 +537,97 @@ export const useGameStore = create<GameStoreState>()(
         default:
           break;
       }
+    };
+
+    const getSelfDisplayNickname = (): string => {
+      const s = get();
+      const cand = s.authProfile?.nickname || s.account?.nickname || '';
+      return cand && !isRawPlayerId(cand) ? cand : '';
+    };
+
+    const isBattleScreenActive = (): boolean => get().screen === 'battle' && !leftBattleToLobby;
+
+    const scheduleBattleSfx = (fn: () => void, delayMs: number) => {
+      if (!isBattleScreenActive()) return;
+      const id = setTimeout(() => {
+        battleSfxTimers.delete(id);
+        if (isBattleScreenActive()) fn();
+      }, delayMs);
+      battleSfxTimers.add(id);
+    };
+
+    const clearAllBattleTimersAndAudio = () => {
+      cutInQueue.length = 0;
+      cutInGroupKind = null;
+      if (cutInTimer) {
+        clearTimeout(cutInTimer);
+        cutInTimer = null;
+      }
+      if (discardAnimTimer) {
+        clearTimeout(discardAnimTimer);
+        discardAnimTimer = null;
+      }
+      if (winDamageTimer) {
+        clearTimeout(winDamageTimer);
+        winDamageTimer = null;
+      }
+      for (const t of winDamageImpactTimers) clearTimeout(t);
+      winDamageImpactTimers = [];
+      for (const t of battleSfxTimers) clearTimeout(t);
+      battleSfxTimers.clear();
+      recentWinDamageAt.clear();
+      sfx.stopAllSfx();
+    };
+
+    const resolveSeatNicknamesForSync = (next: GameStateProto.StateSync): { names: Record<number, string>; changed: boolean } => {
+      const cur = get().seatNicknames;
+      const names: Record<number, string> = { ...cur };
+      let changed = false;
+
+      const selfNick = getSelfDisplayNickname();
+      if (next.self && selfNick && names[next.self.seat] !== selfNick) {
+        names[next.self.seat] = selfNick;
+        changed = true;
+      }
+
+      const missingIds: string[] = [];
+      for (const opp of next.opponents) {
+        const existing = names[opp.seat];
+        if (isRawPlayerId(opp.playerId) && (!existing || isRawPlayerId(existing))) {
+          if (!attemptedNicknameLookupIds.has(opp.playerId)) {
+            attemptedNicknameLookupIds.add(opp.playerId);
+            missingIds.push(opp.playerId);
+          }
+        }
+      }
+
+      if (missingIds.length > 0) {
+        const wsUrl = get().wsUrl;
+        void apiResolveNicknames(wsUrl, missingIds).then((resolved) => {
+          if (Object.keys(resolved).length === 0) return;
+          set((s) => {
+            const updated: Record<number, string> = { ...s.seatNicknames };
+            let dirty = false;
+            for (const opp of s.stateSync?.opponents ?? []) {
+              const nick = resolved[opp.playerId];
+              if (nick && updated[opp.seat] !== nick) {
+                updated[opp.seat] = nick;
+                dirty = true;
+              }
+            }
+            for (const seat of s.roomState?.seats ?? []) {
+              const nick = resolved[seat.playerId];
+              if (nick && updated[seat.seat] !== nick) {
+                updated[seat.seat] = nick;
+                dirty = true;
+              }
+            }
+            return dirty ? { seatNicknames: updated } : {};
+          });
+        });
+      }
+
+      return { names, changed };
     };
 
     const seatLabel = (seat: number): string => {
@@ -625,7 +782,9 @@ export const useGameStore = create<GameStoreState>()(
       winDamageImpactTimers = [];
 
       // t=0ms: 英雄胡牌语音 + 立绘切入 + 全屏和牌伤害事件启动
-      sfx.playHeroActionVoice(winnerHeroId, isTsumo ? 'tsumo' : 'ron');
+      if (isBattleScreenActive()) {
+        sfx.playHeroActionVoice(winnerHeroId, isTsumo ? 'tsumo' : 'ron');
+      }
       triggerCutIn(winnerSeat, isTsumo ? 'tsumo' : 'ron', `${wType}和牌！`);
 
       const animEvent: WinDamageAnimEvent = {
@@ -640,28 +799,28 @@ export const useGameStore = create<GameStoreState>()(
       set({ activeWinDamage: animEvent });
 
       // t=280ms: 英雄专属元素蓄力/发射冲击音（烈焰/观澜/炮击/雷电/剑气）
-      winDamageImpactTimers.push(
-        setTimeout(() => {
-          sfx.playHeroWinSfx(winnerHeroId, 0.95);
-        }, 280),
-      );
+      scheduleBattleSfx(() => {
+        sfx.playHeroWinSfx(winnerHeroId, 0.95);
+      }, 280);
 
       // t=740ms (+110ms stagger per target): 命中爆裂音 + 各受害者 SeatCard 受击抖动与掉血反馈
       targets.forEach((t, idx) => {
+        const delayMs = 740 + idx * 110;
+        scheduleBattleSfx(() => {
+          sfx.playWinDamageImpact({ damageX10: t.damageX10, isKo: t.isKo });
+        }, delayMs);
         winDamageImpactTimers.push(
           setTimeout(() => {
-            sfx.playWinDamageImpact({ damageX10: t.damageX10, isKo: t.isKo });
+            if (!isBattleScreenActive()) return;
             pushSeatHpPulse(t.seat, -t.damageX10, t.isKo);
-          }, 740 + idx * 110),
+          }, delayMs),
         );
       });
 
       // t=1180ms: 雀币到账音效
-      winDamageImpactTimers.push(
-        setTimeout(() => {
-          sfx.play('goldGet', 0.8);
-        }, 1180),
-      );
+      scheduleBattleSfx(() => {
+        sfx.play('goldGet', 0.8);
+      }, 1180);
 
       winDamageTimer = setTimeout(() => {
         set((s) => (s.activeWinDamage?.id === animEvent.id ? { activeWinDamage: null } : {}));
@@ -678,7 +837,7 @@ export const useGameStore = create<GameStoreState>()(
       };
       if (isOpponent) {
         // 对手切牌落地拍桌声（与原 DiscardHandAnimation.cs 第 10 帧落牌音效口径一致）
-        setTimeout(() => sfx.play('tileDrop', 0.85), 140);
+        scheduleBattleSfx(() => sfx.play('tileDrop', 0.85), 140);
       }
       set({ activeDiscardAnim: next });
       discardAnimTimer = setTimeout(() => {
@@ -687,6 +846,22 @@ export const useGameStore = create<GameStoreState>()(
     };
 
     const handleBattleServerMessage = (msg: GameStateProto.ServerMessage) => {
+      if (!isBattleScreenActive()) {
+        // 玩家已退出对局回到大厅：严禁播放局内音效或把页面强拉回战局，仅静默同步雀币与清理可恢复房号
+        if (msg.coinReward) {
+          const cr = msg.coinReward;
+          if (cr.balance > 0n && get().account) {
+            set((s) => ({
+              account: s.account ? { ...s.account, coins: cr.balance } : null,
+            }));
+          }
+        }
+        if (msg.gameOver && get().resumableRoomId) {
+          set({ resumableRoomId: '' });
+        }
+        return;
+      }
+
       if (msg.stateSync) {
         const next = msg.stateSync;
         const prevSync = get().stateSync;
@@ -731,11 +906,13 @@ export const useGameStore = create<GameStoreState>()(
             }
           }
 
+          const nickPatch = resolveSeatNicknamesForSync(next);
           set({
             stateSync: next,
             lastStateVersion: next.stateVersion,
             lastDrawnTileId: nextLastDrawn,
             screen: 'battle',
+            ...(nickPatch.changed ? { seatNicknames: nickPatch.names } : {}),
             // 离开上贡决策阶段后自动清掉上贡揭示缓存
             tributeReveal:
               pendingKind === GameStateProto.PendingAction_Kind.PENDING_TRIBUTE_DECIDE
@@ -759,24 +936,14 @@ export const useGameStore = create<GameStoreState>()(
             (curSync.self?.safeTileIds.length ?? 0) < 4;
           const friendlyReason = (() => {
             if (isSafeGateReject) {
-              return '新手安全牌教学：请先标记满 4 张安全牌后再切牌（点击「安全牌」或右键手牌）';
+              return '请先标记满 4 张安全牌后再切牌（点击「安全牌」或右键手牌）';
             }
             if (ack.detail) return ack.detail;
             switch (ack.code) {
               case CommonProto.ErrorCode.ERR_NOT_ENOUGH_AP:
-                return 'AP 不足，无法施放';
-              case CommonProto.ErrorCode.ERR_SAFE_TILE_CONFLICT:
-                return '所选牌受安全牌/保镖保护，无法作为目标';
-              case CommonProto.ErrorCode.ERR_SAFE_TILE_LIMIT:
-                return '最多只能标记 4 张安全牌';
-              case CommonProto.ErrorCode.ERR_SAFE_TILE_NOT_ALLOWED:
-                return '当前阶段不可调整安全牌';
-              case CommonProto.ErrorCode.ERR_CONDITION_NOT_MET:
-                return '当前操作未满足前置条件';
-              case CommonProto.ErrorCode.ERR_NOT_YOUR_TURN:
-                return '当前并非你的操作窗口';
+                return '雀灵不足，无法施放';
               default:
-                return CommonProto.errorCodeToJSON(ack.code);
+                return friendlyErrorCode(ack.code);
             }
           })();
           pushLog('warn', friendlyReason, true);
@@ -874,13 +1041,13 @@ export const useGameStore = create<GameStoreState>()(
       }
 
       if (msg.eliminate) {
-        pushLog('damage', `💀 ${seatLabel(msg.eliminate.seat)} 已被淘汰（结算顺位 #${msg.eliminate.settleOrder}）`, true);
+        pushLog('damage', `💀 ${seatLabel(msg.eliminate.seat)} 已出局！`, true);
         return;
       }
 
       if (msg.newRound) {
         sfx.play('tileWash', 0.82);
-        setTimeout(() => sfx.play('diceRoll', 0.78), 240);
+        scheduleBattleSfx(() => sfx.play('diceRoll', 0.78), 240);
         pushLog('info', `进入第 ${msg.newRound.roundIndex} 局（余 ${msg.newRound.aliveSeats.length} 名存活者）`, true);
         return;
       }
@@ -938,7 +1105,7 @@ export const useGameStore = create<GameStoreState>()(
 
       if (msg.settleDetail) {
         set({ settleDetail: msg.settleDetail });
-        pushLog('win', '收到本场战绩结算明细！', true);
+        pushLog('win', '本场对局已结算', true);
         return;
       }
 
@@ -1186,6 +1353,8 @@ export const useGameStore = create<GameStoreState>()(
       disconnect: () => {
         const hadAuth = Boolean(get().accessToken || get().authProfile);
         const wsUrl = get().wsUrl;
+        clearAllBattleTimersAndAudio();
+        leftBattleToLobby = true;
         clearSavedSession();
         if (hadAuth) {
           void apiLogout(wsUrl).catch(() => {});
@@ -1200,6 +1369,12 @@ export const useGameStore = create<GameStoreState>()(
           matching: false,
           roomState: null,
           stateSync: null,
+          settleDetail: null,
+          gameOver: null,
+          activeCutIns: [],
+          activeDiscardAnim: null,
+          activeWinDamage: null,
+          seatHpPulses: {},
           screen: 'login',
         });
       },
@@ -1275,10 +1450,17 @@ export const useGameStore = create<GameStoreState>()(
         if (!token) return '登录态已失效，请重新登录';
         try {
           const { profile } = await apiUpgradeGuest(get().wsUrl, token, username, password, nickname);
-          set((s) => ({
-            authProfile: profile,
-            account: s.account ? { ...s.account, nickname: profile.nickname } : s.account,
-          }));
+          set((s) => {
+            const selfSeat = s.stateSync?.self?.seat;
+            return {
+              authProfile: profile,
+              account: s.account ? { ...s.account, nickname: profile.nickname } : s.account,
+              seatNicknames:
+                selfSeat !== undefined
+                  ? { ...s.seatNicknames, [selfSeat]: profile.nickname }
+                  : s.seatNicknames,
+            };
+          });
           return null;
         } catch (err) {
           return err instanceof Error ? err.message : String(err);
@@ -1290,10 +1472,17 @@ export const useGameStore = create<GameStoreState>()(
         if (!token) return '登录态已失效，请重新登录';
         try {
           const { profile } = await apiUpdateNickname(get().wsUrl, token, nickname);
-          set((s) => ({
-            authProfile: profile,
-            account: s.account ? { ...s.account, nickname: profile.nickname } : s.account,
-          }));
+          set((s) => {
+            const selfSeat = s.stateSync?.self?.seat;
+            return {
+              authProfile: profile,
+              account: s.account ? { ...s.account, nickname: profile.nickname } : s.account,
+              seatNicknames:
+                selfSeat !== undefined
+                  ? { ...s.seatNicknames, [selfSeat]: profile.nickname }
+                  : s.seatNicknames,
+            };
+          });
           return null;
         } catch (err) {
           return err instanceof Error ? err.message : String(err);
@@ -1350,11 +1539,18 @@ export const useGameStore = create<GameStoreState>()(
       joinMatch: (mode, heroId) => {
         const hid = heroId ?? get().selectedHeroId;
         const isQueued = mode === CommonProto.MatchMode.MATCH_MODE_NORMAL;
+        clearAllBattleTimersAndAudio();
+        leftBattleToLobby = false;
         set({
           matchMode: mode,
           lastError: null,
+          stateSync: null,
           settleDetail: null,
           gameOver: null,
+          activeCutIns: [],
+          activeDiscardAnim: null,
+          activeWinDamage: null,
+          seatHpPulses: {},
           matching: isQueued,
           matchQueueSize: isQueued ? 1 : 0,
           matchStartedAt: isQueued ? Date.now() : null,
@@ -1383,7 +1579,7 @@ export const useGameStore = create<GameStoreState>()(
                 set({
                   matching: false,
                   matchStartedAt: null,
-                  lastError: '无法连接网关服务器，请检查服务是否运行',
+                  lastError: '暂时无法连接到游戏服务器，请稍后再试',
                 });
                 return;
               }
@@ -1405,21 +1601,14 @@ export const useGameStore = create<GameStoreState>()(
       sendReady: (ready = true) => ensureClient().ready(ready),
 
       returnToLobby: () => {
-        cutInQueue.length = 0;
-        cutInGroupKind = null;
-        if (cutInTimer) {
-          clearTimeout(cutInTimer);
-          cutInTimer = null;
-        }
-        if (winDamageTimer) {
-          clearTimeout(winDamageTimer);
-          winDamageTimer = null;
-        }
-        for (const t of winDamageImpactTimers) clearTimeout(t);
-        winDamageImpactTimers = [];
-        recentWinDamageAt.clear();
+        const st = get();
+        const wasEliminatedOrEnded = Boolean(st.stateSync?.self?.eliminated || st.settleDetail || st.gameOver);
+        const activeRoomId = st.stateSync?.roomId || st.gameStart?.roomId || st.roomState?.roomId || '';
+        clearAllBattleTimersAndAudio();
+        leftBattleToLobby = true;
         set({
           screen: 'lobby',
+          resumableRoomId: !wasEliminatedOrEnded && activeRoomId ? activeRoomId : '',
           matching: false,
           matchFound: null,
           roomState: null,

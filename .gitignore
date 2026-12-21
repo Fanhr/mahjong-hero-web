@@ -14,6 +14,4 @@ backups/
 *.db-shm
 *.env
 deploy/*.env
-packages/web-client/public/assets/
-packages/web-client/public/config/
-packages/shared/src/proto/
+packages/web-client/.env.production

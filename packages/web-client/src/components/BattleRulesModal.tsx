@@ -226,7 +226,7 @@ export function BattleRulesModal({ onClose }: BattleRulesModalProps) {
                       key={item.step}
                       className="rounded-xl border border-zinc-800 bg-zinc-950/80 p-3 space-y-1"
                     >
-                      <span className="font-mono text-xs font-black text-rose-400">STEP {item.step}</span>
+                      <span className="text-xs font-black text-rose-400">第 {Number(item.step)} 步</span>
                       <div className="text-xs font-black text-white">{item.title}</div>
                       <p className="text-[11px] leading-relaxed text-slate-400">{item.desc}</p>
                     </div>

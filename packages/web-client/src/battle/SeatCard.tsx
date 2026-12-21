@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
-import { Smile, Sparkles } from 'lucide-react';
+import { Crosshair, Smile, Sparkles } from 'lucide-react';
 import {
   CommonProto,
   formatX10,
@@ -8,7 +8,6 @@ import {
   LoginProto,
   statusTypeName,
   tileNameFromKind,
-  windName,
 } from '@mahjong-web/shared';
 import {
   BATTLE_UI,
@@ -47,6 +46,9 @@ export interface SeatCardProps {
   tooltipPlacement?: 'top' | 'bottom' | 'left' | 'right' | 'top-right';
   /** 自家点击头像弹出的快捷表情面板 */
   emotePickerOpen?: boolean;
+  /** 技能直选目标态：selectable/guided 高亮可点击，locked 不可选并置灰 */
+  targetingState?: 'none' | 'selectable' | 'locked' | 'guided';
+  onTargetSelect?: () => void;
   onAvatarClick?: () => void;
   onSelectEmote?: (emoteId: number) => void;
   onCloseEmotePicker?: () => void;
@@ -77,19 +79,19 @@ function describeStatus(st: GameStateProto.ActiveStatus): string {
     case CommonProto.StatusType.STATUS_HUDUN:
       return '护盾：抵挡或减免即将到来的伤害';
     case CommonProto.StatusType.STATUS_JINSHEN:
-      return '谨慎：增强防御并限制激进操作';
+      return '金身：免疫来自指定对手的和牌伤害';
     case CommonProto.StatusType.STATUS_YUSHENG:
-      return '余生：致命伤害时保底留存 1 点血量';
+      return '愈生：每回合开始回复生命值';
     case CommonProto.StatusType.STATUS_YISHANG:
-      return '易伤：受到的和牌/技能伤害提高';
+      return '移伤：将受到的部分伤害转移给指定对手';
     case CommonProto.StatusType.STATUS_CHENGSHANG:
       return '承伤：分担或承接额外伤害';
     case CommonProto.StatusType.STATUS_SAFEBOX:
       return '私人保镖：保护指定手牌免遭换牌与验牌';
     case CommonProto.StatusType.STATUS_BUDUI:
-      return '不对：干扰对手手牌或出牌节奏';
+      return '不对不对：干扰对手的手牌或出牌节奏';
     case CommonProto.StatusType.STATUS_DUIDE:
-      return '对的：强化本次出牌/技能判定';
+      return '对的对的：强化下一次出牌或技能判定';
     case CommonProto.StatusType.STATUS_RIICHI:
     case CommonProto.StatusType.STATUS_HAND_LOCK:
       return '立直锁定：手牌锁定，仅可摸切或和牌';
@@ -116,7 +118,6 @@ export function SeatCard({
   hpMaxX10,
   ap,
   apMax,
-  seatWind,
   eliminated,
   connected = true,
   isCurrentTurn,
@@ -132,6 +133,8 @@ export function SeatCard({
   compact = false,
   tooltipPlacement = isSelf ? 'top' : 'bottom',
   emotePickerOpen = false,
+  targetingState = 'none',
+  onTargetSelect,
   onAvatarClick,
   onSelectEmote,
   onCloseEmotePicker,
@@ -139,7 +142,6 @@ export function SeatCard({
   const art = getHeroArt(heroId);
   const safeMax = Math.max(1, hpMaxX10);
   const hpPct = Math.max(0, Math.min(100, (hpX10 / safeMax) * 100));
-  const wText = windName(seatWind);
 
   const [avatarHovered, setAvatarHovered] = useState(false);
   const pickerRef = useRef<HTMLDivElement>(null);
@@ -168,8 +170,16 @@ export function SeatCard({
     return () => window.removeEventListener('mousedown', onDown);
   }, [emotePickerOpen, onCloseEmotePicker]);
 
-  const showSkillTooltip = avatarHovered && !emotePickerOpen && Boolean(heroConfig);
-  const avatarBoxSize = compact ? 'h-[82px] w-[82px]' : 'h-[86px] w-[86px]';
+  const isTargetSelectable = targetingState === 'selectable' || targetingState === 'guided';
+  const isTargetGuided = targetingState === 'guided';
+  const isTargetLocked = targetingState === 'locked';
+  const showSkillTooltip =
+    targetingState === 'none' && avatarHovered && !emotePickerOpen && Boolean(heroConfig);
+  const avatarBoxSize = isSelf
+    ? 'h-[78px] w-[78px]'
+    : compact
+      ? 'h-[82px] w-[82px]'
+      : 'h-[86px] w-[86px]';
 
   const isDamagePulse = hpPulse !== null && hpPulse.deltaX10 < 0;
   const isHealPulse = hpPulse !== null && hpPulse.deltaX10 > 0;
@@ -185,18 +195,50 @@ export function SeatCard({
       key={hpPulse ? `pulse-${hpPulse.id}` : 'seat-idle'}
       animate={isDamagePulse ? { x: pulseShakeX } : { x: 0 }}
       transition={{ duration: isDamagePulse ? 0.38 : 0.15, ease: 'easeOut' }}
-      className={`relative rounded-2xl border-2 px-3 py-2.5 backdrop-blur-md transition-colors duration-200 ${
-        isDamagePulse
-          ? 'border-rose-400 bg-rose-950/90 shadow-[0_0_28px_rgba(244,63,94,0.75)]'
-          : isHealPulse
-            ? 'border-emerald-300 bg-emerald-950/88 shadow-[0_0_24px_rgba(52,211,153,0.65)]'
-            : eliminated
-              ? 'border-slate-700/70 bg-slate-950/80 opacity-75'
-              : isCurrentTurn
-                ? 'border-amber-400 bg-slate-950/92 shadow-[0_0_24px_rgba(251,191,36,0.45)]'
-                : 'border-rose-500/35 bg-slate-950/85 shadow-[0_10px_28px_rgba(0,0,0,0.7)]'
-      } ${compact ? 'w-52 sm:w-56 xl:w-64' : 'w-72 sm:w-80'}`}
+      role={isTargetSelectable ? 'button' : undefined}
+      tabIndex={isTargetSelectable ? 0 : undefined}
+      onClick={isTargetSelectable ? () => onTargetSelect?.() : undefined}
+      onKeyDown={
+        isTargetSelectable
+          ? (e) => {
+              if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                onTargetSelect?.();
+              }
+            }
+          : undefined
+      }
+      className={`relative rounded-2xl border-2 px-3 ${isSelf ? 'py-2' : 'py-2.5'} backdrop-blur-md transition-all duration-200 ${
+        isTargetSelectable
+          ? 'cursor-pointer border-amber-200 bg-amber-950/90 ring-4 ring-amber-300 shadow-[0_0_32px_rgba(251,191,36,0.85)] hover:scale-[1.04]'
+          : isTargetLocked
+            ? 'pointer-events-none border-slate-800/70 bg-slate-950/75 opacity-35 grayscale'
+            : isDamagePulse
+              ? 'border-rose-400 bg-rose-950/90 shadow-[0_0_28px_rgba(244,63,94,0.75)]'
+              : isHealPulse
+                ? 'border-emerald-300 bg-emerald-950/88 shadow-[0_0_24px_rgba(52,211,153,0.65)]'
+                : eliminated
+                  ? 'border-slate-700/70 bg-slate-950/80 opacity-75'
+                  : isCurrentTurn
+                    ? 'border-amber-400 bg-slate-950/92 shadow-[0_0_24px_rgba(251,191,36,0.45)]'
+                    : 'border-rose-500/35 bg-slate-950/85 shadow-[0_10px_28px_rgba(0,0,0,0.7)]'
+      } ${compact ? 'w-[256px]' : 'w-[310px]'}`}
     >
+      {/* 技能目标直选高亮准星提示胶囊 */}
+      {isTargetSelectable && (
+        <div className="pointer-events-none absolute -top-3.5 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full border border-amber-200 bg-gradient-to-r from-amber-500 to-orange-500 px-2.5 py-0.5 text-[10px] font-black text-slate-950 shadow-[0_0_16px_rgba(251,191,36,0.9)] animate-pulse">
+          <Crosshair className="h-3 w-3" />
+          {isTargetGuided ? '引导目标' : '点击选定目标'}
+        </div>
+      )}
+      {isTargetGuided && (
+        <img
+          src={BATTLE_UI.tutorialHand}
+          alt="点击目标对手"
+          draggable={false}
+          className="pointer-events-none absolute -right-4 -top-7 z-50 h-9 w-9 animate-bounce object-contain drop-shadow-[0_4px_10px_rgba(0,0,0,0.95)]"
+        />
+      )}
       {/* 受击/回血瞬时闪光遮罩 */}
       <AnimatePresence>
         {hpPulse && (
@@ -261,7 +303,7 @@ export function SeatCard({
       {/* 鼠标悬浮头像：英雄技能详情浮窗 */}
       {showSkillTooltip && heroConfig && (
         <div
-          className={`pointer-events-none absolute z-50 w-72 sm:w-80 rounded-2xl border-2 border-amber-400/65 bg-slate-950/96 p-3 text-left shadow-[0_18px_40px_rgba(0,0,0,0.9)] backdrop-blur-md ${TOOLTIP_POS_CLASS[tooltipPlacement]}`}
+          className={`pointer-events-none absolute z-50 w-[310px] rounded-2xl border-2 border-amber-400/65 bg-slate-950/96 p-3 text-left shadow-[0_18px_40px_rgba(0,0,0,0.9)] backdrop-blur-md ${TOOLTIP_POS_CLASS[tooltipPlacement]}`}
         >
           <div className="mb-2 flex items-center gap-2.5 border-b border-slate-800 pb-2">
             <img
@@ -277,7 +319,7 @@ export function SeatCard({
                 </span>
               </div>
               <div className="mt-0.5 font-mono text-[10px] text-amber-300/90">
-                基础 HP {formatX10(heroConfig.hpMaxX10)} · AP {heroConfig.apInit}/{heroConfig.apMax}
+                生命值 {formatX10(heroConfig.hpMaxX10)} · 雀灵 {heroConfig.apInit}/{heroConfig.apMax}
               </div>
             </div>
           </div>
@@ -421,6 +463,13 @@ export function SeatCard({
             </div>
           )}
 
+          {/* 技能直选目标准星覆盖角标 */}
+          {isTargetSelectable && (
+            <div className="pointer-events-none absolute inset-0 z-30 flex items-center justify-center rounded-xl bg-amber-400/15 ring-2 ring-amber-300/90">
+              <Crosshair className="h-9 w-9 text-amber-200 drop-shadow-[0_0_10px_rgba(251,191,36,0.95)]" />
+            </div>
+          )}
+
           {/* 淘汰 OUT 印章（还原原 PlayerNameCard.cs -12° 斜盖印章） */}
           {eliminated && (
             <img
@@ -431,13 +480,6 @@ export function SeatCard({
             />
           )}
 
-          {/* 鎏金门风圆章 */}
-          <span
-            title={`门风：${wText}`}
-            className="pointer-events-none absolute -bottom-1 -right-1 z-20 flex h-6 w-6 items-center justify-center rounded-full bg-gradient-to-br from-amber-200 via-amber-400 to-amber-600 text-xs font-black text-slate-950 shadow-md ring-2 ring-slate-950"
-          >
-            {wText}
-          </span>
           {isDealer && (
             <span className="pointer-events-none absolute -left-1 -top-1 z-20 rounded bg-gradient-to-r from-rose-600 to-red-500 px-1.5 py-[1px] text-[10px] font-black text-white shadow ring-1 ring-white/70">
               庄
@@ -452,38 +494,31 @@ export function SeatCard({
               {nickname}
               {isSelf && <span className="ml-1 text-[11px] font-bold text-emerald-400">(你)</span>}
             </span>
-            {winRecords && winRecords.tsumoCount + winRecords.ronTiles.length > 0 ? (
+            {winRecords && winRecords.tsumoCount + winRecords.ronTiles.length > 0 && (
               <span className="shrink-0 rounded-md border border-amber-400/50 bg-amber-500/20 px-1.5 py-[1px] font-mono text-[10px] font-black text-amber-300">
                 和 {winRecords.tsumoCount + winRecords.ronTiles.length}
               </span>
-            ) : (
-              <span className="shrink-0 font-mono text-[10px] text-slate-400">#{seat}</span>
             )}
           </div>
 
-          {/* 融合原 KPL 漫画笔触血条的高对比 HP 条（含延迟掉血白金拖尾层） */}
+          {/* 高对比全宽满格 HP 条（无透明边溢出，仅掉血瞬间显现白金拖尾） */}
           <div className="relative h-5 w-full overflow-hidden rounded-md border border-slate-700/90 bg-slate-900/95 shadow-inner">
-            <div
-              className="absolute inset-y-0 left-0 bg-gradient-to-r from-amber-200 via-yellow-100 to-white/95 transition-all duration-500 ease-out"
-              style={{ width: `${Math.max(hpPct, trailPct)}%` }}
-            />
-            <div
-              className="relative z-10 h-full overflow-hidden transition-all duration-200"
-              style={{ width: `${hpPct}%` }}
-            >
-              <img
-                src={BATTLE_UI.hpBlood}
-                alt=""
-                draggable={false}
-                className={`h-full w-full object-cover ${
-                  hpPct > 55
-                    ? 'hue-rotate-[125deg] saturate-125 brightness-110'
-                    : hpPct > 25
-                      ? 'hue-rotate-[42deg] saturate-150 brightness-110'
-                      : 'saturate-150 brightness-105'
-                }`}
+            {trailPct > hpPct + 0.1 && (
+              <div
+                className="absolute inset-y-0 left-0 bg-gradient-to-r from-amber-200 via-yellow-100 to-white/95 transition-all duration-500 ease-out"
+                style={{ width: `${trailPct}%` }}
               />
-            </div>
+            )}
+            <div
+              className={`relative z-10 h-full transition-all duration-200 ${
+                hpPct > 55
+                  ? 'bg-gradient-to-b from-emerald-400 via-emerald-500 to-emerald-700 shadow-[inset_0_1px_0_rgba(255,255,255,0.35)]'
+                  : hpPct > 25
+                    ? 'bg-gradient-to-b from-amber-300 via-amber-500 to-orange-600 shadow-[inset_0_1px_0_rgba(255,255,255,0.35)]'
+                    : 'bg-gradient-to-b from-rose-400 via-rose-600 to-red-800 shadow-[inset_0_1px_0_rgba(255,255,255,0.3)]'
+              }`}
+              style={{ width: `${hpPct}%` }}
+            />
             <span className="absolute inset-0 z-20 flex items-center justify-between px-2 font-mono text-[11px] font-black text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
               <span className="text-[9px] tracking-wider text-amber-200/90">HP</span>
               <span>
@@ -527,17 +562,27 @@ export function SeatCard({
         </div>
       </div>
 
-      {/* 放大版状态 UI 栏（全部接入原版 statesicon + 悬停说明 + 特殊牌金/鸡/宝） */}
+      {/* 放大版状态 UI 栏：自家状态栏浮于名牌上方（脱离文档流），绝不撑高底栏导致手牌下移 */}
       {(statuses.length > 0 || specialMarks.length > 0) && (
-        <div className="mt-2 flex flex-wrap items-center gap-1.5 border-t border-white/10 pt-2">
+        <div
+          className={
+            isSelf
+              ? 'pointer-events-auto absolute bottom-full left-0 z-30 mb-1.5 flex w-[380px] flex-wrap items-center gap-1.5'
+              : 'mt-2 flex flex-wrap items-center gap-1.5 border-t border-white/10 pt-2'
+          }
+        >
           {statuses.map((st, idx) => (
             <span
               key={`${st.type}-${idx}`}
               title={`${describeStatus(st)}${st.remainTurns > 0 ? `（余 ${st.remainTurns} 回合）` : ''}`}
               className={`inline-flex items-center gap-1.5 rounded-lg px-2 py-0.5 text-[11px] font-bold shadow-sm ${
                 st.isNegative
-                  ? 'border border-rose-400/60 bg-rose-500/20 text-rose-100'
-                  : 'border border-emerald-400/50 bg-emerald-500/20 text-emerald-100'
+                  ? isSelf
+                    ? 'border border-rose-400/60 bg-slate-950/92 text-rose-100 backdrop-blur-sm'
+                    : 'border border-rose-400/60 bg-rose-500/20 text-rose-100'
+                  : isSelf
+                    ? 'border border-emerald-400/50 bg-slate-950/92 text-emerald-100 backdrop-blur-sm'
+                    : 'border border-emerald-400/50 bg-emerald-500/20 text-emerald-100'
               }`}
             >
               <img
@@ -558,7 +603,9 @@ export function SeatCard({
             <span
               key={`${mk.markType}-${mk.kindIndex}-${idx}`}
               title={mk.effectDesc}
-              className="inline-flex items-center gap-1 rounded-lg border border-amber-400/65 bg-amber-500/20 px-2 py-0.5 text-[11px] font-black text-amber-200 shadow-sm"
+              className={`inline-flex items-center gap-1 rounded-lg border border-amber-400/65 px-2 py-0.5 text-[11px] font-black text-amber-200 shadow-sm ${
+                isSelf ? 'bg-slate-950/92 backdrop-blur-sm' : 'bg-amber-500/20'
+              }`}
             >
               <img
                 src={getTileArtByKind(mk.kindIndex)}

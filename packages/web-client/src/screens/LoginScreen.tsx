@@ -11,6 +11,7 @@ import {
   Zap,
 } from 'lucide-react';
 import { BACKGROUNDS, getHeroArt } from '../assets/assetMap.js';
+import { IS_DEV_TOOLS_ENABLED } from '../config/env.js';
 import { useGameStore } from '../store/gameStore.js';
 
 export function LoginScreen() {
@@ -62,13 +63,15 @@ export function LoginScreen() {
       <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/60 to-slate-950/35" />
 
       {/* Top right Dev button */}
-      <button
-        onClick={() => setDevDrawerOpen(true)}
-        className="absolute right-4 top-4 z-20 inline-flex items-center gap-1.5 rounded-lg border border-slate-700/80 bg-slate-900/80 px-3 py-1.5 text-xs text-slate-300 backdrop-blur hover:border-emerald-500/60 hover:text-white"
-      >
-        <Wrench className="h-3.5 w-3.5 text-emerald-400" />
-        诊断台
-      </button>
+      {IS_DEV_TOOLS_ENABLED && (
+        <button
+          onClick={() => setDevDrawerOpen(true)}
+          className="absolute right-4 top-4 z-20 inline-flex items-center gap-1.5 rounded-lg border border-slate-700/80 bg-slate-900/80 px-3 py-1.5 text-xs text-slate-300 backdrop-blur hover:border-emerald-500/60 hover:text-white"
+        >
+          <Wrench className="h-3.5 w-3.5 text-emerald-400" />
+          诊断台
+        </button>
+      )}
 
       <div className="relative z-10 mx-4 grid w-full max-w-4xl items-center gap-6 md:grid-cols-12">
         {/* Left Character Showcase */}
@@ -79,7 +82,7 @@ export function LoginScreen() {
             className="max-h-[430px] w-auto object-contain drop-shadow-[0_18px_35px_rgba(0,0,0,0.75)]"
           />
           <div className="mt-2 rounded-full border border-amber-400/40 bg-slate-950/80 px-4 py-1 text-xs text-amber-300 backdrop-blur">
-            开战！麻神力攻学院 · 2.5D Web 版
+            开战！麻神力攻学院 · 麻神竞技场
           </div>
         </div>
 
@@ -98,7 +101,7 @@ export function LoginScreen() {
 
             {autoReconnecting && (
               <div className="mb-4 rounded-lg border border-sky-500/40 bg-sky-500/15 px-3 py-2 text-xs text-sky-200">
-                检测到上次登录会话，正在自动恢复...
+                正在为你自动登录...
               </div>
             )}
 
@@ -113,7 +116,7 @@ export function LoginScreen() {
               className="mb-4 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 py-3 text-sm font-black text-white shadow-lg shadow-rose-950/60 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Zap className="h-4 w-4 fill-white" />
-              {busy ? '正在进入学院...' : '游客一键进院（免注册立即开玩）'}
+              {busy ? '正在进入学院...' : '快速体验（免注册立即开玩）'}
             </button>
 
             <div className="mb-3 flex items-center gap-3 text-[11px] text-slate-500">
@@ -225,52 +228,54 @@ export function LoginScreen() {
               </button>
             </form>
 
-            {/* Collapsible Server & Dev Legacy Entry */}
-            <div className="mt-4 border-t border-slate-800/80 pt-3">
-              <button
-                type="button"
-                onClick={() => setShowAdvanced((v) => !v)}
-                className="inline-flex items-center gap-1 text-[11px] text-slate-400 hover:text-emerald-300"
-              >
-                <Plug className="h-3.5 w-3.5" />
-                高级设置 / 网关：{wsUrl}（{showAdvanced ? '收起' : '展开'}）
-              </button>
-              {showAdvanced && (
-                <div className="mt-2.5 space-y-2 rounded-xl border border-slate-800 bg-slate-900/70 p-3">
-                  <input
-                    type="text"
-                    value={wsUrl}
-                    onChange={(e) => setWsUrl(e.target.value)}
-                    className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 font-mono text-xs text-slate-100 focus:border-emerald-500 focus:outline-none"
-                  />
-                  <div className="flex items-center gap-2 pt-1">
+            {/* Collapsible Server & Dev Legacy Entry (仅开发环境展示) */}
+            {IS_DEV_TOOLS_ENABLED && (
+              <div className="mt-4 border-t border-slate-800/80 pt-3">
+                <button
+                  type="button"
+                  onClick={() => setShowAdvanced((v) => !v)}
+                  className="inline-flex items-center gap-1 text-[11px] text-slate-400 hover:text-emerald-300"
+                >
+                  <Plug className="h-3.5 w-3.5" />
+                  高级设置 / 网关：{wsUrl}（{showAdvanced ? '收起' : '展开'}）
+                </button>
+                {showAdvanced && (
+                  <div className="mt-2.5 space-y-2 rounded-xl border border-slate-800 bg-slate-900/70 p-3">
                     <input
                       type="text"
-                      value={legacyAccount}
-                      onChange={(e) => setLegacyAccount(e.target.value)}
-                      placeholder="本地免鉴权调试账号"
-                      className="flex-1 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs text-slate-200 focus:border-emerald-500 focus:outline-none"
+                      value={wsUrl}
+                      onChange={(e) => setWsUrl(e.target.value)}
+                      className="w-full rounded-lg border border-slate-700 bg-slate-950 px-3 py-1.5 font-mono text-xs text-slate-100 focus:border-emerald-500 focus:outline-none"
                     />
-                    <button
-                      type="button"
-                      disabled={busy || !legacyAccount.trim()}
-                      onClick={() => void loginWithAutoConnect(legacyAccount, true)}
-                      className="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] text-slate-300 hover:border-emerald-500 hover:text-white disabled:opacity-50"
-                    >
-                      旧直连注册
-                    </button>
-                    <button
-                      type="button"
-                      disabled={busy || !legacyAccount.trim()}
-                      onClick={() => void loginWithAutoConnect(legacyAccount, false)}
-                      className="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] text-slate-300 hover:border-emerald-500 hover:text-white disabled:opacity-50"
-                    >
-                      登录
-                    </button>
+                    <div className="flex items-center gap-2 pt-1">
+                      <input
+                        type="text"
+                        value={legacyAccount}
+                        onChange={(e) => setLegacyAccount(e.target.value)}
+                        placeholder="本地免鉴权调试账号"
+                        className="flex-1 rounded-lg border border-slate-700 bg-slate-950 px-2.5 py-1 text-xs text-slate-200 focus:border-emerald-500 focus:outline-none"
+                      />
+                      <button
+                        type="button"
+                        disabled={busy || !legacyAccount.trim()}
+                        onClick={() => void loginWithAutoConnect(legacyAccount, true)}
+                        className="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] text-slate-300 hover:border-emerald-500 hover:text-white disabled:opacity-50"
+                      >
+                        旧直连注册
+                      </button>
+                      <button
+                        type="button"
+                        disabled={busy || !legacyAccount.trim()}
+                        onClick={() => void loginWithAutoConnect(legacyAccount, false)}
+                        className="rounded-lg border border-slate-700 bg-slate-800 px-2.5 py-1 text-[11px] text-slate-300 hover:border-emerald-500 hover:text-white disabled:opacity-50"
+                      >
+                        登录
+                      </button>
+                    </div>
                   </div>
-                </div>
-              )}
-            </div>
+                )}
+              </div>
+            )}
           </div>
         </div>
       </div>

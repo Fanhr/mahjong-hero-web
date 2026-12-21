@@ -1,11 +1,15 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
   Check,
+  ChevronDown,
+  ChevronUp,
+  Crosshair,
   LogOut,
   MessageSquare,
   ScrollText,
   Shield,
+  Volume2,
   Wrench,
 } from 'lucide-react';
 import {
@@ -25,12 +29,20 @@ import {
 import {
   BACKGROUNDS,
   BATTLE_UI,
+  getHeroArt,
   getHeroSkillIcon,
   getTileArtByKind,
 } from '../assets/assetMap.js';
 import { sfx } from '../audio/sfxManager.js';
+import { BATTLE_STAGE_HEIGHT, BATTLE_STAGE_WIDTH, calcBattleStageScale } from '../battle/battleStageScale.js';
 import { CutInBanner } from '../battle/CutInBanner.js';
-import { InputCollectorModal, isInstantCast, type SkillCastRequest } from '../battle/InputCollectorModal.js';
+import {
+  InputCollectorModal,
+  isInstantCast,
+  isPureOpponentTargetCast,
+  needsOpponentTarget,
+  type SkillCastRequest,
+} from '../battle/InputCollectorModal.js';
 import { MahjongTable25D } from '../battle/MahjongTable25D.js';
 import { PendingOverlays } from '../battle/PendingOverlays.js';
 import { SeatCard } from '../battle/SeatCard.js';
@@ -38,10 +50,11 @@ import { SettleModal } from '../battle/SettleModal.js';
 import { SkillCardView } from '../battle/SkillCardView.js';
 import { computeDiscardWaitMap } from '../battle/tenpaiHint.js';
 import { TileSprite } from '../battle/TileSprite.js';
-import { isTargetTile, resolveTutorialGuide } from '../battle/tutorialGuide.js';
+import { isTargetTile, resolveTutorialGuide, TUTORIAL_INTRO_SLIDES } from '../battle/tutorialGuide.js';
 import { WinDamageOverlay } from '../battle/WinDamageOverlay.js';
 import { AudioControlButton } from '../components/AudioControlButton.js';
-import { useGameStore } from '../store/gameStore.js';
+import { IS_DEV_TOOLS_ENABLED } from '../config/env.js';
+import { friendlyErrorCode, useGameStore } from '../store/gameStore.js';
 
 /**
  * 对标《雀魂》基础体验的全屏 2.5D 麻将战局界面：
@@ -54,6 +67,8 @@ export function BattleScreen() {
   const {
     stateSync,
     matchMode,
+    account,
+    authProfile,
     heroes,
     serverCards,
     seatNicknames,
@@ -77,6 +92,7 @@ export function BattleScreen() {
     discardTile,
     selfKan,
     tributeOffer,
+    skillTargetResponse,
     sendEmote,
   } = useGameStore();
 
@@ -84,13 +100,40 @@ export function BattleScreen() {
   const [hoveredHandTileId, setHoveredHandTileId] = useState<number | null>(null);
   const [safeMode, setSafeMode] = useState(false);
   const [activeSkillModal, setActiveSkillModal] = useState<SkillCastRequest | null>(null);
+  const [targetingCast, setTargetingCast] = useState<SkillCastRequest | null>(null);
+  const [preselectedTargetSeat, setPreselectedTargetSeat] = useState<number | null>(null);
+  const [stageScale, setStageScale] = useState<number>(() =>
+    typeof window === 'undefined' ? 1 : calcBattleStageScale(window.innerWidth, window.innerHeight),
+  );
   const [showLogDrawer, setShowLogDrawer] = useState(false);
   const [showEmoteBar, setShowEmoteBar] = useState(false);
   const [countdownSec, setCountdownSec] = useState<number | null>(null);
-  const [tutorialStrict, setTutorialStrict] = useState(true);
+  const [introSlideIdx, setIntroSlideIdx] = useState<number | null>(null);
+  const [coachCollapsed, setCoachCollapsed] = useState(false);
+  const hasShownIntroRef = useRef(false);
+  const lastPlayedStepKeyRef = useRef<string | null>(null);
   const [showExitConfirm, setShowExitConfirm] = useState(false);
   const [hoveredHoldCardIdx, setHoveredHoldCardIdx] = useState<number | null>(null);
   const [screenShake, setScreenShake] = useState<{ id: number; intensity: number } | null>(null);
+
+  useEffect(() => {
+    const onResize = () => {
+      setStageScale(calcBattleStageScale(window.innerWidth, window.innerHeight));
+    };
+    window.addEventListener('resize', onResize);
+    return () => window.removeEventListener('resize', onResize);
+  }, []);
+
+  useEffect(() => {
+    if (!targetingCast) return;
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') {
+        setTargetingCast(null);
+      }
+    };
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [targetingCast]);
 
   // 和牌伤害光束命中瞬间（t=740ms）触发轻微整屏震动反馈
   useEffect(() => {
@@ -112,9 +155,63 @@ export function BattleScreen() {
 
   const isTutorialMatch = matchMode === CommonProto.MatchMode.MATCH_MODE_TUTORIAL;
   const tutorialGuide = useMemo(
-    () => (isTutorialMatch && tutorialStrict ? resolveTutorialGuide(stateSync, matchMode) : null),
-    [isTutorialMatch, tutorialStrict, stateSync, matchMode],
+    () => (isTutorialMatch ? resolveTutorialGuide(stateSync, matchMode) : null),
+    [isTutorialMatch, stateSync, matchMode],
   );
+
+  // 新手局首次开场时弹出原版配音开场引导（仅在首回合且尚未切牌时触发一次）
+  useEffect(() => {
+    if (!isTutorialMatch) {
+      hasShownIntroRef.current = false;
+      lastPlayedStepKeyRef.current = null;
+      setIntroSlideIdx(null);
+      return;
+    }
+    if (
+      !hasShownIntroRef.current &&
+      stateSync?.self &&
+      stateSync.turnIndex <= 1 &&
+      stateSync.self.discardTiles.length === 0
+    ) {
+      hasShownIntroRef.current = true;
+      setIntroSlideIdx(0);
+    }
+  }, [isTutorialMatch, stateSync?.self, stateSync?.turnIndex]);
+
+  // 自动播放开场或当前教学步骤的原版配音，切换新步骤时自动展开教官浮窗
+  const currentStepKey = tutorialGuide?.stepKey ?? null;
+  const currentStepVoiceUrl = tutorialGuide?.voiceUrl ?? null;
+  useEffect(() => {
+    if (!isTutorialMatch) {
+      sfx.stopTutorialVoice();
+      return;
+    }
+    if (introSlideIdx !== null) {
+      const slide = TUTORIAL_INTRO_SLIDES[introSlideIdx];
+      if (slide) {
+        sfx.playTutorialVoice(slide.voiceUrl);
+      }
+      return;
+    }
+    if (!currentStepKey) {
+      return;
+    }
+    if (lastPlayedStepKeyRef.current !== currentStepKey) {
+      lastPlayedStepKeyRef.current = currentStepKey;
+      setCoachCollapsed(false);
+      if (currentStepVoiceUrl) {
+        sfx.playTutorialVoice(currentStepVoiceUrl);
+      } else {
+        sfx.stopTutorialVoice();
+      }
+    }
+  }, [isTutorialMatch, introSlideIdx, currentStepKey, currentStepVoiceUrl]);
+
+  useEffect(() => {
+    return () => {
+      sfx.stopTutorialVoice();
+    };
+  }, []);
 
   const cardMap = useMemo(() => {
     const m = new Map<number, ServerCardRow>();
@@ -159,6 +256,8 @@ export function BattleScreen() {
   useEffect(() => {
     setSelectedHandTileId(null);
     setHoveredHandTileId(null);
+    setTargetingCast(null);
+    setPreselectedTargetSeat(null);
     if (pendingKind !== GameStateProto.PendingAction_Kind.PENDING_DISCARD) {
       setSafeMode(false);
     } else if (tutorialSafeGateActive) {
@@ -188,15 +287,25 @@ export function BattleScreen() {
 
   if (!stateSync || !stateSync.self) {
     return (
-      <div className="relative flex h-screen w-screen items-center justify-center overflow-hidden bg-slate-950 text-slate-200">
-        <img
-          src={BACKGROUNDS.battle}
-          alt="牌桌背景"
-          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-35"
-        />
-        <div className="relative z-10 flex flex-col items-center gap-3 rounded-2xl border border-amber-400/40 bg-slate-950/90 px-8 py-6 shadow-2xl backdrop-blur">
-          <div className="h-8 w-8 animate-spin rounded-full border-2 border-amber-400 border-t-transparent" />
-          <div className="text-sm font-bold tracking-wider text-amber-200">新局洗牌配桌中...</div>
+      <div className="fixed inset-0 flex items-center justify-center overflow-hidden bg-black">
+        <div
+          className="relative flex shrink-0 items-center justify-center overflow-hidden bg-slate-950 text-slate-200 shadow-[0_0_80px_rgba(0,0,0,0.95)]"
+          style={{
+            width: `${BATTLE_STAGE_WIDTH}px`,
+            height: `${BATTLE_STAGE_HEIGHT}px`,
+            transform: `scale(${stageScale})`,
+            transformOrigin: 'center center',
+          }}
+        >
+          <img
+            src={BACKGROUNDS.battle}
+            alt="牌桌背景"
+            className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-35"
+          />
+          <div className="relative z-10 flex flex-col items-center gap-3 rounded-2xl border border-amber-400/40 bg-slate-950/90 px-8 py-6 shadow-2xl backdrop-blur">
+            <div className="h-8 w-8 animate-spin rounded-full border-2 border-amber-400 border-t-transparent" />
+            <div className="text-sm font-bold tracking-wider text-amber-200">牌局准备中，正在洗牌...</div>
+          </div>
         </div>
       </div>
     );
@@ -319,6 +428,8 @@ export function BattleScreen() {
 
   const handleCastSkillRequest = (req: SkillCastRequest) => {
     if (isInstantCast(req)) {
+      setTargetingCast(null);
+      setPreselectedTargetSeat(null);
       if (req.kind === 'card') {
         playSkillCard(req.cardId);
       } else {
@@ -326,7 +437,88 @@ export function BattleScreen() {
       }
       return;
     }
+    if (needsOpponentTarget(req)) {
+      setActiveSkillModal(null);
+      setPreselectedTargetSeat(null);
+      setTargetingCast(req);
+      return;
+    }
+    setTargetingCast(null);
+    setPreselectedTargetSeat(null);
     setActiveSkillModal(req);
+  };
+
+  // 牌桌直选对手目标态（统一收口：指向型雀卡 5/6/8/11/16 与定缺换三张对手选择）
+  const activeSeatTargeting: {
+    title: string;
+    cardRow?: ServerCardRow;
+    cardId?: CommonProto.CardId;
+    selectableSeats: number[];
+    guidedSeat?: number;
+    cancelable: boolean;
+  } | null = (() => {
+    if (targetingCast && isSkillPending) {
+      const selectableSeats =
+        targetingCast.kind === 'card'
+          ? targetingCast.playable.selectableTargetSeats
+          : stateSync.opponents.filter((o) => !o.eliminated).map((o) => o.seat);
+      const guidedSeat =
+        tutorialGuide?.actionKind === 'cast_reserve_card' &&
+        targetingCast.kind === 'card' &&
+        targetingCast.cardId === tutorialGuide.targetCardId
+          ? tutorialGuide.targetSeat
+          : undefined;
+      return {
+        title: targetingCast.kind === 'card' ? targetingCast.cardRow.name : targetingCast.heroSkill.name,
+        cardRow: targetingCast.kind === 'card' ? targetingCast.cardRow : undefined,
+        cardId: targetingCast.kind === 'card' ? targetingCast.cardId : undefined,
+        selectableSeats,
+        guidedSeat,
+        cancelable: true,
+      };
+    }
+    if (pendingKind === GameStateProto.PendingAction_Kind.PENDING_CHOOSE_SWAP_TARGET) {
+      return {
+        title: '定缺 · 换三张',
+        selectableSeats: pending?.selectableTargetSeats ?? [],
+        cancelable: false,
+      };
+    }
+    return null;
+  })();
+
+  const handleTargetOpponentClick = (seat: number) => {
+    sfx.play('click', 0.8);
+    if (pendingKind === GameStateProto.PendingAction_Kind.PENDING_CHOOSE_SWAP_TARGET) {
+      skillTargetResponse({ chosenTargetSeat: seat });
+      return;
+    }
+    if (!targetingCast) return;
+    if (isPureOpponentTargetCast(targetingCast) && targetingCast.kind === 'card') {
+      playSkillCard(targetingCast.cardId, { targetSeats: [seat] });
+      setTargetingCast(null);
+      setPreselectedTargetSeat(null);
+      return;
+    }
+    // 例如「懂你意思」：先在牌桌选定对手，再进入仅选支付手牌的参数窗
+    setPreselectedTargetSeat(seat);
+    setActiveSkillModal(targetingCast);
+    setTargetingCast(null);
+  };
+
+  const targetingPropsFor = (seat: number): {
+    targetingState: 'none' | 'selectable' | 'locked' | 'guided';
+    onTargetSelect?: () => void;
+  } => {
+    if (!activeSeatTargeting) return { targetingState: 'none' };
+    const isAllowed = activeSeatTargeting.selectableSeats.includes(seat);
+    const isGuidedMatch = activeSeatTargeting.guidedSeat !== undefined && seat === activeSeatTargeting.guidedSeat;
+    const isBlockedByGuide = activeSeatTargeting.guidedSeat !== undefined && seat !== activeSeatTargeting.guidedSeat;
+    if (!isAllowed || isBlockedByGuide) return { targetingState: 'locked' };
+    return {
+      targetingState: isGuidedMatch ? 'guided' : 'selectable',
+      onTargetSelect: () => handleTargetOpponentClick(seat),
+    };
   };
 
   const playableCardMap = new Map((pending?.playableCards ?? []).map((p) => [p.cardId, p]));
@@ -336,26 +528,44 @@ export function BattleScreen() {
   const activeWaitSummary =
     isDiscardPending && focusWaitTileId !== null ? discardWaitMap.get(focusWaitTileId) ?? null : null;
 
+  const hasBlockingCenterModal =
+    Boolean(activeSkillModal) ||
+    pendingKind === GameStateProto.PendingAction_Kind.PENDING_DRAW_CARD ||
+    pendingKind === GameStateProto.PendingAction_Kind.PENDING_TRIBUTE_DECIDE ||
+    pendingKind === GameStateProto.PendingAction_Kind.PENDING_HERO_SKILL_WINDOW;
+
+  const activeIntroSlide = introSlideIdx !== null ? TUTORIAL_INTRO_SLIDES[introSlideIdx] ?? null : null;
+
   return (
-    <motion.div
-      animate={
-        screenShake
-          ? {
-              x: [
-                0,
-                -screenShake.intensity,
-                screenShake.intensity,
-                -screenShake.intensity * 0.7,
-                screenShake.intensity * 0.5,
-                0,
-              ],
-              y: [0, screenShake.intensity * 0.45, -screenShake.intensity * 0.4, screenShake.intensity * 0.25, 0],
-            }
-          : { x: 0, y: 0 }
-      }
-      transition={{ duration: 0.36, ease: 'easeOut' }}
-      className="relative flex h-screen w-screen flex-col overflow-hidden bg-[#0a1311] text-slate-100 select-none"
-    >
+    <div className="fixed inset-0 flex items-center justify-center overflow-hidden bg-black">
+      <div
+        className="relative shrink-0 overflow-hidden bg-[#0a1311] text-slate-100 select-none shadow-[0_0_80px_rgba(0,0,0,0.95)]"
+        style={{
+          width: `${BATTLE_STAGE_WIDTH}px`,
+          height: `${BATTLE_STAGE_HEIGHT}px`,
+          transform: `scale(${stageScale})`,
+          transformOrigin: 'center center',
+        }}
+      >
+        <motion.div
+          animate={
+            screenShake
+              ? {
+                  x: [
+                    0,
+                    -screenShake.intensity,
+                    screenShake.intensity,
+                    -screenShake.intensity * 0.7,
+                    screenShake.intensity * 0.5,
+                    0,
+                  ],
+                  y: [0, screenShake.intensity * 0.45, -screenShake.intensity * 0.4, screenShake.intensity * 0.25, 0],
+                }
+              : { x: 0, y: 0 }
+          }
+          transition={{ duration: 0.36, ease: 'easeOut' }}
+          className="relative flex h-full w-full flex-col overflow-hidden"
+        >
       {/* 暗调雀室环境背景 */}
       <img
         src={BACKGROUNDS.battle}
@@ -370,8 +580,8 @@ export function BattleScreen() {
         }}
       />
 
-      {/* ============ 顶部精简信息条（不抢牌桌视觉） ============ */}
-      <header className="relative z-30 flex items-center justify-between gap-2 px-4 pt-2.5">
+      {/* ============ 顶部精简信息条（锁定 38px 高度） ============ */}
+      <header className="relative z-30 flex h-[38px] shrink-0 items-center justify-between gap-2 px-5 pt-1">
         {/* 左上：局次与阶段胶囊 */}
         <div className="flex items-center gap-2 rounded-full border border-amber-300/25 bg-slate-950/75 px-3.5 py-1 text-xs backdrop-blur-md">
           <span className="font-black text-amber-300">
@@ -412,13 +622,15 @@ export function BattleScreen() {
             <ScrollText className="h-3.5 w-3.5 text-sky-300" />
             战报 ({battleLogs.length})
           </button>
-          <button
-            onClick={() => setDevDrawerOpen(true)}
-            className="inline-flex items-center gap-1 rounded-full border border-slate-700/80 bg-slate-950/75 px-2.5 py-1 text-xs text-slate-300 backdrop-blur hover:text-white"
-          >
-            <Wrench className="h-3.5 w-3.5 text-emerald-400" />
-            诊断
-          </button>
+          {IS_DEV_TOOLS_ENABLED && (
+            <button
+              onClick={() => setDevDrawerOpen(true)}
+              className="inline-flex items-center gap-1 rounded-full border border-slate-700/80 bg-slate-950/75 px-2.5 py-1 text-xs text-slate-300 backdrop-blur hover:text-white"
+            >
+              <Wrench className="h-3.5 w-3.5 text-emerald-400" />
+              诊断
+            </button>
+          )}
           <button
             onClick={() => {
               sfx.play('click', 0.65);
@@ -432,8 +644,8 @@ export function BattleScreen() {
         </div>
       </header>
 
-      {/* ============ 中央 2.5D 雀魂牌桌主舞台 + 四角名牌 ============ */}
-      <main className="relative z-10 flex flex-1 items-center justify-center px-3 pb-2 pt-1">
+      {/* ============ 中央 2.5D 雀魂牌桌主舞台 + 四角名牌（锁定 636px 高度） ============ */}
+      <main className="relative z-10 flex h-[636px] shrink-0 items-center justify-center overflow-visible px-3">
         {/* 2.5D 透视麻将桌本体 */}
         <MahjongTable25D
           stateSync={stateSync}
@@ -441,48 +653,164 @@ export function BattleScreen() {
           activeDiscardAnim={activeDiscardAnim}
         />
 
-        {/* 新手局 · 爱麻鹅强引导教练卡片（镜像置于右上角空区，不遮挡任何牌背/牌河，且弹窗期保持 z-[45] 可见） */}
-        {isTutorialMatch && (
-          <div className="pointer-events-auto fixed right-4 top-12 z-[45] flex w-[min(365px,36vw)] min-w-[270px] items-start gap-2.5 rounded-2xl border-2 border-amber-400/85 bg-slate-950/94 px-3 py-2 shadow-[0_12px_32px_rgba(0,0,0,0.82)] backdrop-blur-md sm:right-6">
-            <img
-              src={BATTLE_UI.npcTeaching}
-              alt="爱麻鹅教官"
-              className="h-12 w-12 shrink-0 rounded-xl border border-amber-300/65 bg-slate-900 object-cover object-top"
-            />
-            <div className="min-w-0 flex-1">
-              <div className="flex items-center justify-between gap-1.5">
-                <div className="flex items-center gap-1.5 min-w-0">
-                  <span className="truncate rounded bg-amber-400 px-1.5 py-0.5 text-[10px] font-black tracking-wide text-slate-950">
-                    {tutorialGuide ? tutorialGuide.roundLabel : tutorialStrict ? '入学实战演练' : '自由练习中'}
-                  </span>
-                  <span className="shrink-0 text-[10px] font-semibold text-emerald-300">爱麻鹅教官</span>
-                </div>
+        {/* 技能目标直选暗幕（点击空白取消，仅在可取消的技能选人态生效） */}
+        {activeSeatTargeting && (
+          <div
+            onClick={() => {
+              if (activeSeatTargeting.cancelable) setTargetingCast(null);
+            }}
+            className={`absolute inset-0 z-[28] bg-black/50 backdrop-blur-[1px] ${
+              activeSeatTargeting.cancelable ? 'cursor-pointer' : 'cursor-default'
+            }`}
+          />
+        )}
+
+        {/* 技能目标直选顶部 HUD 提示条 */}
+        {activeSeatTargeting && (
+          <div className="pointer-events-auto absolute left-1/2 top-4 z-[42] flex -translate-x-1/2 items-center gap-3 rounded-2xl border-2 border-amber-400/90 bg-slate-950/95 px-4 py-2.5 shadow-[0_14px_40px_rgba(0,0,0,0.9)] backdrop-blur-md">
+            {activeSeatTargeting.cardRow && (
+              <SkillCardView
+                card={activeSeatTargeting.cardRow}
+                cardId={activeSeatTargeting.cardId}
+                size="xs"
+              />
+            )}
+            <div className="space-y-0.5 text-left">
+              <div className="flex items-center gap-1.5 text-sm font-black text-amber-200">
+                <Crosshair className="h-4 w-4 text-amber-400" />
+                正在施放【{activeSeatTargeting.title}】
+              </div>
+              <div className="text-xs font-medium text-emerald-200">
+                请直接点击牌桌上高亮的对手头像
+              </div>
+            </div>
+            {activeSeatTargeting.cancelable && (
+              <button
+                type="button"
+                onClick={() => setTargetingCast(null)}
+                className="ml-2 rounded-xl border border-slate-600 bg-slate-900 px-3 py-1.5 text-xs font-bold text-slate-200 hover:border-rose-400 hover:text-white"
+              >
+                取消 (ESC)
+              </button>
+            )}
+          </div>
+        )}
+
+        {/* 新手局 · 醒目中央浮窗教官指导（有中央弹窗时自动上移顶部居中避免遮挡；支持语音重播与折叠） */}
+        {isTutorialMatch && introSlideIdx === null && (
+          coachCollapsed ? (
+            <div className="pointer-events-auto absolute left-1/2 top-2 z-[56] flex -translate-x-1/2 items-center gap-2 rounded-full border-2 border-amber-400/90 bg-slate-950/95 px-3.5 py-1.5 shadow-[0_10px_28px_rgba(0,0,0,0.85),0_0_20px_rgba(251,191,36,0.28)] backdrop-blur-md">
+              <img
+                src={tutorialGuide?.speakerHeroId ? getHeroArt(tutorialGuide.speakerHeroId).avatar : BATTLE_UI.npcTeaching}
+                alt={tutorialGuide?.speaker ?? '爱麻鹅教官'}
+                className="h-6 w-6 rounded-full border border-amber-300/70 object-cover object-top"
+              />
+              <span className="rounded bg-amber-400 px-1.5 py-0.5 text-[10px] font-black text-slate-950">
+                {tutorialGuide ? tutorialGuide.roundLabel : '入学实战演练'}
+              </span>
+              {tutorialGuide?.voiceUrl && (
                 <button
                   type="button"
-                  onClick={() => setTutorialStrict((v) => !v)}
-                  className={`shrink-0 rounded-md border px-1.5 py-0.5 text-[10px] font-bold transition ${
-                    tutorialStrict
-                      ? 'border-slate-700 bg-slate-900/90 text-slate-400 hover:border-slate-500 hover:text-slate-200'
-                      : 'border-amber-400 bg-amber-500/20 text-amber-200 hover:bg-amber-500/30'
-                  }`}
+                  title="重播本步配音"
+                  onClick={() => sfx.playTutorialVoice(tutorialGuide.voiceUrl!)}
+                  className="inline-flex h-6 w-6 items-center justify-center rounded-full border border-amber-400/60 bg-amber-500/20 text-amber-200 hover:bg-amber-500/35"
                 >
-                  {tutorialStrict ? '自由操作' : '恢复引导'}
+                  <Volume2 className="h-3.5 w-3.5" />
                 </button>
-              </div>
-              <p className="mt-1 text-[11px] font-bold leading-snug text-amber-50">
-                {tutorialGuide
-                  ? tutorialGuide.coachText
-                  : tutorialStrict
-                    ? '开局洗牌或对手行动中，请观察场上局势变化...'
-                    : '已切换为自由操作模式，可随时点击右上恢复强引导。'}
-              </p>
+              )}
+              <button
+                type="button"
+                onClick={() => setCoachCollapsed(false)}
+                className="inline-flex items-center gap-1 rounded-full bg-amber-500/20 px-2 py-0.5 text-[11px] font-bold text-amber-100 hover:bg-amber-500/30"
+              >
+                <ChevronDown className="h-3.5 w-3.5" />
+                展开教官指引
+              </button>
             </div>
-          </div>
+          ) : !tutorialGuide ? (
+            <div className="pointer-events-auto absolute left-1/2 top-3 z-[46] flex -translate-x-1/2 items-center gap-2.5 rounded-full border border-amber-400/75 bg-slate-950/92 px-4 py-1.5 shadow-[0_12px_28px_rgba(0,0,0,0.82)] backdrop-blur-md">
+              <img
+                src={BATTLE_UI.npcTeaching}
+                alt="爱麻鹅教官"
+                className="h-7 w-7 rounded-full border border-amber-300/65 object-cover object-top"
+              />
+              <span className="text-xs font-bold text-amber-100">
+                爱麻鹅教官：对手行动中，请观察场上局势变化...
+              </span>
+            </div>
+          ) : (
+            <div
+              className={`pointer-events-auto absolute left-1/2 -translate-x-1/2 flex items-start gap-3 rounded-2xl border-2 border-amber-400/90 bg-slate-950/95 px-4 py-2.5 shadow-[0_18px_48px_rgba(0,0,0,0.88),0_0_28px_rgba(251,191,36,0.28)] backdrop-blur-md transition-all duration-200 ${
+                hasBlockingCenterModal
+                  ? 'top-2 z-[56] w-[720px]'
+                  : activeSeatTargeting
+                    ? 'top-[106px] z-[46] w-[620px]'
+                    : 'top-[15%] z-[46] w-[620px]'
+              }`}
+            >
+              <img
+                src={tutorialGuide.speakerHeroId ? getHeroArt(tutorialGuide.speakerHeroId).avatar : BATTLE_UI.npcTeaching}
+                alt={tutorialGuide.speaker}
+                className="h-16 w-16 shrink-0 rounded-xl border-2 border-amber-300/75 bg-slate-900 object-cover object-top shadow-md"
+              />
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex min-w-0 items-center gap-2">
+                    <span className="truncate rounded-md bg-amber-400 px-2 py-0.5 text-[11px] font-black tracking-wide text-slate-950">
+                      {tutorialGuide.roundLabel}
+                    </span>
+                    <span className="shrink-0 text-xs font-extrabold text-emerald-300">
+                      {tutorialGuide.speaker}
+                    </span>
+                  </div>
+                  <div className="flex shrink-0 items-center gap-1.5">
+                    {tutorialGuide.voiceUrl && (
+                      <button
+                        type="button"
+                        onClick={() => sfx.playTutorialVoice(tutorialGuide.voiceUrl!)}
+                        className="inline-flex items-center gap-1 rounded-md border border-amber-400/60 bg-amber-500/20 px-2 py-0.5 text-[10px] font-bold text-amber-200 transition hover:bg-amber-500/35"
+                      >
+                        <Volume2 className="h-3 w-3" />
+                        重播语音
+                      </button>
+                    )}
+                    <button
+                      type="button"
+                      onClick={() => setCoachCollapsed(true)}
+                      className="inline-flex items-center gap-0.5 rounded-md border border-slate-700 bg-slate-900 px-1.5 py-0.5 text-[10px] font-bold text-slate-300 transition hover:border-slate-500 hover:text-white"
+                    >
+                      <ChevronUp className="h-3 w-3" />
+                      收起
+                    </button>
+                  </div>
+                </div>
+
+                {tutorialGuide.voiceText ? (
+                  <>
+                    <p className="mt-1.5 text-[13px] font-semibold leading-relaxed text-amber-50/95">
+                      “{tutorialGuide.voiceText}”
+                    </p>
+                    <div className="mt-1.5 rounded-xl border border-amber-400/50 bg-amber-500/15 px-3 py-1.5 text-[13px] font-black leading-snug text-amber-200">
+                      ▶ {tutorialGuide.coachText}
+                    </div>
+                  </>
+                ) : (
+                  <div className="mt-2 rounded-xl border border-amber-400/50 bg-amber-500/15 px-3 py-2 text-[14px] font-black leading-snug text-amber-100">
+                    ▶ {tutorialGuide.coachText}
+                  </div>
+                )}
+              </div>
+            </div>
+          )
         )}
 
         {/* 对家名牌（顶部居中偏左，完全不挡对家牌背与弃牌河） */}
         {acrossOpp && (
-          <div className="absolute left-2.5 top-2 z-20 hover:z-40 xl:left-5">
+          <div
+            className={`absolute left-4 top-2.5 ${
+              activeSeatTargeting ? 'z-[42]' : 'z-20 hover:z-40'
+            }`}
+          >
             <SeatCard
               seat={acrossOpp.seat}
               nickname={seatNicknames[acrossOpp.seat] || acrossOpp.playerId}
@@ -504,13 +832,18 @@ export function BattleScreen() {
               emoteId={activeEmoteForSeat(acrossOpp.seat)}
               hpPulse={seatHpPulses[acrossOpp.seat] ?? null}
               compact
+              {...targetingPropsFor(acrossOpp.seat)}
             />
           </div>
         )}
 
-        {/* 上家名牌（左侧中上） */}
+        {/* 上家名牌（左侧居中） */}
         {leftOpp && (
-          <div className="absolute left-2.5 top-1/2 z-20 -translate-y-1/2 hover:z-40 xl:left-5">
+          <div
+            className={`absolute left-4 top-1/2 -translate-y-1/2 ${
+              activeSeatTargeting ? 'z-[42]' : 'z-20 hover:z-40'
+            }`}
+          >
             <SeatCard
               seat={leftOpp.seat}
               nickname={seatNicknames[leftOpp.seat] || leftOpp.playerId}
@@ -532,13 +865,18 @@ export function BattleScreen() {
               emoteId={activeEmoteForSeat(leftOpp.seat)}
               hpPulse={seatHpPulses[leftOpp.seat] ?? null}
               compact
+              {...targetingPropsFor(leftOpp.seat)}
             />
           </div>
         )}
 
-        {/* 下家名牌（右侧中上） */}
+        {/* 下家名牌（右侧居中） */}
         {rightOpp && (
-          <div className="absolute right-2.5 top-1/2 z-20 -translate-y-1/2 hover:z-40 xl:right-5">
+          <div
+            className={`absolute right-4 top-1/2 -translate-y-1/2 ${
+              activeSeatTargeting ? 'z-[42]' : 'z-20 hover:z-40'
+            }`}
+          >
             <SeatCard
               seat={rightOpp.seat}
               nickname={seatNicknames[rightOpp.seat] || rightOpp.playerId}
@@ -560,6 +898,7 @@ export function BattleScreen() {
               emoteId={activeEmoteForSeat(rightOpp.seat)}
               hpPulse={seatHpPulses[rightOpp.seat] ?? null}
               compact
+              {...targetingPropsFor(rightOpp.seat)}
             />
           </div>
         )}
@@ -629,14 +968,14 @@ export function BattleScreen() {
         )}
       </main>
 
-      {/* ============ 底部手牌排架 + 自家名牌 + 技能卡与英雄技 ============ */}
-      <footer className="relative z-30 border-t border-amber-300/20 bg-gradient-to-t from-slate-950 via-slate-950/92 to-slate-950/70 px-3 pb-3 pt-2 backdrop-blur-md">
-        <div className="mx-auto flex max-w-[1400px] flex-col gap-2">
-          {/* 上行：自家名牌 | 上下文浮空动作按钮 | 备用技能卡 3 槽 */}
-          <div className="flex flex-wrap items-center justify-between gap-2">
+      {/* ============ 底部手牌排架 + 自家名牌 + 技能卡与英雄技（锁定 226px 高度与 22px 底部安全边距） ============ */}
+      <footer className="relative z-30 h-[226px] shrink-0 overflow-visible border-t border-amber-300/20 bg-gradient-to-t from-slate-950 via-slate-950/92 to-slate-950/70 px-5 pb-[22px] pt-[6px] backdrop-blur-md">
+        <div className="mx-auto flex h-full max-w-[1520px] flex-col justify-between">
+          {/* 上行：锁定 102px 高度（自家名牌 ~98px | 动作按钮 | 备用技能卡 98px） */}
+          <div className="flex h-[102px] shrink-0 flex-nowrap items-center justify-between gap-4">
             <SeatCard
               seat={selfSeat}
-              nickname={seatNicknames[selfSeat] || self.playerId}
+              nickname={seatNicknames[selfSeat] || authProfile?.nickname || account?.nickname || self.playerId}
               heroId={self.heroId}
               heroConfig={heroMap.get(self.heroId)}
               tooltipPlacement="top"
@@ -677,7 +1016,7 @@ export function BattleScreen() {
                       <button
                         key={hs.skillId}
                         disabled={!hs.usable || lockedByTutorial}
-                        title={hs.usable ? `消耗 ${hs.apCost} AP` : CommonProto.errorCodeToJSON(hs.reason)}
+                        title={hs.usable ? `消耗 ${hs.apCost} 点雀灵` : friendlyErrorCode(hs.reason)}
                         onClick={() => handleCastSkillRequest({ kind: 'hero', heroSkill: hs })}
                         className="inline-flex items-center gap-1.5 rounded-xl border border-sky-400/50 bg-slate-900/90 px-2.5 py-1.5 text-xs font-bold text-sky-100 transition hover:scale-105 hover:border-amber-400 disabled:cursor-not-allowed disabled:opacity-40"
                       >
@@ -720,7 +1059,7 @@ export function BattleScreen() {
                     <div className="flex flex-wrap items-center gap-2 rounded-full border-2 border-amber-400 bg-amber-500/20 px-3.5 py-1 text-xs font-black text-amber-100 shadow-[0_0_20px_rgba(245,158,11,0.55)]">
                       <Shield className="h-4 w-4 shrink-0 text-amber-300" />
                       <span>
-                        安全牌教学：请先点击手牌标记满 4 张安全牌 ({self.safeTileIds.length}/4) 后再切牌
+                        请先点击手牌标记满 4 张安全牌 ({self.safeTileIds.length}/4) 后再切牌
                       </span>
                       <button
                         type="button"
@@ -826,15 +1165,15 @@ export function BattleScreen() {
                     isSkillPending &&
                     Boolean(tutorialGuide) &&
                     !isGuidedCard;
+                  const isTargetingThisCard =
+                    targetingCast?.kind === 'card' && targetingCast.cardId === cid;
                   const usable = Boolean(isSkillPending && playable?.usable && row && !lockedByTutorial);
                   const disabledHint = !isSkillPending
                     ? '仅在技能阶段可施放'
                     : lockedByTutorial
                       ? '请先按当前教学引导操作'
                       : playable && !playable.usable
-                        ? playable.reason === CommonProto.ErrorCode.ERR_NOT_ENOUGH_AP
-                          ? 'AP 不足'
-                          : CommonProto.errorCodeToJSON(playable.reason)
+                        ? friendlyErrorCode(playable.reason)
                         : '';
                   return (
                     <div
@@ -849,19 +1188,30 @@ export function BattleScreen() {
                         onClick={() => {
                           if (usable && row && playable) {
                             setHoveredHoldCardIdx(null);
-                            handleCastSkillRequest({ kind: 'card', cardId: cid, cardRow: row, playable });
+                            if (isTargetingThisCard) {
+                              setTargetingCast(null);
+                            } else {
+                              handleCastSkillRequest({ kind: 'card', cardId: cid, cardRow: row, playable });
+                            }
                           }
                         }}
                         className={`relative rounded-[12px] p-0.5 transition-all duration-150 ${
-                          isGuidedCard && usable
-                            ? 'ring-2 ring-amber-300 shadow-[0_0_24px_rgba(251,191,36,0.85)] hover:-translate-y-2 hover:scale-105 cursor-pointer'
-                            : usable
-                              ? 'ring-1 ring-amber-400/90 shadow-[0_0_14px_rgba(251,191,36,0.45)] hover:-translate-y-2 hover:scale-105 cursor-pointer'
-                              : 'opacity-70 hover:opacity-100 cursor-not-allowed'
+                          isTargetingThisCard
+                            ? '-translate-y-2 scale-105 ring-2 ring-emerald-300 shadow-[0_0_24px_rgba(52,211,153,0.85)] cursor-pointer'
+                            : isGuidedCard && usable
+                              ? 'ring-2 ring-amber-300 shadow-[0_0_24px_rgba(251,191,36,0.85)] hover:-translate-y-2 hover:scale-105 cursor-pointer'
+                              : usable
+                                ? 'ring-1 ring-amber-400/90 shadow-[0_0_14px_rgba(251,191,36,0.45)] hover:-translate-y-2 hover:scale-105 cursor-pointer'
+                                : 'opacity-70 hover:opacity-100 cursor-not-allowed'
                         }`}
                       >
-                        <SkillCardView card={row} cardId={cid} size="xs" selected={isGuidedCard && usable} />
-                        {isGuidedCard && usable && (
+                        <SkillCardView
+                          card={row}
+                          cardId={cid}
+                          size="xs"
+                          selected={(isGuidedCard && usable) || isTargetingThisCard}
+                        />
+                        {isGuidedCard && usable && !isTargetingThisCard && (
                           <img
                             src={BATTLE_UI.tutorialHand}
                             alt="引导施放"
@@ -876,12 +1226,18 @@ export function BattleScreen() {
                           <SkillCardView card={row} cardId={cid} size="lg" />
                           <span
                             className={`rounded-full px-3 py-0.5 text-[11px] font-black ${
-                              usable
-                                ? 'bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-400/50'
-                                : 'bg-slate-800 text-amber-200 ring-1 ring-slate-600'
+                              isTargetingThisCard
+                                ? 'bg-emerald-500/20 text-emerald-200 ring-1 ring-emerald-400/60'
+                                : usable
+                                  ? 'bg-emerald-500/20 text-emerald-300 ring-1 ring-emerald-400/50'
+                                  : 'bg-slate-800 text-amber-200 ring-1 ring-slate-600'
                             }`}
                           >
-                            {usable ? '点击立即施放' : disabledHint || '当前不可施放'}
+                            {isTargetingThisCard
+                              ? '选人中 · 再次点击取消'
+                              : usable
+                                ? '点击立即施放'
+                                : disabledHint || '当前不可施放'}
                           </span>
                         </div>
                       )}
@@ -891,7 +1247,7 @@ export function BattleScreen() {
                 {Array.from({ length: Math.max(0, 3 - self.holdCards.length) }).map((_, i) => (
                   <div
                     key={`empty-${i}`}
-                    className="flex aspect-[5/7] w-[72px] items-center justify-center rounded-[10px] border border-dashed border-slate-700/80 bg-slate-900/40 text-[10px] text-slate-600"
+                    className="flex aspect-[5/7] w-[70px] items-center justify-center rounded-[10px] border border-dashed border-slate-700/80 bg-slate-900/40 text-[10px] text-slate-600"
                   >
                     空槽
                   </div>
@@ -900,8 +1256,8 @@ export function BattleScreen() {
             </div>
           </div>
 
-          {/* 下行：直立 2.5D 大手牌排架（左侧立牌无缝紧密贴合，最右侧摸入牌留出清晰物理空隙） */}
-          <div className="flex items-end justify-center pb-0.5 pt-3">
+          {/* 下行：锁定 96px 高度直立 2.5D 手牌排架，固定留出底部安全边距绝不下移裁切 */}
+          <div className="flex h-[96px] shrink-0 items-end justify-center">
             {orderedHand.map((t) => {
               const isSeparatedDrawn = drawnTile !== null && t.tileId === drawnTile.tileId;
               const isSafe = safeSet.has(t.tileId);
@@ -954,8 +1310,8 @@ export function BattleScreen() {
         </div>
       </footer>
 
-      {/* 动漫技能 / 鸣牌立绘横扫切入层 */}
-      <CutInBanner cutIns={activeCutIns} />
+      {/* 动漫技能 / 鸣牌立绘定向切入层 */}
+      <CutInBanner cutIns={activeCutIns} selfSeat={selfSeat} />
 
       {/* 全屏和牌元素光束、冲击波与大号伤害跳字演出层 */}
       <WinDamageOverlay event={activeWinDamage} selfSeat={selfSeat} seatNicknames={seatNicknames} />
@@ -968,6 +1324,73 @@ export function BattleScreen() {
         onOpenSkillModal={handleCastSkillRequest}
       />
 
+      {/* 新手教学开场原版配音浮窗 */}
+      {isTutorialMatch && activeIntroSlide && (
+        <div className="absolute inset-0 z-[58] flex items-center justify-center bg-black/60 backdrop-blur-[2px]">
+          <div className="flex w-[680px] flex-col gap-4 rounded-3xl border-2 border-amber-400/90 bg-slate-950/96 p-6 shadow-[0_24px_72px_rgba(0,0,0,0.92),0_0_40px_rgba(251,191,36,0.28)]">
+            <div className="flex items-start gap-5">
+              <img
+                src={
+                  activeIntroSlide.speakerHeroId
+                    ? getHeroArt(activeIntroSlide.speakerHeroId).portraitHalf
+                    : BATTLE_UI.npcTeaching
+                }
+                alt={activeIntroSlide.speaker}
+                className="h-28 w-28 shrink-0 rounded-2xl border-2 border-amber-300/80 bg-slate-900 object-cover object-top shadow-lg"
+              />
+              <div className="min-w-0 flex-1 space-y-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <div className="flex items-center gap-2">
+                    <span className="rounded-md bg-amber-400 px-2.5 py-0.5 text-xs font-black text-slate-950">
+                      入学实战开场 {introSlideIdx! + 1}/{TUTORIAL_INTRO_SLIDES.length}
+                    </span>
+                    <span className="text-sm font-black text-emerald-300">
+                      {activeIntroSlide.speaker}
+                    </span>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={() => sfx.playTutorialVoice(activeIntroSlide.voiceUrl)}
+                    className="inline-flex items-center gap-1 rounded-lg border border-amber-400/60 bg-amber-500/20 px-2.5 py-1 text-xs font-bold text-amber-200 transition hover:bg-amber-500/35"
+                  >
+                    <Volume2 className="h-3.5 w-3.5" />
+                    重播语音
+                  </button>
+                </div>
+                <p className="text-base font-bold leading-relaxed text-amber-50">
+                  “{activeIntroSlide.voiceText}”
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center justify-end gap-3 border-t border-slate-800 pt-3">
+              <button
+                type="button"
+                onClick={() => {
+                  sfx.stopTutorialVoice();
+                  setIntroSlideIdx(null);
+                }}
+                className="rounded-xl border border-slate-700 bg-slate-900 px-4 py-2 text-xs font-bold text-slate-300 transition hover:border-slate-500 hover:text-white"
+              >
+                跳过开场
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  if (introSlideIdx! + 1 < TUTORIAL_INTRO_SLIDES.length) {
+                    setIntroSlideIdx(introSlideIdx! + 1);
+                  } else {
+                    setIntroSlideIdx(null);
+                  }
+                }}
+                className="rounded-xl bg-gradient-to-r from-amber-400 via-amber-500 to-orange-500 px-6 py-2 text-sm font-black text-slate-950 shadow-[0_0_24px_rgba(251,191,36,0.55)] transition hover:brightness-110"
+              >
+                {introSlideIdx! + 1 < TUTORIAL_INTRO_SLIDES.length ? '下一句' : '开始实战！'}
+              </button>
+            </div>
+          </div>
+        </div>
+      )}
+
       {/* 统一技能/卡牌参数收集器 */}
       {activeSkillModal && (
         <InputCollectorModal
@@ -975,7 +1398,16 @@ export function BattleScreen() {
           stateSync={stateSync}
           seatNicknames={seatNicknames}
           tutorialGuide={tutorialGuide}
-          onCancel={() => setActiveSkillModal(null)}
+          preselectedTargetSeat={preselectedTargetSeat}
+          onChangeTargetOpponent={() => {
+            setTargetingCast(activeSkillModal);
+            setActiveSkillModal(null);
+            setPreselectedTargetSeat(null);
+          }}
+          onCancel={() => {
+            setActiveSkillModal(null);
+            setPreselectedTargetSeat(null);
+          }}
           onConfirm={(params) => {
             if (activeSkillModal.kind === 'card') {
               playSkillCard(activeSkillModal.cardId, params);
@@ -983,6 +1415,7 @@ export function BattleScreen() {
               playHeroSkill(activeSkillModal.heroSkill.skillId, params);
             }
             setActiveSkillModal(null);
+            setPreselectedTargetSeat(null);
           }}
         />
       )}
@@ -990,7 +1423,7 @@ export function BattleScreen() {
       {/* 返回大厅二次确认弹窗（新手局确认退出时解散当前房间） */}
       {showExitConfirm && (
         <div
-          className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          className="absolute inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
           onClick={() => setShowExitConfirm(false)}
         >
           <div
@@ -1005,12 +1438,11 @@ export function BattleScreen() {
             <div className="px-5 py-4 text-sm leading-relaxed text-slate-300">
               {isTutorialMatch ? (
                 <>
-                  现在返回大厅将视为<span className="font-bold text-rose-300">退出本次新手教学对局</span>，系统会立即
-                  <span className="font-bold text-amber-200">解散当前教学房间</span>，下次进入「入学回顾」将从头开始体验。
+                  现在离开将结束本次<span className="font-bold text-rose-300">入学实战</span>，下次进入「入学回顾」会从头开始。
                 </>
               ) : (
                 <>
-                  返回学院大厅后对局仍会在后台保留，您可以随时通过大厅顶部横幅重新回到本局牌桌。
+                  返回大厅后本局仍会为你保留，随时可点击大厅上方提示重返牌桌。
                 </>
               )}
             </div>
@@ -1039,7 +1471,7 @@ export function BattleScreen() {
                     : 'bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950'
                 }`}
               >
-                {isTutorialMatch ? '确认退出并解散房间' : '返回大厅'}
+                {isTutorialMatch ? '确认退出' : '返回大厅'}
               </button>
             </div>
           </div>
@@ -1048,6 +1480,8 @@ export function BattleScreen() {
 
       {/* 淘汰保密结算与终局结算页 */}
       <SettleModal />
-    </motion.div>
+        </motion.div>
+      </div>
+    </div>
   );
 }

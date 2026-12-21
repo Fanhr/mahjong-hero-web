@@ -36,10 +36,10 @@ export const MELD_SIDEWAYS_H = 24;
 export const MELD_GAP_PX = 6;
 
 export const MAX_RAIL_SPAN_PX: Record<MeldRailSide, number> = {
-  bottom: 300,
-  top: 290,
-  left: 248,
-  right: 248,
+  bottom: 290,
+  top: 280,
+  left: 230,
+  right: 230,
 };
 
 /**

@@ -1,12 +1,30 @@
-import { Coins, RotateCcw, Trophy } from 'lucide-react';
-import { CommonProto, formatPermille, formatX10, yakuName } from '@mahjong-web/shared';
-import { getHeroArt } from '../assets/assetMap.js';
+import { useEffect, useRef } from 'react';
+import { Coins, RotateCcw, Trophy, Volume2 } from 'lucide-react';
+import { CommonProto, formatX10, yakuName } from '@mahjong-web/shared';
+import { BATTLE_UI, getHeroArt } from '../assets/assetMap.js';
+import { sfx } from '../audio/sfxManager.js';
 import { useGameStore } from '../store/gameStore.js';
 import { TileSprite } from './TileSprite.js';
+import { TUTORIAL_SETTLE_TEXT, TUTORIAL_SETTLE_VOICE } from './tutorialGuide.js';
 
 export function SettleModal() {
   const { settleDetail, gameOver, stateSync, seatNicknames, matchMode, returnToLobby, joinMatch } =
     useGameStore();
+
+  const isVisible = Boolean(settleDetail || gameOver);
+  const isTutorialMatch = matchMode === CommonProto.MatchMode.MATCH_MODE_TUTORIAL;
+  const playedTutorialVoiceRef = useRef(false);
+
+  useEffect(() => {
+    if (!isVisible) {
+      playedTutorialVoiceRef.current = false;
+      return;
+    }
+    if (isTutorialMatch && !playedTutorialVoiceRef.current) {
+      playedTutorialVoiceRef.current = true;
+      sfx.playTutorialVoice(TUTORIAL_SETTLE_VOICE);
+    }
+  }, [isVisible, isTutorialMatch]);
 
   if (!settleDetail && !gameOver) return null;
 
@@ -24,8 +42,8 @@ export function SettleModal() {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md">
-      <div className="flex max-h-[92vh] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-amber-400/50 bg-slate-950 shadow-2xl">
+    <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md">
+      <div className="flex max-h-[820px] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-amber-400/50 bg-slate-950 shadow-2xl">
         {/* Banner */}
         <div className="relative flex items-center justify-between overflow-hidden border-b border-slate-800 bg-gradient-to-r from-emerald-950 via-slate-900 to-amber-950/60 px-6 py-4">
           <div className="flex items-center gap-4">
@@ -38,13 +56,13 @@ export function SettleModal() {
               <div className="flex items-center gap-2">
                 <Trophy className={`h-6 w-6 ${isWinner ? 'text-amber-400' : 'text-slate-400'}`} />
                 <h2 className="text-2xl font-extrabold text-white">
-                  {isWinner ? '胜利！麻神登顶！' : gameOver ? '对局结束' : '已被淘汰 · 保密结算'}
+                  {isWinner ? '胜利！麻神登顶！' : gameOver ? '对局结束' : '已被淘汰 · 本场战报'}
                 </h2>
               </div>
               <p className="mt-1 text-xs text-slate-300">
                 {gameOver
                   ? `本场最终胜者：${seatNicknames[gameOver.winnerSeat] || `座位${gameOver.winnerSeat}`}`
-                  : '仅展示已结算名次与对你造成过伤害的记录'}
+                  : '本场战斗已结束，可查看当前战绩或直接开始新一局'}
               </p>
             </div>
           </div>
@@ -68,6 +86,35 @@ export function SettleModal() {
 
         {/* Body */}
         <div className="flex-1 overflow-y-auto p-5 space-y-5">
+          {isTutorialMatch && (
+            <div className="flex items-center gap-3.5 rounded-2xl border-2 border-amber-400/75 bg-amber-950/35 px-4 py-3 shadow-lg">
+              <img
+                src={BATTLE_UI.npcTeaching}
+                alt="爱麻鹅教官"
+                className="h-14 w-14 shrink-0 rounded-xl border border-amber-300/70 bg-slate-900 object-cover object-top"
+              />
+              <div className="min-w-0 flex-1 space-y-1">
+                <div className="flex items-center gap-2">
+                  <span className="rounded bg-amber-400 px-1.5 py-0.5 text-[10px] font-black text-slate-950">
+                    毕业寄语
+                  </span>
+                  <span className="text-xs font-bold text-emerald-300">爱麻鹅教官</span>
+                </div>
+                <p className="text-xs font-semibold leading-relaxed text-amber-50">
+                  “{TUTORIAL_SETTLE_TEXT}”
+                </p>
+              </div>
+              <button
+                type="button"
+                onClick={() => sfx.playTutorialVoice(TUTORIAL_SETTLE_VOICE)}
+                className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-amber-300/60 bg-amber-500/20 px-3 py-1.5 text-xs font-bold text-amber-200 transition hover:bg-amber-500/30"
+              >
+                <Volume2 className="h-3.5 w-3.5" />
+                重播
+              </button>
+            </div>
+          )}
+
           {/* Ranking Table */}
           {rankedStats.length > 0 && (
             <div className="space-y-2">
@@ -129,9 +176,8 @@ export function SettleModal() {
                   {bestWin.roundIndex} 局）
                 </h3>
                 <div className="font-mono text-xs text-amber-300">
-                  D_base={formatX10(bestWin.dBaseX10)} · B={formatX10(bestWin.bonusBX10)} · A=
-                  {formatPermille(bestWin.ampAPermille)} · R={formatPermille(bestWin.resistRPermille)} · S=
-                  {formatX10(bestWin.reduceSX10)}
+                  基础伤害 {formatX10(bestWin.dBaseX10)}
+                  {bestWin.bonusBX10 > 0 ? ` · 额外加成 +${formatX10(bestWin.bonusBX10)}` : ''}
                 </div>
               </div>
 
@@ -155,7 +201,7 @@ export function SettleModal() {
 
               <div className="flex flex-wrap gap-1.5">
                 {bestWin.yakus.length === 0 ? (
-                  <span className="rounded bg-slate-800 px-2 py-0.5 text-xs text-slate-300">0 番保底</span>
+                  <span className="rounded bg-slate-800 px-2 py-0.5 text-xs text-slate-300">基础和牌</span>
                 ) : (
                   bestWin.yakus.map((y, idx) => (
                     <span

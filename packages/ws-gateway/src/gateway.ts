@@ -146,6 +146,7 @@ export class WsTcpGateway {
       const handled = await handleAuthHttpRequest(req, res, url, this.authService, {
         allowedOrigins: this.config.allowedOrigins,
         cookieSecureMode: this.config.cookieSecureMode,
+        cookieSameSite: this.config.cookieSameSite,
         refreshTokenTtlSec: this.config.refreshTokenTtlSec,
       });
       if (handled) return;
@@ -306,9 +307,9 @@ export class WsTcpGateway {
           if (ws.readyState !== WebSocket.OPEN) break;
 
           let outFrame = frame;
-          if (verifiedAuth && this.authService) {
+          if (this.authService) {
             const decodedHeader = decodeSingleWireFrame(frame);
-            if (decodedHeader.msgId === MsgId.S_LOGIN_RESP) {
+            if (verifiedAuth && decodedHeader.msgId === MsgId.S_LOGIN_RESP) {
               const packet = decodeServerPacket(frame);
               if (packet.msgId === MsgId.S_LOGIN_RESP) {
                 const resp = packet.body;
@@ -369,6 +370,44 @@ export class WsTcpGateway {
                     // ignore profile sync failure
                   }
                 }
+              }
+            } else if (decodedHeader.msgId === MsgId.S_MATCH_FOUND) {
+              try {
+                const packet = decodeServerPacket(frame);
+                if (packet.msgId === MsgId.S_MATCH_FOUND) {
+                  let changed = false;
+                  for (const p of packet.body.players) {
+                    const nick = this.authService.resolveNickname(p.playerId);
+                    if (nick && nick !== p.nickname) {
+                      p.nickname = nick;
+                      changed = true;
+                    }
+                  }
+                  if (changed) {
+                    outFrame = encodeServerPacket({ msgId: MsgId.S_MATCH_FOUND, body: packet.body });
+                  }
+                }
+              } catch {
+                // ignore nickname rewrite failure
+              }
+            } else if (decodedHeader.msgId === MsgId.S_ROOM_STATE) {
+              try {
+                const packet = decodeServerPacket(frame);
+                if (packet.msgId === MsgId.S_ROOM_STATE) {
+                  let changed = false;
+                  for (const seat of packet.body.seats) {
+                    const nick = this.authService.resolveNickname(seat.playerId);
+                    if (nick && nick !== seat.nickname) {
+                      seat.nickname = nick;
+                      changed = true;
+                    }
+                  }
+                  if (changed) {
+                    outFrame = encodeServerPacket({ msgId: MsgId.S_ROOM_STATE, body: packet.body });
+                  }
+                }
+              } catch {
+                // ignore nickname rewrite failure
               }
             }
           }

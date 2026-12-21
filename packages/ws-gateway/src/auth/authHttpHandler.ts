@@ -7,6 +7,7 @@ export const REFRESH_COOKIE_NAME = 'mh_rt';
 export interface AuthHttpOptions {
   allowedOrigins: string[];
   cookieSecureMode: 'auto' | 'always' | 'never';
+  cookieSameSite?: 'lax' | 'none';
   refreshTokenTtlSec: number;
 }
 
@@ -110,15 +111,21 @@ function sendJson(
   res.end(payload);
 }
 
-function makeRefreshCookie(token: string, maxAgeSec: number, secure: boolean): string {
+function makeRefreshCookie(
+  token: string,
+  maxAgeSec: number,
+  secure: boolean,
+  sameSite: 'lax' | 'none' = 'lax',
+): string {
+  const isCrossSite = sameSite === 'none';
   const parts = [
     `${REFRESH_COOKIE_NAME}=${encodeURIComponent(token)}`,
     'HttpOnly',
-    'SameSite=Lax',
+    isCrossSite ? 'SameSite=None' : 'SameSite=Lax',
     'Path=/api/auth',
     `Max-Age=${maxAgeSec}`,
   ];
-  if (secure) parts.push('Secure');
+  if (secure || isCrossSite) parts.push('Secure');
   return parts.join('; ');
 }
 
@@ -149,6 +156,7 @@ export async function handleAuthHttpRequest(
     userAgent: typeof req.headers['user-agent'] === 'string' ? req.headers['user-agent'] : null,
   };
   const secure = shouldSetSecureCookie(req, opts.cookieSecureMode);
+  const sameSite = opts.cookieSameSite ?? 'lax';
 
   try {
     // 1. 游客一键建号
@@ -158,7 +166,7 @@ export async function handleAuthHttpRequest(
         res,
         200,
         { accessToken: bundle.accessToken, expiresIn: bundle.expiresIn, profile: bundle.profile },
-        { ...cors, 'set-cookie': makeRefreshCookie(bundle.refreshToken, opts.refreshTokenTtlSec, secure) },
+        { ...cors, 'set-cookie': makeRefreshCookie(bundle.refreshToken, opts.refreshTokenTtlSec, secure, sameSite) },
       );
       return true;
     }
@@ -171,7 +179,7 @@ export async function handleAuthHttpRequest(
         res,
         200,
         { accessToken: bundle.accessToken, expiresIn: bundle.expiresIn, profile: bundle.profile },
-        { ...cors, 'set-cookie': makeRefreshCookie(bundle.refreshToken, opts.refreshTokenTtlSec, secure) },
+        { ...cors, 'set-cookie': makeRefreshCookie(bundle.refreshToken, opts.refreshTokenTtlSec, secure, sameSite) },
       );
       return true;
     }
@@ -184,7 +192,7 @@ export async function handleAuthHttpRequest(
         res,
         200,
         { accessToken: bundle.accessToken, expiresIn: bundle.expiresIn, profile: bundle.profile },
-        { ...cors, 'set-cookie': makeRefreshCookie(bundle.refreshToken, opts.refreshTokenTtlSec, secure) },
+        { ...cors, 'set-cookie': makeRefreshCookie(bundle.refreshToken, opts.refreshTokenTtlSec, secure, sameSite) },
       );
       return true;
     }
@@ -206,7 +214,7 @@ export async function handleAuthHttpRequest(
         res,
         200,
         { accessToken: bundle.accessToken, expiresIn: bundle.expiresIn, profile: bundle.profile },
-        { ...cors, 'set-cookie': makeRefreshCookie(bundle.refreshToken, opts.refreshTokenTtlSec, secure) },
+        { ...cors, 'set-cookie': makeRefreshCookie(bundle.refreshToken, opts.refreshTokenTtlSec, secure, sameSite) },
       );
       return true;
     }
@@ -220,7 +228,7 @@ export async function handleAuthHttpRequest(
         res,
         200,
         { ok: true },
-        { ...cors, 'set-cookie': makeRefreshCookie('', 0, secure) },
+        { ...cors, 'set-cookie': makeRefreshCookie('', 0, secure, sameSite) },
       );
       return true;
     }
@@ -230,6 +238,17 @@ export async function handleAuthHttpRequest(
       const playerId = auth.authenticateAccessToken(getBearerToken(req));
       const result = auth.issueWsTicket(playerId);
       sendJson(res, 200, result, cors);
+      return true;
+    }
+
+    // 7b. 只读批量解析玩家昵称（断线重连后局内兜底将 u_xxx 还原为昵称）
+    if (path === '/api/auth/nicknames' && req.method === 'GET') {
+      const rawIds = url.searchParams.get('ids') ?? '';
+      const ids = rawIds
+        .split(',')
+        .map((s) => s.trim())
+        .filter(Boolean);
+      sendJson(res, 200, { nicknames: auth.resolveNicknames(ids) }, cors);
       return true;
     }
 

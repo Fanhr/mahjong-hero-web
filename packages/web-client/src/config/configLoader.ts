@@ -1,4 +1,5 @@
 import type { AssetsManifest, ConfigSyncReport, ServerCardRow } from '@mahjong-web/shared';
+import { assetUrl } from './env.js';
 
 interface RawSkillJsonRow {
   m_Id: number;
@@ -12,8 +13,8 @@ interface RawSkillJsonRow {
 const CARD_CLEAN_DESC: Record<number, string> = {
   1: '立即执行1次效果摸切。',
   2: '选择至多3张手牌，与牌山随机等量牌置换。',
-  3: '指定1张已有手牌，召唤牌山同名牌并支付1张手牌置换。',
-  4: '指定至多2个牌种，用等量非安全手牌置换（优先牌山，其次他人手牌）。',
+  3: '指定1张已有手牌，召唤牌山同名牌并支付1张手牌置换；若牌山无同名牌，返还1点AP。',
+  4: '指定至多2个牌种，用等量非安全手牌置换（优先牌山，其次他人手牌）；置换失败返还2点AP。',
   5: '指定1名角色，双方各选1张手牌互相交换。',
   6: '指定1名角色施加「禁锢」，跳过其下次摸切阶段。',
   7: '自身鸣牌（吃/碰/杠/和）造成的伤害 +30%。',
@@ -80,10 +81,10 @@ export function mergeCardFullDescriptions(
 
 export async function loadBootstrapStaticData(): Promise<BootstrapStaticData> {
   const [configReport, serverCards, skillRows, assetsManifest] = await Promise.all([
-    fetchJson<ConfigSyncReport>('/config/sync-report.json'),
-    fetchJson<ServerCardRow[]>('/config/ServerCards.json'),
-    fetchJson<RawSkillJsonRow[]>('/config/Skill.json'),
-    fetchJson<AssetsManifest>('/assets/assets-manifest.json'),
+    fetchJson<ConfigSyncReport>(assetUrl('/config/sync-report.json')),
+    fetchJson<ServerCardRow[]>(assetUrl('/config/ServerCards.json')),
+    fetchJson<RawSkillJsonRow[]>(assetUrl('/config/Skill.json')),
+    fetchJson<AssetsManifest>(assetUrl('/assets/assets-manifest.json')),
   ]);
 
   return {

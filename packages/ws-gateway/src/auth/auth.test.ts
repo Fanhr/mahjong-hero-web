@@ -1,13 +1,17 @@
 import assert from 'node:assert/strict';
 import http from 'node:http';
+import net from 'node:net';
 import { afterEach, describe, it } from 'node:test';
 import WebSocket from 'ws';
 import {
   CommonProto,
   decodeServerPacket,
   encodeClientPacket,
+  encodeServerPacket,
   LoginProto,
+  MatchProto,
   MsgId,
+  RoomProto,
 } from '@mahjong-web/shared';
 import type { GatewayConfig } from '../config.js';
 import { WsTcpGateway } from '../gateway.js';
@@ -332,5 +336,135 @@ describe('M3 Account System Phase 1', () => {
       assert.equal(pkt.body.playerId, pid);
     }
     ws.close();
+  });
+
+  it('resolves nicknames via HTTP endpoint and rewrites S_MATCH_FOUND / S_ROOM_STATE frames', async () => {
+    const regUsers: Array<{ playerId: string; nickname: string }> = [];
+    const customTcp = net.createServer((sock) => {
+      sock.once('data', () => {
+        const mf = encodeServerPacket({
+          msgId: MsgId.S_MATCH_FOUND,
+          body: MatchProto.MatchFoundNotify.create({
+            roomId: 'room_nick_test',
+            seat: 0,
+            players: [
+              { playerId: regUsers[0]!.playerId, nickname: regUsers[0]!.playerId, seat: 0, heroId: 3 },
+              { playerId: regUsers[1]!.playerId, nickname: regUsers[1]!.playerId, seat: 1, heroId: 1 },
+              { playerId: 'ai_bot_1', nickname: '爱麻鹅A', seat: 2, heroId: 5 },
+            ],
+          }),
+        });
+        const rs = encodeServerPacket({
+          msgId: MsgId.S_ROOM_STATE,
+          body: RoomProto.RoomStateNotify.create({
+            roomId: 'room_nick_test',
+            mode: CommonProto.MatchMode.MATCH_MODE_NORMAL,
+            seats: [
+              {
+                seat: 0,
+                playerId: regUsers[0]!.playerId,
+                nickname: regUsers[0]!.playerId,
+                heroId: 3,
+                ready: true,
+                connected: true,
+              },
+              {
+                seat: 1,
+                playerId: regUsers[1]!.playerId,
+                nickname: regUsers[1]!.playerId,
+                heroId: 1,
+                ready: true,
+                connected: true,
+              },
+              {
+                seat: 2,
+                playerId: 'ai_bot_1',
+                nickname: '爱麻鹅A',
+                heroId: 5,
+                ready: true,
+                connected: true,
+              },
+            ],
+          }),
+        });
+        sock.write(Buffer.concat([mf, rs]));
+      });
+    });
+    await new Promise<void>((resolve) => customTcp.listen(0, '127.0.0.1', () => resolve()));
+    const tcpAddr = customTcp.address() as net.AddressInfo;
+
+    try {
+      gateway = new WsTcpGateway(makeAuthConfig(tcpAddr.port, { authRequired: false }));
+      const wsAddr = await gateway.start();
+
+      const u1 = await httpJson(wsAddr.port, 'POST', '/api/auth/register', {
+        body: { username: 'nick_alpha', password: 'password-1234', nickname: '麻神小明' },
+      });
+      const u2 = await httpJson(wsAddr.port, 'POST', '/api/auth/register', {
+        body: { username: 'nick_beta', password: 'password-1234', nickname: '雀圣小红' },
+      });
+      assert.equal(u1.status, 200);
+      assert.equal(u2.status, 200);
+      regUsers.push(
+        { playerId: u1.json.profile.playerId, nickname: '麻神小明' },
+        { playerId: u2.json.profile.playerId, nickname: '雀圣小红' },
+      );
+
+      // AuthService helper check
+      const auth = gateway.getAuthService()!;
+      assert.equal(auth.resolveNickname(regUsers[0]!.playerId), '麻神小明');
+      assert.equal(auth.resolveNickname('ai_bot_1'), null);
+
+      // HTTP fallback endpoint check
+      const lookup = await httpJson(
+        wsAddr.port,
+        'GET',
+        `/api/auth/nicknames?ids=${encodeURIComponent(`${regUsers[0]!.playerId},${regUsers[1]!.playerId},ai_bot_1`)}`,
+      );
+      assert.equal(lookup.status, 200);
+      assert.deepEqual(lookup.json.nicknames, {
+        [regUsers[0]!.playerId]: '麻神小明',
+        [regUsers[1]!.playerId]: '雀圣小红',
+      });
+
+      // Gateway WS frame rewrite check (both S_MATCH_FOUND and S_ROOM_STATE)
+      const ws = new WebSocket(`ws://127.0.0.1:${wsAddr.port}/ws`);
+      await new Promise<void>((resolve) => ws.once('open', () => resolve()));
+
+      const frames: Uint8Array[] = [];
+      const gotTwo = new Promise<void>((resolve) => {
+        ws.on('message', (data: WebSocket.RawData) => {
+          frames.push(new Uint8Array(data as Buffer));
+          if (frames.length >= 2) resolve();
+        });
+      });
+      ws.send(
+        encodeClientPacket({
+          msgId: MsgId.C_PING,
+          body: LoginProto.Ping.create({ clientTimeMs: 1n }),
+        }),
+      );
+      await gotTwo;
+
+      const mfPkt = decodeServerPacket(frames[0]!);
+      assert.equal(mfPkt.msgId, MsgId.S_MATCH_FOUND);
+      if (mfPkt.msgId === MsgId.S_MATCH_FOUND) {
+        assert.equal(mfPkt.body.players[0]!.nickname, '麻神小明');
+        assert.equal(mfPkt.body.players[1]!.nickname, '雀圣小红');
+        assert.equal(mfPkt.body.players[2]!.nickname, '爱麻鹅A');
+      }
+
+      const rsPkt = decodeServerPacket(frames[1]!);
+      assert.equal(rsPkt.msgId, MsgId.S_ROOM_STATE);
+      if (rsPkt.msgId === MsgId.S_ROOM_STATE) {
+        assert.equal(rsPkt.body.seats[0]!.nickname, '麻神小明');
+        assert.equal(rsPkt.body.seats[1]!.nickname, '雀圣小红');
+        assert.equal(rsPkt.body.seats[2]!.nickname, '爱麻鹅A');
+      }
+
+      ws.close();
+    } finally {
+      await new Promise<void>((resolve) => customTcp.close(() => resolve()));
+    }
   });
 });

@@ -50,6 +50,10 @@ describe('Unified Skill Card Paradigm, Art & Duration UI Metadata', () => {
 
     for (const card of merged) {
       const display = resolveSkillCardDisplay(card);
+      assert.ok(
+        display.illustrationUrl.endsWith('.webp'),
+        `Expected WebP illustration for card #${card.id}, got ${display.illustrationUrl}`,
+      );
       const diskPath = path.join(PUBLIC_DIR, display.illustrationUrl.replace(/^\//, ''));
       assert.ok(fs.existsSync(diskPath), `Missing unique illustration for card #${card.id}: ${diskPath}`);
       seenArt.add(display.illustrationUrl);
@@ -69,8 +73,17 @@ describe('Unified Skill Card Paradigm, Art & Duration UI Metadata', () => {
       if (card.minWall > 0) {
         assert.equal(display.conditionTag, `牌山 ≥ ${card.minWall}`);
       }
-      if (card.refundApOnFailure > 0) {
-        assert.equal(display.refundTag, `返还 ${card.refundApOnFailure} AP`);
+      if (card.id === 3) {
+        assert.ok(
+          display.effectText.includes('返还1点AP'),
+          `Expected explicit failure-refund text in card #3 effectText: ${display.effectText}`,
+        );
+      }
+      if (card.id === 4) {
+        assert.ok(
+          display.effectText.includes('置换失败返还2点AP'),
+          `Expected explicit failure-refund text in card #4 effectText: ${display.effectText}`,
+        );
       }
     }
 

@@ -30,6 +30,7 @@ import { SkillCardView } from '../battle/SkillCardView.js';
 import { AccountModal } from '../components/AccountModal.js';
 import { AudioControlButton } from '../components/AudioControlButton.js';
 import { BattleRulesModal } from '../components/BattleRulesModal.js';
+import { IS_DEV_TOOLS_ENABLED } from '../config/env.js';
 import { useGameStore } from '../store/gameStore.js';
 
 type LobbyModal = null | 'archives' | 'cards' | 'rules' | 'account';
@@ -143,45 +144,64 @@ export function LobbyScreen() {
 
       {/* ============ 顶部固定尺寸玩家档案牌 & 右上资源栏 ============ */}
       <header className="relative z-30 flex items-start justify-between gap-3 px-4 pt-3 sm:px-6 sm:pt-4">
-        {/* 左上：严格固定宽高的斜切玩家档案框 */}
+        {/* 左上：严格固定宽高的斜切玩家档案框（SVG 完整描边防 clipPath 裁掉右侧斜线） */}
         <div
           onClick={() => {
             sfx.play('click', 0.7);
             setActiveModal('archives');
           }}
           title="点击打开伙伴档案切换出战英雄"
-          className="group relative flex h-[76px] w-[280px] shrink-0 cursor-pointer items-center gap-3 border-2 border-rose-500 bg-zinc-950/92 px-3.5 py-2 shadow-[6px_6px_0_rgba(0,0,0,0.85)] transition hover:-translate-y-0.5 hover:border-amber-400"
-          style={{ clipPath: 'polygon(0 0, 100% 0, 95% 100%, 0 100%)' }}
+          className="group relative h-[76px] w-[280px] shrink-0 cursor-pointer transition hover:-translate-y-0.5"
+          style={{ filter: 'drop-shadow(6px 6px 0 rgba(0,0,0,0.85))' }}
         >
-          <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-md border-2 border-rose-400/80 bg-zinc-900">
-            <img
-              src={heroArt.avatar}
-              alt={activeHero?.name ?? '头像'}
-              className="h-full w-full object-cover"
-            />
-          </div>
-          <div className="min-w-0 flex-1 pr-3">
-            <div className="flex items-center gap-1.5">
-              <span className="truncate text-sm font-black tracking-wide text-white">
-                {account?.nickname || account?.playerId}
-              </span>
-              <span className="shrink-0 rounded bg-rose-600/85 px-1.5 py-[1px] text-[10px] font-black text-white">
-                {activeHero?.name ?? '咯哒'}
-              </span>
-            </div>
-            <div className="mt-0.5 flex items-center justify-between text-[11px] text-slate-300">
-              <span className="truncate">旁听生 · {heroArt.academyTag.split('·')[0]?.trim()}</span>
-              <span className="shrink-0 font-mono font-bold text-rose-400">
-                {rankScoreNum}/1000
-              </span>
-            </div>
-            <div className="mt-1 h-2 w-full overflow-hidden bg-zinc-800">
-              <div
-                className="h-full bg-gradient-to-r from-rose-600 to-pink-400 transition-all"
-                style={{ width: `${rankProgressPct}%` }}
+          <div
+            className="flex h-full w-full items-center gap-3 bg-zinc-950/92 px-3.5 py-2"
+            style={{ clipPath: 'polygon(0 0, 100% 0, 95% 100%, 0 100%)' }}
+          >
+            <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-md border-2 border-rose-400/80 bg-zinc-900">
+              <img
+                src={heroArt.avatar}
+                alt={activeHero?.name ?? '头像'}
+                className="h-full w-full object-cover"
               />
             </div>
+            <div className="min-w-0 flex-1 pr-3">
+              <div className="flex items-center gap-1.5">
+                <span className="truncate text-sm font-black tracking-wide text-white">
+                  {account?.nickname || account?.playerId}
+                </span>
+                <span className="shrink-0 rounded bg-rose-600/85 px-1.5 py-[1px] text-[10px] font-black text-white">
+                  {activeHero?.name ?? '咯哒'}
+                </span>
+              </div>
+              <div className="mt-0.5 flex items-center justify-between text-[11px] text-slate-300">
+                <span className="truncate">旁听生 · {heroArt.academyTag.split('·')[0]?.trim()}</span>
+                <span className="shrink-0 font-mono font-bold text-rose-400">
+                  {rankScoreNum}/1000
+                </span>
+              </div>
+              <div className="mt-1 h-2 w-full overflow-hidden bg-zinc-800">
+                <div
+                  className="h-full bg-gradient-to-r from-rose-600 to-pink-400 transition-all"
+                  style={{ width: `${rankProgressPct}%` }}
+                />
+              </div>
+            </div>
           </div>
+          <svg
+            viewBox="0 0 280 76"
+            preserveAspectRatio="none"
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 h-full w-full text-rose-500 transition-colors group-hover:text-amber-400"
+          >
+            <polygon
+              points="1,1 278.5,1 265,75 1,75"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth="2.5"
+              vectorEffect="non-scaling-stroke"
+            />
+          </svg>
         </div>
 
         {/* 右上：雀币、在线状态、RTT、音控、诊断、退出 */}
@@ -203,12 +223,12 @@ export function LobbyScreen() {
             {transportState === 'connected' ? (
               <>
                 <Wifi className="h-3 w-3" />
-                {clock.synced ? `${clock.rttMs}ms` : '在线'}
+                {IS_DEV_TOOLS_ENABLED && clock.synced ? `${clock.rttMs}ms` : '在线'}
               </>
             ) : (
               <>
                 <WifiOff className="h-3 w-3" />
-                待重连
+                连接中断
               </>
             )}
           </span>
@@ -237,14 +257,16 @@ export function LobbyScreen() {
             )}
           </button>
 
-          <button
-            type="button"
-            onClick={() => setDevDrawerOpen(true)}
-            className="inline-flex items-center gap-1 rounded-full border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-xs text-slate-300 hover:border-emerald-400 hover:text-white"
-          >
-            <Wrench className="h-3.5 w-3.5 text-emerald-400" />
-            诊断
-          </button>
+          {IS_DEV_TOOLS_ENABLED && (
+            <button
+              type="button"
+              onClick={() => setDevDrawerOpen(true)}
+              className="inline-flex items-center gap-1 rounded-full border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-xs text-slate-300 hover:border-emerald-400 hover:text-white"
+            >
+              <Wrench className="h-3.5 w-3.5 text-emerald-400" />
+              诊断
+            </button>
+          )}
 
           <button
             type="button"
@@ -262,7 +284,7 @@ export function LobbyScreen() {
         {resumableRoomId && (
           <div className="pointer-events-auto flex items-center gap-3 rounded-full border-2 border-amber-400 bg-zinc-950/95 px-5 py-1.5 shadow-[0_0_24px_rgba(251,191,36,0.45)]">
             <span className="text-xs font-bold text-amber-200">
-              检测到进行中的对局 ({resumableRoomId})
+              你有一场尚未结束的对局
             </span>
             <button
               type="button"
@@ -464,14 +486,14 @@ export function LobbyScreen() {
             <div>
               <h3 className="text-xl font-black text-white">正在匹配段位赛...</h3>
               <p className="mt-1.5 font-mono text-sm text-rose-300">
-                队列人数 {matchQueueSize} / 4 · 出战伙伴：{activeHero?.name}
+                正在寻找对手（{matchQueueSize} / 4） · 出战伙伴：{activeHero?.name}
               </p>
               <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-zinc-900 px-3 py-1 font-mono text-xs text-amber-200">
                 <Clock className="h-3.5 w-3.5 text-amber-400" />
                 已等待 {matchElapsedSec}s ·{' '}
                 {aiFillRemain > 0
-                  ? `${aiFillRemain}s 后若未满员将自动由 AI 补位开局`
-                  : '正在由 AI 校友补位开桌...'}
+                  ? `若暂未凑齐牌友，${aiFillRemain} 秒后将由学院陪练补位开局`
+                  : '学院陪练正在入座开桌...'}
               </p>
             </div>
             <div className="flex justify-center">
@@ -560,7 +582,7 @@ export function LobbyScreen() {
                       <span>基础血量 {formatX10(activeHero.hpMaxX10)}</span>
                       <span>·</span>
                       <span>
-                        初始 / 最大 AP：{activeHero.apInit} / {activeHero.apMax}
+                        初始雀灵 {activeHero.apInit} · 上限 {activeHero.apMax}
                       </span>
                     </div>
                   )}
@@ -729,7 +751,7 @@ export function LobbyScreen() {
                     <X className="h-5 w-5" />
                   </button>
                   <div className="text-sm font-black text-amber-200">
-                    #{String(zoomedCard.id).padStart(2, '0')} · {zoomedCard.name}
+                    {zoomedCard.name}
                   </div>
                   <div className="scale-110 py-2">
                     <SkillCardView card={zoomedCard} cardId={zoomedCard.id} size="lg" />

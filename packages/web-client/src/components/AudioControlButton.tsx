@@ -2,6 +2,21 @@ import { useEffect, useRef, useState } from 'react';
 import { Music, SkipForward, Volume2, VolumeX } from 'lucide-react';
 import { sfx, type AudioSnapshot } from '../audio/sfxManager.js';
 
+const TRACK_TITLES: Record<string, string> = {
+  'Lobby-1': '学院大厅 1',
+  'Lobby-2': '学院大厅 2',
+  'Lobby-3': '学院大厅 3',
+  'Battle-1': '雀桌激战 1',
+  'Battle-2': '雀桌激战 2',
+  'Battle-3': '雀桌激战 3',
+  'Battle-4': '雀桌激战 4',
+};
+
+function friendlyTrackName(rawName: string | null): string | null {
+  if (!rawName) return null;
+  return TRACK_TITLES[rawName] ?? '学院背景乐';
+}
+
 /**
  * 紧凑型音控组件：
  * - 单击图标展开浮层，独立调节 BGM 音量、角色语音/音效音量、一键静音与切歌
@@ -11,6 +26,7 @@ export function AudioControlButton() {
   const [snap, setSnap] = useState<AudioSnapshot>(() => sfx.getSnapshot());
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
+  const trackLabel = friendlyTrackName(snap.currentTrackName);
 
   useEffect(() => sfx.subscribe(() => setSnap(sfx.getSnapshot())), []);
 
@@ -30,7 +46,7 @@ export function AudioControlButton() {
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        title={snap.muted ? '声音已静音（点击调整）' : `音频设置 · ${snap.currentTrackName ?? 'BGM'}`}
+        title={snap.muted ? '声音已静音（点击调整）' : `音频设置${trackLabel ? ` · ${trackLabel}` : ''}`}
         className={`inline-flex items-center gap-1 rounded-full border px-2 py-1 text-xs backdrop-blur transition ${
           open
             ? 'border-emerald-400/70 bg-emerald-500/20 text-emerald-200'
@@ -42,8 +58,8 @@ export function AudioControlButton() {
         ) : (
           <Volume2 className="h-3.5 w-3.5 text-emerald-400" />
         )}
-        <span className="hidden sm:inline font-mono text-[10px] opacity-85">
-          {snap.muted ? '静音' : snap.currentTrackName ?? '音频'}
+        <span className="hidden sm:inline text-[10px] font-medium opacity-85">
+          {snap.muted ? '静音' : '音效'}
         </span>
       </button>
 
@@ -72,9 +88,9 @@ export function AudioControlButton() {
             <div>
               <div className="mb-1 flex items-center justify-between text-[11px]">
                 <span className="text-slate-300">
-                  BGM{' '}
-                  <span className="font-mono text-[10px] text-amber-300/90">
-                    {snap.currentTrackName ?? '-'}
+                  背景音乐{' '}
+                  <span className="text-[10px] font-medium text-amber-300/90">
+                    {trackLabel ?? '-'}
                   </span>
                 </span>
                 <div className="flex items-center gap-1.5">
@@ -122,7 +138,7 @@ export function AudioControlButton() {
 
           {snap.autoplayBlocked && !snap.muted && (
             <div className="mt-2 rounded-lg bg-amber-500/15 px-2 py-1 text-[10px] text-amber-200">
-              浏览器等待首次交互，点击任意按钮即可开始播放 BGM
+              点击页面任意位置即可开启背景音乐
             </div>
           )}
         </div>

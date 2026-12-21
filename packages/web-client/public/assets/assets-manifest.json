@@ -1,0 +1,3815 @@
+{
+  "generatedAt": "2026-12-16T16:50:48.093Z",
+  "summary": {
+    "totalFiles": 418,
+    "totalSourceBytes": 450848078,
+    "totalOutputBytes": 43449178,
+    "compressionRatioPct": 90.4,
+    "byCategory": {
+      "audio": {
+        "count": 113,
+        "sourceBytes": 54635591,
+        "outputBytes": 24353939
+      },
+      "backgrounds": {
+        "count": 5,
+        "sourceBytes": 26664015,
+        "outputBytes": 1713166
+      },
+      "characters": {
+        "count": 108,
+        "sourceBytes": 60746978,
+        "outputBytes": 4950154
+      },
+      "icons": {
+        "count": 55,
+        "sourceBytes": 3700533,
+        "outputBytes": 256662
+      },
+      "skillcards": {
+        "count": 26,
+        "sourceBytes": 129452596,
+        "outputBytes": 1424648
+      },
+      "tiles": {
+        "count": 35,
+        "sourceBytes": 12741170,
+        "outputBytes": 228128
+      },
+      "ui": {
+        "count": 66,
+        "sourceBytes": 129709338,
+        "outputBytes": 4803122
+      },
+      "video": {
+        "count": 10,
+        "sourceBytes": 33197857,
+        "outputBytes": 5719359
+      }
+    }
+  },
+  "entries": [
+    {
+      "id": "audio/bgm/Battle-1",
+      "category": "audio",
+      "sourceRelPath": "Audio/Musics/Battle-1.mp3",
+      "webPath": "/assets/audio/bgm/Battle-1.m4a",
+      "sourceBytes": 2754654,
+      "outputBytes": 1414042,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/bgm/Battle-2",
+      "category": "audio",
+      "sourceRelPath": "Audio/Musics/Battle-2.mp3",
+      "webPath": "/assets/audio/bgm/Battle-2.m4a",
+      "sourceBytes": 2406912,
+      "outputBytes": 1231984,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/bgm/Battle-3",
+      "category": "audio",
+      "sourceRelPath": "Audio/Musics/Battle-3.mp3",
+      "webPath": "/assets/audio/bgm/Battle-3.m4a",
+      "sourceBytes": 4658040,
+      "outputBytes": 2387514,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/bgm/Battle-4",
+      "category": "audio",
+      "sourceRelPath": "Audio/Musics/Battle-4.mp3",
+      "webPath": "/assets/audio/bgm/Battle-4.m4a",
+      "sourceBytes": 6530133,
+      "outputBytes": 4362817,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/bgm/Intro-1",
+      "category": "audio",
+      "sourceRelPath": "Audio/Musics/Intro-1.mp3",
+      "webPath": "/assets/audio/bgm/Intro-1.m4a",
+      "sourceBytes": 6351610,
+      "outputBytes": 3259440,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/bgm/Lobby-1",
+      "category": "audio",
+      "sourceRelPath": "Audio/Musics/Lobby-1.mp3",
+      "webPath": "/assets/audio/bgm/Lobby-1.m4a",
+      "sourceBytes": 3899026,
+      "outputBytes": 2035156,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/bgm/Lobby-2",
+      "category": "audio",
+      "sourceRelPath": "Audio/Musics/Lobby-2.mp3",
+      "webPath": "/assets/audio/bgm/Lobby-2.m4a",
+      "sourceBytes": 4169028,
+      "outputBytes": 2135882,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/bgm/Lobby-3",
+      "category": "audio",
+      "sourceRelPath": "Audio/Musics/Lobby-3.mp3",
+      "webPath": "/assets/audio/bgm/Lobby-3.m4a",
+      "sourceBytes": 4858302,
+      "outputBytes": 3140932,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/characters/Basic_Issue/AiMaE-Chi",
+      "category": "audio",
+      "sourceRelPath": "Audio/Characters/Basic Issue/AiMaE-Chi.wav",
+      "webPath": "/assets/audio/characters/Basic_Issue/AiMaE-Chi.m4a",
+      "sourceBytes": 34604,
+      "outputBytes": 9352,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/characters/Basic_Issue/AiMaE-Gang",
+      "category": "audio",
+      "sourceRelPath": "Audio/Characters/Basic Issue/AiMaE-Gang.wav",
+      "webPath": "/assets/audio/characters/Basic_Issue/AiMaE-Gang.m4a",
+      "sourceBytes": 18286,
+      "outputBytes": 5135,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/characters/Basic_Issue/AiMaE-HuLa",
+      "category": "audio",
+      "sourceRelPath": "Audio/Characters/Basic Issue/AiMaE-HuLa.wav",
+      "webPath": "/assets/audio/characters/Basic_Issue/AiMaE-HuLa.m4a",
+      "sourceBytes": 32682,
+      "outputBytes": 9187,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/characters/Basic_Issue/AiMaE-Peng",
+      "category": "audio",
+      "sourceRelPath": "Audio/Characters/Basic Issue/AiMaE-Peng.wav",
+      "webPath": "/assets/audio/characters/Basic_Issue/AiMaE-Peng.m4a",
+      "sourceBytes": 21164,
+      "outputBytes": 6647,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/characters/Basic_Issue/AiMaE-ZiMo",
+      "category": "audio",
+      "sourceRelPath": "Audio/Characters/Basic Issue/AiMaE-ZiMo.wav",
+      "webPath": "/assets/audio/characters/Basic_Issue/AiMaE-ZiMo.m4a",
+      "sourceBytes": 30764,
+      "outputBytes": 8506,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/characters/Basic_Issue/GeDa-Chi",
+      "category": "audio",
+      "sourceRelPath": "Audio/Characters/Basic Issue/GeDa-Chi.wav",
+      "webPath": "/assets/audio/characters/Basic_Issue/GeDa-Chi.m4a",
+      "sourceBytes": 21164,
+      "outputBytes": 7423,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/characters/Basic_Issue/GeDa-Gang",
+      "category": "audio",
+      "sourceRelPath": "Audio/Characters/Basic Issue/GeDa-Gang.wav",
+      "webPath": "/assets/audio/characters/Basic_Issue/GeDa-Gang.m4a",
+      "sourceBytes": 13964,
+      "outputBytes": 4171,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/characters/Basic_Issue/GeDa-HuLa",
+      "category": "audio",
+      "sourceRelPath": "Audio/Characters/Basic Issue/GeDa-HuLa.wav",
+      "webPath": "/assets/audio/characters/Basic_Issue/GeDa-HuLa.m4a",
+      "sourceBytes": 26924,
+      "outputBytes": 7999,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/characters/Basic_Issue/GeDa-Peng",
+      "category": "audio",
+      "sourceRelPath": "Audio/Characters/Basic Issue/GeDa-Peng.wav",
+      "webPath": "/assets/audio/characters/Basic_Issue/GeDa-Peng.m4a",
+      "sourceBytes": 15884,
+      "outputBytes": 5501,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/characters/Basic_Issue/GeDa-ZiMo",
+      "category": "audio",
+      "sourceRelPath": "Audio/Characters/Basic Issue/GeDa-ZiMo.wav",
+      "webPath": "/assets/audio/characters/Basic_Issue/GeDa-ZiMo.m4a",
+      "sourceBytes": 24044,
+      "outputBytes": 7008,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/characters/Basic_Issue/Hit-Character",
+      "category": "audio",
+      "sourceRelPath": "Audio/Characters/Basic Issue/Hit-Character.mp3",
+      "webPath": "/assets/audio/characters/Basic_Issue/Hit-Character.m4a",
+      "sourceBytes": 28882,
+      "outputBytes": 11578,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/characters/Basic_Issue/Hu-Basic-Sword",
+      "category": "audio",
+      "sourceRelPath": "Audio/Characters/Basic Issue/Hu-Basic-Sword.mp3",
+      "webPath": "/assets/audio/characters/Basic_Issue/Hu-Basic-Sword.m4a",
+      "sourceBytes": 19870,
+      "outputBytes": 17931,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/characters/Basic_Issue/Hu-Canon",
+      "category": "audio",
+      "sourceRelPath": "Audio/Characters/Basic Issue/Hu-Canon.wav",
+      "webPath": "/assets/audio/characters/Basic_Issue/Hu-Canon.m4a",
+      "sourceBytes": 151596,
+      "outputBytes": 10946,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/characters/Basic_Issue/Hu-Electric",
+      "category": "audio",
+      "sourceRelPath": "Audio/Characters/Basic Issue/Hu-Electric.wav",
+      "webPath": "/assets/audio/characters/Basic_Issue/Hu-Electric.m4a",
+      "sourceBytes": 151596,
+      "outputBytes": 11151,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/characters/Basic_Issue/Hu-Fire",
+      "category": "audio",
+      "sourceRelPath": "Audio/Characters/Basic Issue/Hu-Fire.wav",
+      "webPath": "/assets/audio/characters/Basic_Issue/Hu-Fire.m4a",
+      "sourceBytes": 151596,
+      "outputBytes": 11247,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/characters/Basic_Issue/Hu-Flow",
+      "category": "audio",
+      "sourceRelPath": "Audio/Characters/Basic Issue/Hu-Flow.wav",
+      "webPath": "/assets/audio/characters/Basic_Issue/Hu-Flow.m4a",
+      "sourceBytes": 151596,
+      "outputBytes": 11083,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/characters/Basic_Issue/Mio-Chi",
+      "category": "audio",
+      "sourceRelPath": "Audio/Characters/Basic Issue/Mio-Chi.wav",
+      "webPath": "/assets/audio/characters/Basic_Issue/Mio-Chi.m4a",
+      "sourceBytes": 22124,
+      "outputBytes": 7299,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/characters/Basic_Issue/Mio-Gang",
+      "category": "audio",
+      "sourceRelPath": "Audio/Characters/Basic Issue/Mio-Gang.wav",
+      "webPath": "/assets/audio/characters/Basic_Issue/Mio-Gang.m4a",
+      "sourceBytes": 19244,
+      "outputBytes": 6220,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/characters/Basic_Issue/Mio-HuLa",
+      "category": "audio",
+      "sourceRelPath": "Audio/Characters/Basic Issue/Mio-HuLa.wav",
+      "webPath": "/assets/audio/characters/Basic_Issue/Mio-HuLa.m4a",
+      "sourceBytes": 27404,
+      "outputBytes": 8187,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/characters/Basic_Issue/Mio-Peng",
+      "category": "audio",
+      "sourceRelPath": "Audio/Characters/Basic Issue/Mio-Peng.wav",
+      "webPath": "/assets/audio/characters/Basic_Issue/Mio-Peng.m4a",
+      "sourceBytes": 20684,
+      "outputBytes": 6183,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/characters/Basic_Issue/Mio-ZiMo",
+      "category": "audio",
+      "sourceRelPath": "Audio/Characters/Basic Issue/Mio-ZiMo.wav",
+      "webPath": "/assets/audio/characters/Basic_Issue/Mio-ZiMo.m4a",
+      "sourceBytes": 32204,
+      "outputBytes": 9097,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/characters/Basic_Issue/XiJin-Chi",
+      "category": "audio",
+      "sourceRelPath": "Audio/Characters/Basic Issue/XiJin-Chi.wav",
+      "webPath": "/assets/audio/characters/Basic_Issue/XiJin-Chi.m4a",
+      "sourceBytes": 24044,
+      "outputBytes": 7747,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/characters/Basic_Issue/XiJin-Gang",
+      "category": "audio",
+      "sourceRelPath": "Audio/Characters/Basic Issue/XiJin-Gang.wav",
+      "webPath": "/assets/audio/characters/Basic_Issue/XiJin-Gang.m4a",
+      "sourceBytes": 17324,
+      "outputBytes": 5784,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/characters/Basic_Issue/XiJin-HuLa",
+      "category": "audio",
+      "sourceRelPath": "Audio/Characters/Basic Issue/XiJin-HuLa.wav",
+      "webPath": "/assets/audio/characters/Basic_Issue/XiJin-HuLa.m4a",
+      "sourceBytes": 32682,
+      "outputBytes": 9226,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/characters/Basic_Issue/XiJin-Peng",
+      "category": "audio",
+      "sourceRelPath": "Audio/Characters/Basic Issue/XiJin-Peng.wav",
+      "webPath": "/assets/audio/characters/Basic_Issue/XiJin-Peng.m4a",
+      "sourceBytes": 21164,
+      "outputBytes": 7150,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/characters/Basic_Issue/XiJin-ZiMo",
+      "category": "audio",
+      "sourceRelPath": "Audio/Characters/Basic Issue/XiJin-ZiMo.wav",
+      "webPath": "/assets/audio/characters/Basic_Issue/XiJin-ZiMo.m4a",
+      "sourceBytes": 39404,
+      "outputBytes": 11182,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/characters/Basic_Issue/XiaoYao-Chi",
+      "category": "audio",
+      "sourceRelPath": "Audio/Characters/Basic Issue/XiaoYao-Chi.wav",
+      "webPath": "/assets/audio/characters/Basic_Issue/XiaoYao-Chi.m4a",
+      "sourceBytes": 22604,
+      "outputBytes": 6642,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/characters/Basic_Issue/XiaoYao-Gang",
+      "category": "audio",
+      "sourceRelPath": "Audio/Characters/Basic Issue/XiaoYao-Gang.wav",
+      "webPath": "/assets/audio/characters/Basic_Issue/XiaoYao-Gang.m4a",
+      "sourceBytes": 17324,
+      "outputBytes": 5990,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/characters/Basic_Issue/XiaoYao-HuLa",
+      "category": "audio",
+      "sourceRelPath": "Audio/Characters/Basic Issue/XiaoYao-HuLa.wav",
+      "webPath": "/assets/audio/characters/Basic_Issue/XiaoYao-HuLa.m4a",
+      "sourceBytes": 24044,
+      "outputBytes": 6869,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/characters/Basic_Issue/XiaoYao-Peng",
+      "category": "audio",
+      "sourceRelPath": "Audio/Characters/Basic Issue/XiaoYao-Peng.wav",
+      "webPath": "/assets/audio/characters/Basic_Issue/XiaoYao-Peng.m4a",
+      "sourceBytes": 20204,
+      "outputBytes": 6702,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/characters/Basic_Issue/XiaoYao-ZiMo",
+      "category": "audio",
+      "sourceRelPath": "Audio/Characters/Basic Issue/XiaoYao-ZiMo.wav",
+      "webPath": "/assets/audio/characters/Basic_Issue/XiaoYao-ZiMo.m4a",
+      "sourceBytes": 25004,
+      "outputBytes": 7021,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/characters/Skills/AiMaE-HuiGou",
+      "category": "audio",
+      "sourceRelPath": "Audio/Characters/Skills/AiMaE-HuiGou.wav",
+      "webPath": "/assets/audio/characters/Skills/AiMaE-HuiGou.m4a",
+      "sourceBytes": 49964,
+      "outputBytes": 13718,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/characters/Skills/AiMaE-RuiXue",
+      "category": "audio",
+      "sourceRelPath": "Audio/Characters/Skills/AiMaE-RuiXue.wav",
+      "webPath": "/assets/audio/characters/Skills/AiMaE-RuiXue.m4a",
+      "sourceBytes": 49964,
+      "outputBytes": 13434,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/characters/Skills/AiMaE-WenZhong",
+      "category": "audio",
+      "sourceRelPath": "Audio/Characters/Skills/AiMaE-WenZhong.wav",
+      "webPath": "/assets/audio/characters/Skills/AiMaE-WenZhong.m4a",
+      "sourceBytes": 53804,
+      "outputBytes": 15286,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/characters/Skills/GeDa-ChongFengJi",
+      "category": "audio",
+      "sourceRelPath": "Audio/Characters/Skills/GeDa-ChongFengJi.wav",
+      "webPath": "/assets/audio/characters/Skills/GeDa-ChongFengJi.m4a",
+      "sourceBytes": 99884,
+      "outputBytes": 29029,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/characters/Skills/GeDa-ChongFengJi-Fail",
+      "category": "audio",
+      "sourceRelPath": "Audio/Characters/Skills/GeDa-ChongFengJi-Fail.wav",
+      "webPath": "/assets/audio/characters/Skills/GeDa-ChongFengJi-Fail.m4a",
+      "sourceBytes": 96044,
+      "outputBytes": 26767,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/characters/Skills/GeDa-FanJi",
+      "category": "audio",
+      "sourceRelPath": "Audio/Characters/Skills/GeDa-FanJi.wav",
+      "webPath": "/assets/audio/characters/Skills/GeDa-FanJi.m4a",
+      "sourceBytes": 115244,
+      "outputBytes": 33385,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/characters/Skills/GeDa-ShengDan",
+      "category": "audio",
+      "sourceRelPath": "Audio/Characters/Skills/GeDa-ShengDan.wav",
+      "webPath": "/assets/audio/characters/Skills/GeDa-ShengDan.m4a",
+      "sourceBytes": 57644,
+      "outputBytes": 17379,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/characters/Skills/Mio-Riichi",
+      "category": "audio",
+      "sourceRelPath": "Audio/Characters/Skills/Mio-Riichi.wav",
+      "webPath": "/assets/audio/characters/Skills/Mio-Riichi.m4a",
+      "sourceBytes": 30764,
+      "outputBytes": 8713,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/characters/Skills/Mio-WuHui",
+      "category": "audio",
+      "sourceRelPath": "Audio/Characters/Skills/Mio-WuHui.wav",
+      "webPath": "/assets/audio/characters/Skills/Mio-WuHui.m4a",
+      "sourceBytes": 65324,
+      "outputBytes": 17341,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/characters/Skills/XiJin-DuoJin",
+      "category": "audio",
+      "sourceRelPath": "Audio/Characters/Skills/XiJin-DuoJin.wav",
+      "webPath": "/assets/audio/characters/Skills/XiJin-DuoJin.m4a",
+      "sourceBytes": 76844,
+      "outputBytes": 20578,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/characters/Skills/XiJin-LianJin",
+      "category": "audio",
+      "sourceRelPath": "Audio/Characters/Skills/XiJin-LianJin.wav",
+      "webPath": "/assets/audio/characters/Skills/XiJin-LianJin.m4a",
+      "sourceBytes": 73004,
+      "outputBytes": 21296,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/characters/Skills/XiJin-SanJinDao",
+      "category": "audio",
+      "sourceRelPath": "Audio/Characters/Skills/XiJin-SanJinDao.wav",
+      "webPath": "/assets/audio/characters/Skills/XiJin-SanJinDao.m4a",
+      "sourceBytes": 65324,
+      "outputBytes": 17648,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/characters/Skills/XiaoYao-DingQue",
+      "category": "audio",
+      "sourceRelPath": "Audio/Characters/Skills/XiaoYao-DingQue.wav",
+      "webPath": "/assets/audio/characters/Skills/XiaoYao-DingQue.m4a",
+      "sourceBytes": 96044,
+      "outputBytes": 23363,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/characters/Skills/XiaoYao-TiaoShi",
+      "category": "audio",
+      "sourceRelPath": "Audio/Characters/Skills/XiaoYao-TiaoShi.wav",
+      "webPath": "/assets/audio/characters/Skills/XiaoYao-TiaoShi.m4a",
+      "sourceBytes": 65324,
+      "outputBytes": 16964,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/characters/Skills/XiaoYao-XiongBian",
+      "category": "audio",
+      "sourceRelPath": "Audio/Characters/Skills/XiaoYao-XiongBian.wav",
+      "webPath": "/assets/audio/characters/Skills/XiaoYao-XiongBian.m4a",
+      "sourceBytes": 53804,
+      "outputBytes": 14356,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/sfx/bubble-click",
+      "category": "audio",
+      "sourceRelPath": "Audio/Sound/bubble-click.mp3",
+      "webPath": "/assets/audio/sfx/bubble-click.m4a",
+      "sourceBytes": 24402,
+      "outputBytes": 4507,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/sfx/button-click",
+      "category": "audio",
+      "sourceRelPath": "Audio/Sound/button-click.mp3",
+      "webPath": "/assets/audio/sfx/button-click.m4a",
+      "sourceBytes": 17122,
+      "outputBytes": 3997,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/sfx/button-click2",
+      "category": "audio",
+      "sourceRelPath": "Audio/Sound/button-click2.mp3",
+      "webPath": "/assets/audio/sfx/button-click2.m4a",
+      "sourceBytes": 16320,
+      "outputBytes": 10595,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/sfx/card-drop",
+      "category": "audio",
+      "sourceRelPath": "Audio/Sound/card-drop.mp3",
+      "webPath": "/assets/audio/sfx/card-drop.m4a",
+      "sourceBytes": 16004,
+      "outputBytes": 4579,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/sfx/card-wash",
+      "category": "audio",
+      "sourceRelPath": "Audio/Sound/card-wash.mp3",
+      "webPath": "/assets/audio/sfx/card-wash.m4a",
+      "sourceBytes": 11520,
+      "outputBytes": 4975,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/sfx/dice-roll",
+      "category": "audio",
+      "sourceRelPath": "Audio/Sound/dice-roll.mp3",
+      "webPath": "/assets/audio/sfx/dice-roll.m4a",
+      "sourceBytes": 61022,
+      "outputBytes": 25878,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/sfx/dice-roll2",
+      "category": "audio",
+      "sourceRelPath": "Audio/Sound/dice-roll2.mp3",
+      "webPath": "/assets/audio/sfx/dice-roll2.m4a",
+      "sourceBytes": 40124,
+      "outputBytes": 18455,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/sfx/error",
+      "category": "audio",
+      "sourceRelPath": "Audio/Sound/error.mp3",
+      "webPath": "/assets/audio/sfx/error.m4a",
+      "sourceBytes": 18793,
+      "outputBytes": 4027,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/sfx/gold-get",
+      "category": "audio",
+      "sourceRelPath": "Audio/Sound/gold-get.mp3",
+      "webPath": "/assets/audio/sfx/gold-get.m4a",
+      "sourceBytes": 44928,
+      "outputBytes": 18043,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/sfx/mahjong-drop",
+      "category": "audio",
+      "sourceRelPath": "Audio/Sound/mahjong-drop.mp3",
+      "webPath": "/assets/audio/sfx/mahjong-drop.m4a",
+      "sourceBytes": 18433,
+      "outputBytes": 3103,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/sfx/mahjong-wash",
+      "category": "audio",
+      "sourceRelPath": "Audio/Sound/mahjong-wash.mp3",
+      "webPath": "/assets/audio/sfx/mahjong-wash.m4a",
+      "sourceBytes": 72960,
+      "outputBytes": 29871,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/sfx/safe-mahjong-lock",
+      "category": "audio",
+      "sourceRelPath": "Audio/Sound/safe-mahjong-lock.mp3",
+      "webPath": "/assets/audio/sfx/safe-mahjong-lock.m4a",
+      "sourceBytes": 30136,
+      "outputBytes": 9739,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/sfx/safe-mahjong-unlock",
+      "category": "audio",
+      "sourceRelPath": "Audio/Sound/safe-mahjong-unlock.mp3",
+      "webPath": "/assets/audio/sfx/safe-mahjong-unlock.m4a",
+      "sourceBytes": 23823,
+      "outputBytes": 12734,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/sfx/single-knock",
+      "category": "audio",
+      "sourceRelPath": "Audio/Sound/single-knock.mp3",
+      "webPath": "/assets/audio/sfx/single-knock.m4a",
+      "sourceBytes": 17153,
+      "outputBytes": 4672,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/sfx/whoosh",
+      "category": "audio",
+      "sourceRelPath": "Audio/Sound/whoosh.mp3",
+      "webPath": "/assets/audio/sfx/whoosh.m4a",
+      "sourceBytes": 18390,
+      "outputBytes": 8818,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/tutorial/01_世界背景交代-1",
+      "category": "audio",
+      "sourceRelPath": "Audio/Rookie Guide/01_世界背景交代-1.wav",
+      "webPath": "/assets/audio/tutorial/01_世界背景交代-1.m4a",
+      "sourceBytes": 196366,
+      "outputBytes": 44386,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/tutorial/02_世界背景交代-2",
+      "category": "audio",
+      "sourceRelPath": "Audio/Rookie Guide/02_世界背景交代-2.wav",
+      "webPath": "/assets/audio/tutorial/02_世界背景交代-2.m4a",
+      "sourceBytes": 355724,
+      "outputBytes": 82630,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/tutorial/03_世界背景交代-3",
+      "category": "audio",
+      "sourceRelPath": "Audio/Rookie Guide/03_世界背景交代-3.wav",
+      "webPath": "/assets/audio/tutorial/03_世界背景交代-3.m4a",
+      "sourceBytes": 342286,
+      "outputBytes": 73283,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/tutorial/04_玩家入学",
+      "category": "audio",
+      "sourceRelPath": "Audio/Rookie Guide/04_玩家入学.wav",
+      "webPath": "/assets/audio/tutorial/04_玩家入学.m4a",
+      "sourceBytes": 206924,
+      "outputBytes": 44211,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/tutorial/05_NPC入场",
+      "category": "audio",
+      "sourceRelPath": "Audio/Rookie Guide/05_NPC入场.wav",
+      "webPath": "/assets/audio/tutorial/05_NPC入场.m4a",
+      "sourceBytes": 247484,
+      "outputBytes": 55401,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/tutorial/06_NPC埋钩子-询问姓名",
+      "category": "audio",
+      "sourceRelPath": "Audio/Rookie Guide/06_NPC埋钩子-询问姓名.wav",
+      "webPath": "/assets/audio/tutorial/06_NPC埋钩子-询问姓名.m4a",
+      "sourceBytes": 274604,
+      "outputBytes": 62097,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/tutorial/08_NPC询问麻将技术",
+      "category": "audio",
+      "sourceRelPath": "Audio/Rookie Guide/08_NPC询问麻将技术.wav",
+      "webPath": "/assets/audio/tutorial/08_NPC询问麻将技术.m4a",
+      "sourceBytes": 311324,
+      "outputBytes": 70989,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/tutorial/09_跳出教程选择",
+      "category": "audio",
+      "sourceRelPath": "Audio/Rookie Guide/09_跳出教程选择.wav",
+      "webPath": "/assets/audio/tutorial/09_跳出教程选择.m4a",
+      "sourceBytes": 311324,
+      "outputBytes": 70989,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/tutorial/10_寒暄引入-1",
+      "category": "audio",
+      "sourceRelPath": "Audio/Rookie Guide/10_寒暄引入-1.wav",
+      "webPath": "/assets/audio/tutorial/10_寒暄引入-1.m4a",
+      "sourceBytes": 219644,
+      "outputBytes": 51684,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/tutorial/11_寒暄引入-2",
+      "category": "audio",
+      "sourceRelPath": "Audio/Rookie Guide/11_寒暄引入-2.wav",
+      "webPath": "/assets/audio/tutorial/11_寒暄引入-2.m4a",
+      "sourceBytes": 148604,
+      "outputBytes": 34110,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/tutorial/12_花色教程-1",
+      "category": "audio",
+      "sourceRelPath": "Audio/Rookie Guide/12_花色教程-1.wav",
+      "webPath": "/assets/audio/tutorial/12_花色教程-1.m4a",
+      "sourceBytes": 182204,
+      "outputBytes": 41758,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/tutorial/13_花色教程-2",
+      "category": "audio",
+      "sourceRelPath": "Audio/Rookie Guide/13_花色教程-2.wav",
+      "webPath": "/assets/audio/tutorial/13_花色教程-2.m4a",
+      "sourceBytes": 779324,
+      "outputBytes": 178589,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/tutorial/14_座位与顺序",
+      "category": "audio",
+      "sourceRelPath": "Audio/Rookie Guide/14_座位与顺序.wav",
+      "webPath": "/assets/audio/tutorial/14_座位与顺序.m4a",
+      "sourceBytes": 651884,
+      "outputBytes": 145076,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/tutorial/15_摸牌切牌-1",
+      "category": "audio",
+      "sourceRelPath": "Audio/Rookie Guide/15_摸牌切牌-1.wav",
+      "webPath": "/assets/audio/tutorial/15_摸牌切牌-1.m4a",
+      "sourceBytes": 244846,
+      "outputBytes": 49784,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/tutorial/16_摸牌切牌-2",
+      "category": "audio",
+      "sourceRelPath": "Audio/Rookie Guide/16_摸牌切牌-2.wav",
+      "webPath": "/assets/audio/tutorial/16_摸牌切牌-2.m4a",
+      "sourceBytes": 267884,
+      "outputBytes": 57985,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/tutorial/17_摸牌切牌-3",
+      "category": "audio",
+      "sourceRelPath": "Audio/Rookie Guide/17_摸牌切牌-3.wav",
+      "webPath": "/assets/audio/tutorial/17_摸牌切牌-3.m4a",
+      "sourceBytes": 254204,
+      "outputBytes": 55291,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/tutorial/18_胡牌教学-1",
+      "category": "audio",
+      "sourceRelPath": "Audio/Rookie Guide/18_胡牌教学-1.wav",
+      "webPath": "/assets/audio/tutorial/18_胡牌教学-1.m4a",
+      "sourceBytes": 146924,
+      "outputBytes": 32038,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/tutorial/19_胡牌教学-2",
+      "category": "audio",
+      "sourceRelPath": "Audio/Rookie Guide/19_胡牌教学-2.wav",
+      "webPath": "/assets/audio/tutorial/19_胡牌教学-2.m4a",
+      "sourceBytes": 824204,
+      "outputBytes": 185436,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/tutorial/20_胡牌教学-3",
+      "category": "audio",
+      "sourceRelPath": "Audio/Rookie Guide/20_胡牌教学-3.wav",
+      "webPath": "/assets/audio/tutorial/20_胡牌教学-3.m4a",
+      "sourceBytes": 181724,
+      "outputBytes": 39798,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/tutorial/21_胡牌教学-4",
+      "category": "audio",
+      "sourceRelPath": "Audio/Rookie Guide/21_胡牌教学-4.wav",
+      "webPath": "/assets/audio/tutorial/21_胡牌教学-4.m4a",
+      "sourceBytes": 338204,
+      "outputBytes": 74870,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/tutorial/22_吃碰杠教程-1",
+      "category": "audio",
+      "sourceRelPath": "Audio/Rookie Guide/22_吃碰杠教程-1.wav",
+      "webPath": "/assets/audio/tutorial/22_吃碰杠教程-1.m4a",
+      "sourceBytes": 303164,
+      "outputBytes": 68524,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/tutorial/23_吃碰杠教程-2(碰)",
+      "category": "audio",
+      "sourceRelPath": "Audio/Rookie Guide/23_吃碰杠教程-2(碰).wav",
+      "webPath": "/assets/audio/tutorial/23_吃碰杠教程-2(碰).m4a",
+      "sourceBytes": 266204,
+      "outputBytes": 60426,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/tutorial/24_吃碰杠教程-3(吃)",
+      "category": "audio",
+      "sourceRelPath": "Audio/Rookie Guide/24_吃碰杠教程-3(吃).wav",
+      "webPath": "/assets/audio/tutorial/24_吃碰杠教程-3(吃).m4a",
+      "sourceBytes": 171164,
+      "outputBytes": 38262,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/tutorial/25_吃碰杠教程-4(杠)",
+      "category": "audio",
+      "sourceRelPath": "Audio/Rookie Guide/25_吃碰杠教程-4(杠).wav",
+      "webPath": "/assets/audio/tutorial/25_吃碰杠教程-4(杠).m4a",
+      "sourceBytes": 276284,
+      "outputBytes": 62031,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/tutorial/26_吃碰杠教程-4(总结)",
+      "category": "audio",
+      "sourceRelPath": "Audio/Rookie Guide/26_吃碰杠教程-4(总结).wav",
+      "webPath": "/assets/audio/tutorial/26_吃碰杠教程-4(总结).m4a",
+      "sourceBytes": 270764,
+      "outputBytes": 61767,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/tutorial/27_听牌教程-1",
+      "category": "audio",
+      "sourceRelPath": "Audio/Rookie Guide/27_听牌教程-1.wav",
+      "webPath": "/assets/audio/tutorial/27_听牌教程-1.m4a",
+      "sourceBytes": 662924,
+      "outputBytes": 151984,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/tutorial/28_荣和和自摸-1",
+      "category": "audio",
+      "sourceRelPath": "Audio/Rookie Guide/28_荣和和自摸-1.wav",
+      "webPath": "/assets/audio/tutorial/28_荣和和自摸-1.m4a",
+      "sourceBytes": 453644,
+      "outputBytes": 101151,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/tutorial/29_传统教学小结",
+      "category": "audio",
+      "sourceRelPath": "Audio/Rookie Guide/29_传统教学小结.wav",
+      "webPath": "/assets/audio/tutorial/29_传统教学小结.m4a",
+      "sourceBytes": 388604,
+      "outputBytes": 87165,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/tutorial/30_寒喧引入-1",
+      "category": "audio",
+      "sourceRelPath": "Audio/Rookie Guide/30_寒喧引入-1.wav",
+      "webPath": "/assets/audio/tutorial/30_寒喧引入-1.m4a",
+      "sourceBytes": 226846,
+      "outputBytes": 52680,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/tutorial/31_寒喧引入-2",
+      "category": "audio",
+      "sourceRelPath": "Audio/Rookie Guide/31_寒喧引入-2.wav",
+      "webPath": "/assets/audio/tutorial/31_寒喧引入-2.m4a",
+      "sourceBytes": 564284,
+      "outputBytes": 127210,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/tutorial/32_雀卡教育引入",
+      "category": "audio",
+      "sourceRelPath": "Audio/Rookie Guide/32_雀卡教育引入.wav",
+      "webPath": "/assets/audio/tutorial/32_雀卡教育引入.m4a",
+      "sourceBytes": 413564,
+      "outputBytes": 96113,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/tutorial/33_雀卡认识-1(分类)",
+      "category": "audio",
+      "sourceRelPath": "Audio/Rookie Guide/33_雀卡认识-1(分类).wav",
+      "webPath": "/assets/audio/tutorial/33_雀卡认识-1(分类).m4a",
+      "sourceBytes": 447644,
+      "outputBytes": 102543,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/tutorial/34_雀卡认识-2(AP)",
+      "category": "audio",
+      "sourceRelPath": "Audio/Rookie Guide/34_雀卡认识-2(AP).wav",
+      "webPath": "/assets/audio/tutorial/34_雀卡认识-2(AP).m4a",
+      "sourceBytes": 522284,
+      "outputBytes": 120818,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/tutorial/35_雀卡实战-1",
+      "category": "audio",
+      "sourceRelPath": "Audio/Rookie Guide/35_雀卡实战-1.wav",
+      "webPath": "/assets/audio/tutorial/35_雀卡实战-1.m4a",
+      "sourceBytes": 476204,
+      "outputBytes": 107190,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/tutorial/36_雀卡实战-3",
+      "category": "audio",
+      "sourceRelPath": "Audio/Rookie Guide/36_雀卡实战-3.wav",
+      "webPath": "/assets/audio/tutorial/36_雀卡实战-3.m4a",
+      "sourceBytes": 307004,
+      "outputBytes": 70466,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/tutorial/37_总结",
+      "category": "audio",
+      "sourceRelPath": "Audio/Rookie Guide/37_总结.wav",
+      "webPath": "/assets/audio/tutorial/37_总结.m4a",
+      "sourceBytes": 225642,
+      "outputBytes": 52042,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/tutorial/38_寒暄引入-1",
+      "category": "audio",
+      "sourceRelPath": "Audio/Rookie Guide/38_寒暄引入-1.wav",
+      "webPath": "/assets/audio/tutorial/38_寒暄引入-1.m4a",
+      "sourceBytes": 641324,
+      "outputBytes": 149288,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/tutorial/39_寒暄引入-2",
+      "category": "audio",
+      "sourceRelPath": "Audio/Rookie Guide/39_寒暄引入-2.wav",
+      "webPath": "/assets/audio/tutorial/39_寒暄引入-2.m4a",
+      "sourceBytes": 245804,
+      "outputBytes": 55774,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/tutorial/40_咯哒入场",
+      "category": "audio",
+      "sourceRelPath": "Audio/Rookie Guide/40_咯哒入场.wav",
+      "webPath": "/assets/audio/tutorial/40_咯哒入场.m4a",
+      "sourceBytes": 491564,
+      "outputBytes": 110664,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/tutorial/41_英雄技能教学",
+      "category": "audio",
+      "sourceRelPath": "Audio/Rookie Guide/41_英雄技能教学.wav",
+      "webPath": "/assets/audio/tutorial/41_英雄技能教学.m4a",
+      "sourceBytes": 303404,
+      "outputBytes": 71356,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/tutorial/42_战斗引入",
+      "category": "audio",
+      "sourceRelPath": "Audio/Rookie Guide/42_战斗引入.wav",
+      "webPath": "/assets/audio/tutorial/42_战斗引入.m4a",
+      "sourceBytes": 303404,
+      "outputBytes": 67149,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/tutorial/43_爱麻鹅技能介绍",
+      "category": "audio",
+      "sourceRelPath": "Audio/Rookie Guide/43_爱麻鹅技能介绍.wav",
+      "webPath": "/assets/audio/tutorial/43_爱麻鹅技能介绍.m4a",
+      "sourceBytes": 806444,
+      "outputBytes": 184211,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/tutorial/44_完成结算",
+      "category": "audio",
+      "sourceRelPath": "Audio/Rookie Guide/44_完成结算.wav",
+      "webPath": "/assets/audio/tutorial/44_完成结算.m4a",
+      "sourceBytes": 614444,
+      "outputBytes": 136942,
+      "format": "m4a"
+    },
+    {
+      "id": "audio/tutorial/45_新手结算",
+      "category": "audio",
+      "sourceRelPath": "Audio/Rookie Guide/45_新手结算.wav",
+      "webPath": "/assets/audio/tutorial/45_新手结算.m4a",
+      "sourceBytes": 399404,
+      "outputBytes": 90597,
+      "format": "m4a"
+    },
+    {
+      "id": "backgrounds/academy-panorama",
+      "category": "backgrounds",
+      "sourceRelPath": "Art/backgrounds/academy-panorama.png",
+      "webPath": "/assets/backgrounds/academy-panorama.webp",
+      "sourceBytes": 8552254,
+      "outputBytes": 371374,
+      "format": "webp"
+    },
+    {
+      "id": "backgrounds/battle-silhouette",
+      "category": "backgrounds",
+      "sourceRelPath": "Art/backgrounds/battle-silhouette.png",
+      "webPath": "/assets/backgrounds/battle-silhouette.webp",
+      "sourceBytes": 9451595,
+      "outputBytes": 366210,
+      "format": "webp"
+    },
+    {
+      "id": "backgrounds/classroom",
+      "category": "backgrounds",
+      "sourceRelPath": "Art/backgrounds/classroom.png",
+      "webPath": "/assets/backgrounds/classroom.webp",
+      "sourceBytes": 2802523,
+      "outputBytes": 339102,
+      "format": "webp"
+    },
+    {
+      "id": "backgrounds/continent-far",
+      "category": "backgrounds",
+      "sourceRelPath": "Art/backgrounds/continent-far.png",
+      "webPath": "/assets/backgrounds/continent-far.webp",
+      "sourceBytes": 2296073,
+      "outputBytes": 317672,
+      "format": "webp"
+    },
+    {
+      "id": "backgrounds/school-gate",
+      "category": "backgrounds",
+      "sourceRelPath": "Art/backgrounds/school-gate.png",
+      "webPath": "/assets/backgrounds/school-gate.webp",
+      "sourceBytes": 3561570,
+      "outputBytes": 318808,
+      "format": "webp"
+    },
+    {
+      "id": "characters/avatar/txaimae",
+      "category": "characters",
+      "sourceRelPath": "Art/touxiang/txaimae.png",
+      "webPath": "/assets/characters/avatar/txaimae.webp",
+      "sourceBytes": 299865,
+      "outputBytes": 11904,
+      "format": "webp"
+    },
+    {
+      "id": "characters/avatar/txgeda",
+      "category": "characters",
+      "sourceRelPath": "Art/touxiang/txgeda.png",
+      "webPath": "/assets/characters/avatar/txgeda.webp",
+      "sourceBytes": 335932,
+      "outputBytes": 13138,
+      "format": "webp"
+    },
+    {
+      "id": "characters/avatar/txgeda/txaimae_die",
+      "category": "characters",
+      "sourceRelPath": "Art/touxiang/txgeda/txaimae_die.png",
+      "webPath": "/assets/characters/avatar/txgeda/txaimae_die.webp",
+      "sourceBytes": 143929,
+      "outputBytes": 9526,
+      "format": "webp"
+    },
+    {
+      "id": "characters/avatar/txgeda/txgeda_die",
+      "category": "characters",
+      "sourceRelPath": "Art/touxiang/txgeda/txgeda_die.png",
+      "webPath": "/assets/characters/avatar/txgeda/txgeda_die.webp",
+      "sourceBytes": 161575,
+      "outputBytes": 10540,
+      "format": "webp"
+    },
+    {
+      "id": "characters/avatar/txgeda/txling_die",
+      "category": "characters",
+      "sourceRelPath": "Art/touxiang/txgeda/txling_die.png",
+      "webPath": "/assets/characters/avatar/txgeda/txling_die.webp",
+      "sourceBytes": 150576,
+      "outputBytes": 10384,
+      "format": "webp"
+    },
+    {
+      "id": "characters/avatar/txgeda/txxiaoyao_die",
+      "category": "characters",
+      "sourceRelPath": "Art/touxiang/txgeda/txxiaoyao_die.png",
+      "webPath": "/assets/characters/avatar/txgeda/txxiaoyao_die.webp",
+      "sourceBytes": 153472,
+      "outputBytes": 10308,
+      "format": "webp"
+    },
+    {
+      "id": "characters/avatar/txgeda/txxijin_die",
+      "category": "characters",
+      "sourceRelPath": "Art/touxiang/txgeda/txxijin_die.png",
+      "webPath": "/assets/characters/avatar/txgeda/txxijin_die.webp",
+      "sourceBytes": 176717,
+      "outputBytes": 11916,
+      "format": "webp"
+    },
+    {
+      "id": "characters/avatar/txling",
+      "category": "characters",
+      "sourceRelPath": "Art/touxiang/txling.png",
+      "webPath": "/assets/characters/avatar/txling.webp",
+      "sourceBytes": 298267,
+      "outputBytes": 11662,
+      "format": "webp"
+    },
+    {
+      "id": "characters/avatar/txxiaoyao",
+      "category": "characters",
+      "sourceRelPath": "Art/touxiang/txxiaoyao.png",
+      "webPath": "/assets/characters/avatar/txxiaoyao.webp",
+      "sourceBytes": 334143,
+      "outputBytes": 13332,
+      "format": "webp"
+    },
+    {
+      "id": "characters/avatar/txxijin",
+      "category": "characters",
+      "sourceRelPath": "Art/touxiang/txxijin.png",
+      "webPath": "/assets/characters/avatar/txxijin.webp",
+      "sourceBytes": 359181,
+      "outputBytes": 13320,
+      "format": "webp"
+    },
+    {
+      "id": "characters/lobby/CardsDetail",
+      "category": "characters",
+      "sourceRelPath": "Art/LobbyCards/CardsDetail.png",
+      "webPath": "/assets/characters/lobby/CardsDetail.webp",
+      "sourceBytes": 8973179,
+      "outputBytes": 111820,
+      "format": "webp"
+    },
+    {
+      "id": "characters/lobby/LobbyCardsPage",
+      "category": "characters",
+      "sourceRelPath": "Art/LobbyCards/LobbyCardsPage.png",
+      "webPath": "/assets/characters/lobby/LobbyCardsPage.webp",
+      "sourceBytes": 847370,
+      "outputBytes": 24364,
+      "format": "webp"
+    },
+    {
+      "id": "characters/npc/datinge",
+      "category": "characters",
+      "sourceRelPath": "Art/npc/datinge.png",
+      "webPath": "/assets/characters/npc/datinge.webp",
+      "sourceBytes": 3529711,
+      "outputBytes": 50262,
+      "format": "webp"
+    },
+    {
+      "id": "characters/npc/happy",
+      "category": "characters",
+      "sourceRelPath": "Art/npc/happy.png",
+      "webPath": "/assets/characters/npc/happy.webp",
+      "sourceBytes": 668198,
+      "outputBytes": 30892,
+      "format": "webp"
+    },
+    {
+      "id": "characters/npc/normal",
+      "category": "characters",
+      "sourceRelPath": "Art/npc/normal.png",
+      "webPath": "/assets/characters/npc/normal.webp",
+      "sourceBytes": 581548,
+      "outputBytes": 28084,
+      "format": "webp"
+    },
+    {
+      "id": "characters/npc/teaching",
+      "category": "characters",
+      "sourceRelPath": "Art/npc/teaching.png",
+      "webPath": "/assets/characters/npc/teaching.webp",
+      "sourceBytes": 613039,
+      "outputBytes": 29858,
+      "format": "webp"
+    },
+    {
+      "id": "characters/npc/think",
+      "category": "characters",
+      "sourceRelPath": "Art/npc/think.png",
+      "webPath": "/assets/characters/npc/think.webp",
+      "sourceBytes": 643678,
+      "outputBytes": 28546,
+      "format": "webp"
+    },
+    {
+      "id": "characters/portrait/ypgeda",
+      "category": "characters",
+      "sourceRelPath": "Art/Character/ypgeda.png",
+      "webPath": "/assets/characters/portrait/ypgeda.webp",
+      "sourceBytes": 2506939,
+      "outputBytes": 51662,
+      "format": "webp"
+    },
+    {
+      "id": "characters/portrait/ypling",
+      "category": "characters",
+      "sourceRelPath": "Art/Character/ypling.png",
+      "webPath": "/assets/characters/portrait/ypling.webp",
+      "sourceBytes": 5147768,
+      "outputBytes": 58556,
+      "format": "webp"
+    },
+    {
+      "id": "characters/portrait/ypxiaoyao",
+      "category": "characters",
+      "sourceRelPath": "Art/Character/ypxiaoyao.png",
+      "webPath": "/assets/characters/portrait/ypxiaoyao.webp",
+      "sourceBytes": 1259543,
+      "outputBytes": 70394,
+      "format": "webp"
+    },
+    {
+      "id": "characters/portrait/ypxijin",
+      "category": "characters",
+      "sourceRelPath": "Art/Character/ypxijin.png",
+      "webPath": "/assets/characters/portrait/ypxijin.webp",
+      "sourceBytes": 3738924,
+      "outputBytes": 46058,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Emoji/biaoqingbaoqipao",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Emoji/biaoqingbaoqipao.png",
+      "webPath": "/assets/characters/state/Emoji/biaoqingbaoqipao.webp",
+      "sourceBytes": 12453,
+      "outputBytes": 7532,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Emoji/emojigeda/geda_01",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Emoji/emojigeda/geda_01.png",
+      "webPath": "/assets/characters/state/Emoji/emojigeda/geda_01.webp",
+      "sourceBytes": 190101,
+      "outputBytes": 24060,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Emoji/emojigeda/geda_02",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Emoji/emojigeda/geda_02.png",
+      "webPath": "/assets/characters/state/Emoji/emojigeda/geda_02.webp",
+      "sourceBytes": 179121,
+      "outputBytes": 22816,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Emoji/emojigeda/geda_03",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Emoji/emojigeda/geda_03.png",
+      "webPath": "/assets/characters/state/Emoji/emojigeda/geda_03.webp",
+      "sourceBytes": 188297,
+      "outputBytes": 25126,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Emoji/emojigeda/geda_04",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Emoji/emojigeda/geda_04.png",
+      "webPath": "/assets/characters/state/Emoji/emojigeda/geda_04.webp",
+      "sourceBytes": 188870,
+      "outputBytes": 24712,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Emoji/emojigeda/geda_05",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Emoji/emojigeda/geda_05.png",
+      "webPath": "/assets/characters/state/Emoji/emojigeda/geda_05.webp",
+      "sourceBytes": 193165,
+      "outputBytes": 24948,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Emoji/emojigeda/geda_06",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Emoji/emojigeda/geda_06.png",
+      "webPath": "/assets/characters/state/Emoji/emojigeda/geda_06.webp",
+      "sourceBytes": 189134,
+      "outputBytes": 23870,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Emoji/emojigeda/geda_07",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Emoji/emojigeda/geda_07.png",
+      "webPath": "/assets/characters/state/Emoji/emojigeda/geda_07.webp",
+      "sourceBytes": 179533,
+      "outputBytes": 23880,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Emoji/emojigeda/geda_08",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Emoji/emojigeda/geda_08.png",
+      "webPath": "/assets/characters/state/Emoji/emojigeda/geda_08.webp",
+      "sourceBytes": 189031,
+      "outputBytes": 24488,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Emoji/emojigeda/geda_09",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Emoji/emojigeda/geda_09.png",
+      "webPath": "/assets/characters/state/Emoji/emojigeda/geda_09.webp",
+      "sourceBytes": 187305,
+      "outputBytes": 25942,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Emoji/emojiling/ling_01",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Emoji/emojiling/ling_01.png",
+      "webPath": "/assets/characters/state/Emoji/emojiling/ling_01.webp",
+      "sourceBytes": 197378,
+      "outputBytes": 19446,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Emoji/emojiling/ling_02",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Emoji/emojiling/ling_02.png",
+      "webPath": "/assets/characters/state/Emoji/emojiling/ling_02.webp",
+      "sourceBytes": 204455,
+      "outputBytes": 23422,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Emoji/emojiling/ling_03",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Emoji/emojiling/ling_03.png",
+      "webPath": "/assets/characters/state/Emoji/emojiling/ling_03.webp",
+      "sourceBytes": 183442,
+      "outputBytes": 22222,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Emoji/emojiling/ling_04",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Emoji/emojiling/ling_04.png",
+      "webPath": "/assets/characters/state/Emoji/emojiling/ling_04.webp",
+      "sourceBytes": 191998,
+      "outputBytes": 22982,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Emoji/emojiling/ling_05",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Emoji/emojiling/ling_05.png",
+      "webPath": "/assets/characters/state/Emoji/emojiling/ling_05.webp",
+      "sourceBytes": 196010,
+      "outputBytes": 22712,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Emoji/emojiling/ling_06",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Emoji/emojiling/ling_06.png",
+      "webPath": "/assets/characters/state/Emoji/emojiling/ling_06.webp",
+      "sourceBytes": 196940,
+      "outputBytes": 22638,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Emoji/emojiling/ling_07",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Emoji/emojiling/ling_07.png",
+      "webPath": "/assets/characters/state/Emoji/emojiling/ling_07.webp",
+      "sourceBytes": 191177,
+      "outputBytes": 23568,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Emoji/emojiling/ling_08",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Emoji/emojiling/ling_08.png",
+      "webPath": "/assets/characters/state/Emoji/emojiling/ling_08.webp",
+      "sourceBytes": 189533,
+      "outputBytes": 22032,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Emoji/emojiling/ling_09",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Emoji/emojiling/ling_09.png",
+      "webPath": "/assets/characters/state/Emoji/emojiling/ling_09.webp",
+      "sourceBytes": 158394,
+      "outputBytes": 18044,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Emoji/emojixiaoyao/xiaoyao_01",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Emoji/emojixiaoyao/xiaoyao_01.png",
+      "webPath": "/assets/characters/state/Emoji/emojixiaoyao/xiaoyao_01.webp",
+      "sourceBytes": 188060,
+      "outputBytes": 27334,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Emoji/emojixiaoyao/xiaoyao_02",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Emoji/emojixiaoyao/xiaoyao_02.png",
+      "webPath": "/assets/characters/state/Emoji/emojixiaoyao/xiaoyao_02.webp",
+      "sourceBytes": 189636,
+      "outputBytes": 27390,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Emoji/emojixiaoyao/xiaoyao_03",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Emoji/emojixiaoyao/xiaoyao_03.png",
+      "webPath": "/assets/characters/state/Emoji/emojixiaoyao/xiaoyao_03.webp",
+      "sourceBytes": 192192,
+      "outputBytes": 28302,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Emoji/emojixiaoyao/xiaoyao_04",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Emoji/emojixiaoyao/xiaoyao_04.png",
+      "webPath": "/assets/characters/state/Emoji/emojixiaoyao/xiaoyao_04.webp",
+      "sourceBytes": 189789,
+      "outputBytes": 27292,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Emoji/emojixiaoyao/xiaoyao_05",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Emoji/emojixiaoyao/xiaoyao_05.png",
+      "webPath": "/assets/characters/state/Emoji/emojixiaoyao/xiaoyao_05.webp",
+      "sourceBytes": 196879,
+      "outputBytes": 28996,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Emoji/emojixiaoyao/xiaoyao_06",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Emoji/emojixiaoyao/xiaoyao_06.png",
+      "webPath": "/assets/characters/state/Emoji/emojixiaoyao/xiaoyao_06.webp",
+      "sourceBytes": 187409,
+      "outputBytes": 26722,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Emoji/emojixiaoyao/xiaoyao_07",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Emoji/emojixiaoyao/xiaoyao_07.png",
+      "webPath": "/assets/characters/state/Emoji/emojixiaoyao/xiaoyao_07.webp",
+      "sourceBytes": 181314,
+      "outputBytes": 26224,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Emoji/emojixiaoyao/xiaoyao_08",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Emoji/emojixiaoyao/xiaoyao_08.png",
+      "webPath": "/assets/characters/state/Emoji/emojixiaoyao/xiaoyao_08.webp",
+      "sourceBytes": 182408,
+      "outputBytes": 26638,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Emoji/emojixiaoyao/xiaoyao_09",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Emoji/emojixiaoyao/xiaoyao_09.png",
+      "webPath": "/assets/characters/state/Emoji/emojixiaoyao/xiaoyao_09.webp",
+      "sourceBytes": 187867,
+      "outputBytes": 27026,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Emoji/emojixijin/xijin_01",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Emoji/emojixijin/xijin_01.png",
+      "webPath": "/assets/characters/state/Emoji/emojixijin/xijin_01.webp",
+      "sourceBytes": 168703,
+      "outputBytes": 20772,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Emoji/emojixijin/xijin_02",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Emoji/emojixijin/xijin_02.png",
+      "webPath": "/assets/characters/state/Emoji/emojixijin/xijin_02.webp",
+      "sourceBytes": 182310,
+      "outputBytes": 21740,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Emoji/emojixijin/xijin_03",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Emoji/emojixijin/xijin_03.png",
+      "webPath": "/assets/characters/state/Emoji/emojixijin/xijin_03.webp",
+      "sourceBytes": 167964,
+      "outputBytes": 19326,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Emoji/emojixijin/xijin_04",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Emoji/emojixijin/xijin_04.png",
+      "webPath": "/assets/characters/state/Emoji/emojixijin/xijin_04.webp",
+      "sourceBytes": 175411,
+      "outputBytes": 20338,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Emoji/emojixijin/xijin_05",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Emoji/emojixijin/xijin_05.png",
+      "webPath": "/assets/characters/state/Emoji/emojixijin/xijin_05.webp",
+      "sourceBytes": 169170,
+      "outputBytes": 21214,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Emoji/emojixijin/xijin_06",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Emoji/emojixijin/xijin_06.png",
+      "webPath": "/assets/characters/state/Emoji/emojixijin/xijin_06.webp",
+      "sourceBytes": 177361,
+      "outputBytes": 21748,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Emoji/emojixijin/xijin_07",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Emoji/emojixijin/xijin_07.png",
+      "webPath": "/assets/characters/state/Emoji/emojixijin/xijin_07.webp",
+      "sourceBytes": 179495,
+      "outputBytes": 22256,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Emoji/emojixijin/xijin_08",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Emoji/emojixijin/xijin_08.png",
+      "webPath": "/assets/characters/state/Emoji/emojixijin/xijin_08.webp",
+      "sourceBytes": 179176,
+      "outputBytes": 21506,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Emoji/emojixijin/xijin_09",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Emoji/emojixijin/xijin_09.png",
+      "webPath": "/assets/characters/state/Emoji/emojixijin/xijin_09.webp",
+      "sourceBytes": 182363,
+      "outputBytes": 21778,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Hit/hitame/chiame",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Hit/hitame/chiame.png",
+      "webPath": "/assets/characters/state/Hit/hitame/chiame.webp",
+      "sourceBytes": 368667,
+      "outputBytes": 93260,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Hit/hitame/gangame",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Hit/hitame/gangame.png",
+      "webPath": "/assets/characters/state/Hit/hitame/gangame.webp",
+      "sourceBytes": 367909,
+      "outputBytes": 93504,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Hit/hitame/hgame",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Hit/hitame/hgame.png",
+      "webPath": "/assets/characters/state/Hit/hitame/hgame.webp",
+      "sourceBytes": 378670,
+      "outputBytes": 97796,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Hit/hitame/huame",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Hit/hitame/huame.png",
+      "webPath": "/assets/characters/state/Hit/hitame/huame.webp",
+      "sourceBytes": 370944,
+      "outputBytes": 94130,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Hit/hitame/pengame",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Hit/hitame/pengame.png",
+      "webPath": "/assets/characters/state/Hit/hitame/pengame.webp",
+      "sourceBytes": 374280,
+      "outputBytes": 95430,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Hit/hitame/rxame",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Hit/hitame/rxame.png",
+      "webPath": "/assets/characters/state/Hit/hitame/rxame.webp",
+      "sourceBytes": 378467,
+      "outputBytes": 96186,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Hit/hitame/wzame",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Hit/hitame/wzame.png",
+      "webPath": "/assets/characters/state/Hit/hitame/wzame.webp",
+      "sourceBytes": 378768,
+      "outputBytes": 95352,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Hit/hitame/zimoame",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Hit/hitame/zimoame.png",
+      "webPath": "/assets/characters/state/Hit/hitame/zimoame.webp",
+      "sourceBytes": 362162,
+      "outputBytes": 87292,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Hit/hitgeda/cfjgeda",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Hit/hitgeda/cfjgeda.png",
+      "webPath": "/assets/characters/state/Hit/hitgeda/cfjgeda.webp",
+      "sourceBytes": 321656,
+      "outputBytes": 58328,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Hit/hitgeda/chigeda",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Hit/hitgeda/chigeda.png",
+      "webPath": "/assets/characters/state/Hit/hitgeda/chigeda.webp",
+      "sourceBytes": 314399,
+      "outputBytes": 55966,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Hit/hitgeda/fjgeda",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Hit/hitgeda/fjgeda.png",
+      "webPath": "/assets/characters/state/Hit/hitgeda/fjgeda.webp",
+      "sourceBytes": 325243,
+      "outputBytes": 59344,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Hit/hitgeda/ganggeda",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Hit/hitgeda/ganggeda.png",
+      "webPath": "/assets/characters/state/Hit/hitgeda/ganggeda.webp",
+      "sourceBytes": 319467,
+      "outputBytes": 57420,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Hit/hitgeda/hugeda",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Hit/hitgeda/hugeda.png",
+      "webPath": "/assets/characters/state/Hit/hitgeda/hugeda.webp",
+      "sourceBytes": 316820,
+      "outputBytes": 56512,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Hit/hitgeda/penggeda",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Hit/hitgeda/penggeda.png",
+      "webPath": "/assets/characters/state/Hit/hitgeda/penggeda.webp",
+      "sourceBytes": 322121,
+      "outputBytes": 56840,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Hit/hitgeda/sdgeda",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Hit/hitgeda/sdgeda.png",
+      "webPath": "/assets/characters/state/Hit/hitgeda/sdgeda.webp",
+      "sourceBytes": 326565,
+      "outputBytes": 58722,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Hit/hitgeda/zimogeda",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Hit/hitgeda/zimogeda.png",
+      "webPath": "/assets/characters/state/Hit/hitgeda/zimogeda.webp",
+      "sourceBytes": 327116,
+      "outputBytes": 60886,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Hit/hitling/chiling",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Hit/hitling/chiling.png",
+      "webPath": "/assets/characters/state/Hit/hitling/chiling.webp",
+      "sourceBytes": 284431,
+      "outputBytes": 48546,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Hit/hitling/gangling",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Hit/hitling/gangling.png",
+      "webPath": "/assets/characters/state/Hit/hitling/gangling.webp",
+      "sourceBytes": 285065,
+      "outputBytes": 48302,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Hit/hitling/huling",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Hit/hitling/huling.png",
+      "webPath": "/assets/characters/state/Hit/hitling/huling.webp",
+      "sourceBytes": 285113,
+      "outputBytes": 48478,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Hit/hitling/lzling",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Hit/hitling/lzling.png",
+      "webPath": "/assets/characters/state/Hit/hitling/lzling.webp",
+      "sourceBytes": 296929,
+      "outputBytes": 53232,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Hit/hitling/pengling",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Hit/hitling/pengling.png",
+      "webPath": "/assets/characters/state/Hit/hitling/pengling.webp",
+      "sourceBytes": 290207,
+      "outputBytes": 48884,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Hit/hitling/qbling",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Hit/hitling/qbling.png",
+      "webPath": "/assets/characters/state/Hit/hitling/qbling.webp",
+      "sourceBytes": 293130,
+      "outputBytes": 52236,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Hit/hitling/whling",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Hit/hitling/whling.png",
+      "webPath": "/assets/characters/state/Hit/hitling/whling.webp",
+      "sourceBytes": 287079,
+      "outputBytes": 51568,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Hit/hitling/zimoling",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Hit/hitling/zimoling.png",
+      "webPath": "/assets/characters/state/Hit/hitling/zimoling.webp",
+      "sourceBytes": 282939,
+      "outputBytes": 50802,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Hit/hitxiaoyao/chixiaoyao",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Hit/hitxiaoyao/chixiaoyao.png",
+      "webPath": "/assets/characters/state/Hit/hitxiaoyao/chixiaoyao.webp",
+      "sourceBytes": 420178,
+      "outputBytes": 74362,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Hit/hitxiaoyao/dqxiaoyao",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Hit/hitxiaoyao/dqxiaoyao.png",
+      "webPath": "/assets/characters/state/Hit/hitxiaoyao/dqxiaoyao.webp",
+      "sourceBytes": 423624,
+      "outputBytes": 77262,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Hit/hitxiaoyao/gangxiaoyao",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Hit/hitxiaoyao/gangxiaoyao.png",
+      "webPath": "/assets/characters/state/Hit/hitxiaoyao/gangxiaoyao.webp",
+      "sourceBytes": 420217,
+      "outputBytes": 75154,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Hit/hitxiaoyao/huxiaoyao",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Hit/hitxiaoyao/huxiaoyao.png",
+      "webPath": "/assets/characters/state/Hit/hitxiaoyao/huxiaoyao.webp",
+      "sourceBytes": 421325,
+      "outputBytes": 75704,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Hit/hitxiaoyao/pengxiaoyao",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Hit/hitxiaoyao/pengxiaoyao.png",
+      "webPath": "/assets/characters/state/Hit/hitxiaoyao/pengxiaoyao.webp",
+      "sourceBytes": 425178,
+      "outputBytes": 75960,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Hit/hitxiaoyao/tsxiaoyao",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Hit/hitxiaoyao/tsxiaoyao.png",
+      "webPath": "/assets/characters/state/Hit/hitxiaoyao/tsxiaoyao.webp",
+      "sourceBytes": 427296,
+      "outputBytes": 76210,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Hit/hitxiaoyao/xbxiaoyao",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Hit/hitxiaoyao/xbxiaoyao.png",
+      "webPath": "/assets/characters/state/Hit/hitxiaoyao/xbxiaoyao.webp",
+      "sourceBytes": 424999,
+      "outputBytes": 77220,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Hit/hitxiaoyao/zimoxiaoyao",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Hit/hitxiaoyao/zimoxiaoyao.png",
+      "webPath": "/assets/characters/state/Hit/hitxiaoyao/zimoxiaoyao.webp",
+      "sourceBytes": 421604,
+      "outputBytes": 76778,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Hit/hitxijin/apxijin",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Hit/hitxijin/apxijin.png",
+      "webPath": "/assets/characters/state/Hit/hitxijin/apxijin.webp",
+      "sourceBytes": 295157,
+      "outputBytes": 50816,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Hit/hitxijin/chixijin",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Hit/hitxijin/chixijin.png",
+      "webPath": "/assets/characters/state/Hit/hitxijin/chixijin.webp",
+      "sourceBytes": 296457,
+      "outputBytes": 49298,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Hit/hitxijin/djxijin",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Hit/hitxijin/djxijin.png",
+      "webPath": "/assets/characters/state/Hit/hitxijin/djxijin.webp",
+      "sourceBytes": 296502,
+      "outputBytes": 50278,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Hit/hitxijin/gangxijin",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Hit/hitxijin/gangxijin.png",
+      "webPath": "/assets/characters/state/Hit/hitxijin/gangxijin.webp",
+      "sourceBytes": 296085,
+      "outputBytes": 48740,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Hit/hitxijin/huxijin",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Hit/hitxijin/huxijin.png",
+      "webPath": "/assets/characters/state/Hit/hitxijin/huxijin.webp",
+      "sourceBytes": 298769,
+      "outputBytes": 49062,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Hit/hitxijin/ljxijin",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Hit/hitxijin/ljxijin.png",
+      "webPath": "/assets/characters/state/Hit/hitxijin/ljxijin.webp",
+      "sourceBytes": 291670,
+      "outputBytes": 50336,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Hit/hitxijin/pengxijin",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Hit/hitxijin/pengxijin.png",
+      "webPath": "/assets/characters/state/Hit/hitxijin/pengxijin.webp",
+      "sourceBytes": 306160,
+      "outputBytes": 50738,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Hit/hitxijin/zimoxijin",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Hit/hitxijin/zimoxijin.png",
+      "webPath": "/assets/characters/state/Hit/hitxijin/zimoxijin.webp",
+      "sourceBytes": 306617,
+      "outputBytes": 54270,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Lose/loseame",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Lose/loseame.png",
+      "webPath": "/assets/characters/state/Lose/loseame.webp",
+      "sourceBytes": 899422,
+      "outputBytes": 68166,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Lose/losegeda",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Lose/losegeda.png",
+      "webPath": "/assets/characters/state/Lose/losegeda.webp",
+      "sourceBytes": 753105,
+      "outputBytes": 98870,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Lose/loseling",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Lose/loseling.png",
+      "webPath": "/assets/characters/state/Lose/loseling.webp",
+      "sourceBytes": 762824,
+      "outputBytes": 79574,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Lose/losexiaoyao",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Lose/losexiaoyao.png",
+      "webPath": "/assets/characters/state/Lose/losexiaoyao.webp",
+      "sourceBytes": 770477,
+      "outputBytes": 80612,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Lose/losexijin",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Lose/losexijin.png",
+      "webPath": "/assets/characters/state/Lose/losexijin.webp",
+      "sourceBytes": 669632,
+      "outputBytes": 77860,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/Lose/out",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/Lose/out.png",
+      "webPath": "/assets/characters/state/Lose/out.webp",
+      "sourceBytes": 2350801,
+      "outputBytes": 30836,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/dating/geda-half",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/dating/geda-half.png",
+      "webPath": "/assets/characters/state/dating/geda-half.webp",
+      "sourceBytes": 728086,
+      "outputBytes": 84716,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/dating/mio-half",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/dating/mio-half.png",
+      "webPath": "/assets/characters/state/dating/mio-half.webp",
+      "sourceBytes": 791161,
+      "outputBytes": 79468,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/dating/xiaoyao-half",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/dating/xiaoyao-half.png",
+      "webPath": "/assets/characters/state/dating/xiaoyao-half.webp",
+      "sourceBytes": 842077,
+      "outputBytes": 113026,
+      "format": "webp"
+    },
+    {
+      "id": "characters/state/dating/xijin-half",
+      "category": "characters",
+      "sourceRelPath": "Art/Characterstate/dating/xijin-half.png",
+      "webPath": "/assets/characters/state/dating/xijin-half.webp",
+      "sourceBytes": 942010,
+      "outputBytes": 98254,
+      "format": "webp"
+    },
+    {
+      "id": "icons/pointer/cursor2",
+      "category": "icons",
+      "sourceRelPath": "Art/pointer/cursor2.png",
+      "webPath": "/assets/icons/pointer/cursor2.webp",
+      "sourceBytes": 12977,
+      "outputBytes": 3736,
+      "format": "webp"
+    },
+    {
+      "id": "icons/pointer/cursor3",
+      "category": "icons",
+      "sourceRelPath": "Art/pointer/cursor3.png",
+      "webPath": "/assets/icons/pointer/cursor3.webp",
+      "sourceBytes": 1076,
+      "outputBytes": 434,
+      "format": "webp"
+    },
+    {
+      "id": "icons/pointer/cursor4",
+      "category": "icons",
+      "sourceRelPath": "Art/pointer/cursor4.png",
+      "webPath": "/assets/icons/pointer/cursor4.webp",
+      "sourceBytes": 1914317,
+      "outputBytes": 3740,
+      "format": "webp"
+    },
+    {
+      "id": "icons/pointer/cursor5",
+      "category": "icons",
+      "sourceRelPath": "Art/pointer/cursor5.png",
+      "webPath": "/assets/icons/pointer/cursor5.webp",
+      "sourceBytes": 1731,
+      "outputBytes": 992,
+      "format": "webp"
+    },
+    {
+      "id": "icons/pointer/指针_(1)",
+      "category": "icons",
+      "sourceRelPath": "Art/pointer/指针 (1).png",
+      "webPath": "/assets/icons/pointer/指针_(1).webp",
+      "sourceBytes": 2397,
+      "outputBytes": 1510,
+      "format": "webp"
+    },
+    {
+      "id": "icons/skills/1-gdchongfengji",
+      "category": "icons",
+      "sourceRelPath": "Art/skills/1-gdchongfengji.png",
+      "webPath": "/assets/icons/skills/1-gdchongfengji.webp",
+      "sourceBytes": 32663,
+      "outputBytes": 7700,
+      "format": "webp"
+    },
+    {
+      "id": "icons/skills/1-gdfanji",
+      "category": "icons",
+      "sourceRelPath": "Art/skills/1-gdfanji.png",
+      "webPath": "/assets/icons/skills/1-gdfanji.webp",
+      "sourceBytes": 35139,
+      "outputBytes": 6618,
+      "format": "webp"
+    },
+    {
+      "id": "icons/skills/1-gdshengdan",
+      "category": "icons",
+      "sourceRelPath": "Art/skills/1-gdshengdan.png",
+      "webPath": "/assets/icons/skills/1-gdshengdan.webp",
+      "sourceBytes": 31967,
+      "outputBytes": 6972,
+      "format": "webp"
+    },
+    {
+      "id": "icons/skills/1-linglizhi",
+      "category": "icons",
+      "sourceRelPath": "Art/skills/1-linglizhi.png",
+      "webPath": "/assets/icons/skills/1-linglizhi.webp",
+      "sourceBytes": 32882,
+      "outputBytes": 6842,
+      "format": "webp"
+    },
+    {
+      "id": "icons/skills/1-lingqingbai",
+      "category": "icons",
+      "sourceRelPath": "Art/skills/1-lingqingbai.png",
+      "webPath": "/assets/icons/skills/1-lingqingbai.webp",
+      "sourceBytes": 30060,
+      "outputBytes": 6596,
+      "format": "webp"
+    },
+    {
+      "id": "icons/skills/1-lingwuhui",
+      "category": "icons",
+      "sourceRelPath": "Art/skills/1-lingwuhui.png",
+      "webPath": "/assets/icons/skills/1-lingwuhui.webp",
+      "sourceBytes": 32870,
+      "outputBytes": 7092,
+      "format": "webp"
+    },
+    {
+      "id": "icons/skills/1-xjaipin",
+      "category": "icons",
+      "sourceRelPath": "Art/skills/1-xjaipin.png",
+      "webPath": "/assets/icons/skills/1-xjaipin.webp",
+      "sourceBytes": 33041,
+      "outputBytes": 7554,
+      "format": "webp"
+    },
+    {
+      "id": "icons/skills/1-xjduojin",
+      "category": "icons",
+      "sourceRelPath": "Art/skills/1-xjduojin.png",
+      "webPath": "/assets/icons/skills/1-xjduojin.webp",
+      "sourceBytes": 33632,
+      "outputBytes": 6568,
+      "format": "webp"
+    },
+    {
+      "id": "icons/skills/1-xjlianjin",
+      "category": "icons",
+      "sourceRelPath": "Art/skills/1-xjlianjin.png",
+      "webPath": "/assets/icons/skills/1-xjlianjin.webp",
+      "sourceBytes": 33761,
+      "outputBytes": 7358,
+      "format": "webp"
+    },
+    {
+      "id": "icons/skills/1-xydingque",
+      "category": "icons",
+      "sourceRelPath": "Art/skills/1-xydingque.png",
+      "webPath": "/assets/icons/skills/1-xydingque.webp",
+      "sourceBytes": 33591,
+      "outputBytes": 7064,
+      "format": "webp"
+    },
+    {
+      "id": "icons/skills/1-xytiaoshi",
+      "category": "icons",
+      "sourceRelPath": "Art/skills/1-xytiaoshi.png",
+      "webPath": "/assets/icons/skills/1-xytiaoshi.webp",
+      "sourceBytes": 32225,
+      "outputBytes": 6982,
+      "format": "webp"
+    },
+    {
+      "id": "icons/skills/1-xyxiongbian",
+      "category": "icons",
+      "sourceRelPath": "Art/skills/1-xyxiongbian.png",
+      "webPath": "/assets/icons/skills/1-xyxiongbian.webp",
+      "sourceBytes": 36489,
+      "outputBytes": 6570,
+      "format": "webp"
+    },
+    {
+      "id": "icons/skills/2-gdchongfengji",
+      "category": "icons",
+      "sourceRelPath": "Art/skills/2-gdchongfengji.png",
+      "webPath": "/assets/icons/skills/2-gdchongfengji.webp",
+      "sourceBytes": 21859,
+      "outputBytes": 6058,
+      "format": "webp"
+    },
+    {
+      "id": "icons/skills/2-gdfanji",
+      "category": "icons",
+      "sourceRelPath": "Art/skills/2-gdfanji.png",
+      "webPath": "/assets/icons/skills/2-gdfanji.webp",
+      "sourceBytes": 23338,
+      "outputBytes": 6392,
+      "format": "webp"
+    },
+    {
+      "id": "icons/skills/2-gdshengdan",
+      "category": "icons",
+      "sourceRelPath": "Art/skills/2-gdshengdan.png",
+      "webPath": "/assets/icons/skills/2-gdshengdan.webp",
+      "sourceBytes": 22210,
+      "outputBytes": 6172,
+      "format": "webp"
+    },
+    {
+      "id": "icons/skills/2-linglizhi",
+      "category": "icons",
+      "sourceRelPath": "Art/skills/2-linglizhi.png",
+      "webPath": "/assets/icons/skills/2-linglizhi.webp",
+      "sourceBytes": 23264,
+      "outputBytes": 6206,
+      "format": "webp"
+    },
+    {
+      "id": "icons/skills/2-lingqingbai",
+      "category": "icons",
+      "sourceRelPath": "Art/skills/2-lingqingbai.png",
+      "webPath": "/assets/icons/skills/2-lingqingbai.webp",
+      "sourceBytes": 20318,
+      "outputBytes": 5252,
+      "format": "webp"
+    },
+    {
+      "id": "icons/skills/2-lingwuhui",
+      "category": "icons",
+      "sourceRelPath": "Art/skills/2-lingwuhui.png",
+      "webPath": "/assets/icons/skills/2-lingwuhui.webp",
+      "sourceBytes": 22711,
+      "outputBytes": 6050,
+      "format": "webp"
+    },
+    {
+      "id": "icons/skills/2-xjaipin",
+      "category": "icons",
+      "sourceRelPath": "Art/skills/2-xjaipin.png",
+      "webPath": "/assets/icons/skills/2-xjaipin.webp",
+      "sourceBytes": 21920,
+      "outputBytes": 6218,
+      "format": "webp"
+    },
+    {
+      "id": "icons/skills/2-xjduojin",
+      "category": "icons",
+      "sourceRelPath": "Art/skills/2-xjduojin.png",
+      "webPath": "/assets/icons/skills/2-xjduojin.webp",
+      "sourceBytes": 22886,
+      "outputBytes": 6528,
+      "format": "webp"
+    },
+    {
+      "id": "icons/skills/2-xjlianjin",
+      "category": "icons",
+      "sourceRelPath": "Art/skills/2-xjlianjin.png",
+      "webPath": "/assets/icons/skills/2-xjlianjin.webp",
+      "sourceBytes": 23465,
+      "outputBytes": 6594,
+      "format": "webp"
+    },
+    {
+      "id": "icons/skills/2-xydingque",
+      "category": "icons",
+      "sourceRelPath": "Art/skills/2-xydingque.png",
+      "webPath": "/assets/icons/skills/2-xydingque.webp",
+      "sourceBytes": 23540,
+      "outputBytes": 5914,
+      "format": "webp"
+    },
+    {
+      "id": "icons/skills/2-xytiaoshi",
+      "category": "icons",
+      "sourceRelPath": "Art/skills/2-xytiaoshi.png",
+      "webPath": "/assets/icons/skills/2-xytiaoshi.webp",
+      "sourceBytes": 22087,
+      "outputBytes": 5668,
+      "format": "webp"
+    },
+    {
+      "id": "icons/skills/2-xyxiongbian",
+      "category": "icons",
+      "sourceRelPath": "Art/skills/2-xyxiongbian.png",
+      "webPath": "/assets/icons/skills/2-xyxiongbian.webp",
+      "sourceBytes": 25021,
+      "outputBytes": 6312,
+      "format": "webp"
+    },
+    {
+      "id": "icons/states/stbudui",
+      "category": "icons",
+      "sourceRelPath": "Art/statesicon/stbudui.png",
+      "webPath": "/assets/icons/states/stbudui.webp",
+      "sourceBytes": 54505,
+      "outputBytes": 6240,
+      "format": "webp"
+    },
+    {
+      "id": "icons/states/stchengshang",
+      "category": "icons",
+      "sourceRelPath": "Art/statesicon/stchengshang.png",
+      "webPath": "/assets/icons/states/stchengshang.webp",
+      "sourceBytes": 70087,
+      "outputBytes": 6744,
+      "format": "webp"
+    },
+    {
+      "id": "icons/states/stduide",
+      "category": "icons",
+      "sourceRelPath": "Art/statesicon/stduide.png",
+      "webPath": "/assets/icons/states/stduide.webp",
+      "sourceBytes": 65215,
+      "outputBytes": 6252,
+      "format": "webp"
+    },
+    {
+      "id": "icons/states/sthudun",
+      "category": "icons",
+      "sourceRelPath": "Art/statesicon/sthudun.png",
+      "webPath": "/assets/icons/states/sthudun.webp",
+      "sourceBytes": 65931,
+      "outputBytes": 6582,
+      "format": "webp"
+    },
+    {
+      "id": "icons/states/stjingu",
+      "category": "icons",
+      "sourceRelPath": "Art/statesicon/stjingu.png",
+      "webPath": "/assets/icons/states/stjingu.webp",
+      "sourceBytes": 70214,
+      "outputBytes": 6794,
+      "format": "webp"
+    },
+    {
+      "id": "icons/states/stjinshen",
+      "category": "icons",
+      "sourceRelPath": "Art/statesicon/stjinshen.png",
+      "webPath": "/assets/icons/states/stjinshen.webp",
+      "sourceBytes": 71128,
+      "outputBytes": 6948,
+      "format": "webp"
+    },
+    {
+      "id": "icons/states/stkangfen",
+      "category": "icons",
+      "sourceRelPath": "Art/statesicon/stkangfen.png",
+      "webPath": "/assets/icons/states/stkangfen.webp",
+      "sourceBytes": 73075,
+      "outputBytes": 7432,
+      "format": "webp"
+    },
+    {
+      "id": "icons/states/stlizhi",
+      "category": "icons",
+      "sourceRelPath": "Art/statesicon/stlizhi.png",
+      "webPath": "/assets/icons/states/stlizhi.webp",
+      "sourceBytes": 363606,
+      "outputBytes": 8266,
+      "format": "webp"
+    },
+    {
+      "id": "icons/states/stsafebox",
+      "category": "icons",
+      "sourceRelPath": "Art/statesicon/stsafebox.png",
+      "webPath": "/assets/icons/states/stsafebox.webp",
+      "sourceBytes": 70357,
+      "outputBytes": 6842,
+      "format": "webp"
+    },
+    {
+      "id": "icons/states/styishang",
+      "category": "icons",
+      "sourceRelPath": "Art/statesicon/styishang.png",
+      "webPath": "/assets/icons/states/styishang.webp",
+      "sourceBytes": 66140,
+      "outputBytes": 6314,
+      "format": "webp"
+    },
+    {
+      "id": "icons/states/styusheng",
+      "category": "icons",
+      "sourceRelPath": "Art/statesicon/styusheng.png",
+      "webPath": "/assets/icons/states/styusheng.webp",
+      "sourceBytes": 66653,
+      "outputBytes": 6550,
+      "format": "webp"
+    },
+    {
+      "id": "icons/states/tiao-F",
+      "category": "icons",
+      "sourceRelPath": "Art/statesicon/tiao-F.png",
+      "webPath": "/assets/icons/states/tiao-F.webp",
+      "sourceBytes": 1997,
+      "outputBytes": 1544,
+      "format": "webp"
+    },
+    {
+      "id": "icons/states/tong-F",
+      "category": "icons",
+      "sourceRelPath": "Art/statesicon/tong-F.png",
+      "webPath": "/assets/icons/states/tong-F.webp",
+      "sourceBytes": 2134,
+      "outputBytes": 1620,
+      "format": "webp"
+    },
+    {
+      "id": "icons/states/wan-F",
+      "category": "icons",
+      "sourceRelPath": "Art/statesicon/wan-F.png",
+      "webPath": "/assets/icons/states/wan-F.webp",
+      "sourceBytes": 1877,
+      "outputBytes": 1442,
+      "format": "webp"
+    },
+    {
+      "id": "icons/winds/3",
+      "category": "icons",
+      "sourceRelPath": "Art/Feng text/3.png",
+      "webPath": "/assets/icons/winds/3.webp",
+      "sourceBytes": 3179,
+      "outputBytes": 394,
+      "format": "webp"
+    },
+    {
+      "id": "icons/winds/4",
+      "category": "icons",
+      "sourceRelPath": "Art/Feng text/4.png",
+      "webPath": "/assets/icons/winds/4.webp",
+      "sourceBytes": 3160,
+      "outputBytes": 380,
+      "format": "webp"
+    },
+    {
+      "id": "icons/winds/5",
+      "category": "icons",
+      "sourceRelPath": "Art/Feng text/5.png",
+      "webPath": "/assets/icons/winds/5.webp",
+      "sourceBytes": 3166,
+      "outputBytes": 390,
+      "format": "webp"
+    },
+    {
+      "id": "icons/winds/6",
+      "category": "icons",
+      "sourceRelPath": "Art/Feng text/6.png",
+      "webPath": "/assets/icons/winds/6.webp",
+      "sourceBytes": 3196,
+      "outputBytes": 384,
+      "format": "webp"
+    },
+    {
+      "id": "icons/winds/东",
+      "category": "icons",
+      "sourceRelPath": "Art/Feng text/东.png",
+      "webPath": "/assets/icons/winds/东.webp",
+      "sourceBytes": 7103,
+      "outputBytes": 1556,
+      "format": "webp"
+    },
+    {
+      "id": "icons/winds/东1",
+      "category": "icons",
+      "sourceRelPath": "Art/Feng text/东1.png",
+      "webPath": "/assets/icons/winds/东1.webp",
+      "sourceBytes": 3423,
+      "outputBytes": 496,
+      "format": "webp"
+    },
+    {
+      "id": "icons/winds/北",
+      "category": "icons",
+      "sourceRelPath": "Art/Feng text/北.png",
+      "webPath": "/assets/icons/winds/北.webp",
+      "sourceBytes": 6948,
+      "outputBytes": 1546,
+      "format": "webp"
+    },
+    {
+      "id": "icons/winds/北1",
+      "category": "icons",
+      "sourceRelPath": "Art/Feng text/北1.png",
+      "webPath": "/assets/icons/winds/北1.webp",
+      "sourceBytes": 3300,
+      "outputBytes": 368,
+      "format": "webp"
+    },
+    {
+      "id": "icons/winds/南",
+      "category": "icons",
+      "sourceRelPath": "Art/Feng text/南.png",
+      "webPath": "/assets/icons/winds/南.webp",
+      "sourceBytes": 7063,
+      "outputBytes": 1624,
+      "format": "webp"
+    },
+    {
+      "id": "icons/winds/南1",
+      "category": "icons",
+      "sourceRelPath": "Art/Feng text/南1.png",
+      "webPath": "/assets/icons/winds/南1.webp",
+      "sourceBytes": 3351,
+      "outputBytes": 360,
+      "format": "webp"
+    },
+    {
+      "id": "icons/winds/西",
+      "category": "icons",
+      "sourceRelPath": "Art/Feng text/西.png",
+      "webPath": "/assets/icons/winds/西.webp",
+      "sourceBytes": 7047,
+      "outputBytes": 1590,
+      "format": "webp"
+    },
+    {
+      "id": "icons/winds/西1",
+      "category": "icons",
+      "sourceRelPath": "Art/Feng text/西1.png",
+      "webPath": "/assets/icons/winds/西1.webp",
+      "sourceBytes": 3241,
+      "outputBytes": 312,
+      "format": "webp"
+    },
+    {
+      "id": "skillcards/cbmou",
+      "category": "skillcards",
+      "sourceRelPath": "Art/skillcards/cbmou.png",
+      "webPath": "/assets/skillcards/cbmou.webp",
+      "sourceBytes": 5169275,
+      "outputBytes": 59426,
+      "format": "webp"
+    },
+    {
+      "id": "skillcards/cbsheng",
+      "category": "skillcards",
+      "sourceRelPath": "Art/skillcards/cbsheng.png",
+      "webPath": "/assets/skillcards/cbsheng.webp",
+      "sourceBytes": 7922770,
+      "outputBytes": 66238,
+      "format": "webp"
+    },
+    {
+      "id": "skillcards/cbyu",
+      "category": "skillcards",
+      "sourceRelPath": "Art/skillcards/cbyu.png",
+      "webPath": "/assets/skillcards/cbyu.webp",
+      "sourceBytes": 6091096,
+      "outputBytes": 64068,
+      "format": "webp"
+    },
+    {
+      "id": "skillcards/cbyun",
+      "category": "skillcards",
+      "sourceRelPath": "Art/skillcards/cbyun.png",
+      "webPath": "/assets/skillcards/cbyun.webp",
+      "sourceBytes": 6518716,
+      "outputBytes": 77460,
+      "format": "webp"
+    },
+    {
+      "id": "skillcards/cbzhan",
+      "category": "skillcards",
+      "sourceRelPath": "Art/skillcards/cbzhan.png",
+      "webPath": "/assets/skillcards/cbzhan.webp",
+      "sourceBytes": 5236866,
+      "outputBytes": 55548,
+      "format": "webp"
+    },
+    {
+      "id": "skillcards/mou1",
+      "category": "skillcards",
+      "sourceRelPath": "Art/skillcards/mou1.png",
+      "webPath": "/assets/skillcards/mou1.webp",
+      "sourceBytes": 5528076,
+      "outputBytes": 54394,
+      "format": "webp"
+    },
+    {
+      "id": "skillcards/mou2",
+      "category": "skillcards",
+      "sourceRelPath": "Art/skillcards/mou2.png",
+      "webPath": "/assets/skillcards/mou2.webp",
+      "sourceBytes": 5132082,
+      "outputBytes": 54048,
+      "format": "webp"
+    },
+    {
+      "id": "skillcards/mou3",
+      "category": "skillcards",
+      "sourceRelPath": "Art/skillcards/mou3.png",
+      "webPath": "/assets/skillcards/mou3.webp",
+      "sourceBytes": 4707313,
+      "outputBytes": 50412,
+      "format": "webp"
+    },
+    {
+      "id": "skillcards/mou4",
+      "category": "skillcards",
+      "sourceRelPath": "Art/skillcards/mou4.png",
+      "webPath": "/assets/skillcards/mou4.webp",
+      "sourceBytes": 4759893,
+      "outputBytes": 52440,
+      "format": "webp"
+    },
+    {
+      "id": "skillcards/mou4_old",
+      "category": "skillcards",
+      "sourceRelPath": "Art/skillcards/mou4_old.png",
+      "webPath": "/assets/skillcards/mou4_old.webp",
+      "sourceBytes": 4765734,
+      "outputBytes": 52320,
+      "format": "webp"
+    },
+    {
+      "id": "skillcards/sheng1",
+      "category": "skillcards",
+      "sourceRelPath": "Art/skillcards/sheng1.png",
+      "webPath": "/assets/skillcards/sheng1.webp",
+      "sourceBytes": 4842003,
+      "outputBytes": 54636,
+      "format": "webp"
+    },
+    {
+      "id": "skillcards/sheng2",
+      "category": "skillcards",
+      "sourceRelPath": "Art/skillcards/sheng2.png",
+      "webPath": "/assets/skillcards/sheng2.webp",
+      "sourceBytes": 4785765,
+      "outputBytes": 52492,
+      "format": "webp"
+    },
+    {
+      "id": "skillcards/sheng3",
+      "category": "skillcards",
+      "sourceRelPath": "Art/skillcards/sheng3.png",
+      "webPath": "/assets/skillcards/sheng3.webp",
+      "sourceBytes": 4618934,
+      "outputBytes": 49602,
+      "format": "webp"
+    },
+    {
+      "id": "skillcards/sheng4",
+      "category": "skillcards",
+      "sourceRelPath": "Art/skillcards/sheng4.png",
+      "webPath": "/assets/skillcards/sheng4.webp",
+      "sourceBytes": 4192459,
+      "outputBytes": 52200,
+      "format": "webp"
+    },
+    {
+      "id": "skillcards/yu1",
+      "category": "skillcards",
+      "sourceRelPath": "Art/skillcards/yu1.png",
+      "webPath": "/assets/skillcards/yu1.webp",
+      "sourceBytes": 5017935,
+      "outputBytes": 54810,
+      "format": "webp"
+    },
+    {
+      "id": "skillcards/yu2",
+      "category": "skillcards",
+      "sourceRelPath": "Art/skillcards/yu2.png",
+      "webPath": "/assets/skillcards/yu2.webp",
+      "sourceBytes": 4621243,
+      "outputBytes": 56756,
+      "format": "webp"
+    },
+    {
+      "id": "skillcards/yu3",
+      "category": "skillcards",
+      "sourceRelPath": "Art/skillcards/yu3.png",
+      "webPath": "/assets/skillcards/yu3.webp",
+      "sourceBytes": 4965182,
+      "outputBytes": 55336,
+      "format": "webp"
+    },
+    {
+      "id": "skillcards/yu4",
+      "category": "skillcards",
+      "sourceRelPath": "Art/skillcards/yu4.png",
+      "webPath": "/assets/skillcards/yu4.webp",
+      "sourceBytes": 4677248,
+      "outputBytes": 50842,
+      "format": "webp"
+    },
+    {
+      "id": "skillcards/yun1",
+      "category": "skillcards",
+      "sourceRelPath": "Art/skillcards/yun1.png",
+      "webPath": "/assets/skillcards/yun1.webp",
+      "sourceBytes": 2573311,
+      "outputBytes": 53652,
+      "format": "webp"
+    },
+    {
+      "id": "skillcards/yun2",
+      "category": "skillcards",
+      "sourceRelPath": "Art/skillcards/yun2.png",
+      "webPath": "/assets/skillcards/yun2.webp",
+      "sourceBytes": 4916111,
+      "outputBytes": 55484,
+      "format": "webp"
+    },
+    {
+      "id": "skillcards/yun3",
+      "category": "skillcards",
+      "sourceRelPath": "Art/skillcards/yun3.png",
+      "webPath": "/assets/skillcards/yun3.webp",
+      "sourceBytes": 4607988,
+      "outputBytes": 48376,
+      "format": "webp"
+    },
+    {
+      "id": "skillcards/yun4",
+      "category": "skillcards",
+      "sourceRelPath": "Art/skillcards/yun4.png",
+      "webPath": "/assets/skillcards/yun4.webp",
+      "sourceBytes": 4955281,
+      "outputBytes": 54284,
+      "format": "webp"
+    },
+    {
+      "id": "skillcards/zhan1",
+      "category": "skillcards",
+      "sourceRelPath": "Art/skillcards/zhan1.png",
+      "webPath": "/assets/skillcards/zhan1.webp",
+      "sourceBytes": 4479180,
+      "outputBytes": 48076,
+      "format": "webp"
+    },
+    {
+      "id": "skillcards/zhan2",
+      "category": "skillcards",
+      "sourceRelPath": "Art/skillcards/zhan2.png",
+      "webPath": "/assets/skillcards/zhan2.webp",
+      "sourceBytes": 4784393,
+      "outputBytes": 47080,
+      "format": "webp"
+    },
+    {
+      "id": "skillcards/zhan3",
+      "category": "skillcards",
+      "sourceRelPath": "Art/skillcards/zhan3.png",
+      "webPath": "/assets/skillcards/zhan3.webp",
+      "sourceBytes": 4955867,
+      "outputBytes": 55284,
+      "format": "webp"
+    },
+    {
+      "id": "skillcards/zhan4",
+      "category": "skillcards",
+      "sourceRelPath": "Art/skillcards/zhan4.png",
+      "webPath": "/assets/skillcards/zhan4.webp",
+      "sourceBytes": 4627875,
+      "outputBytes": 49384,
+      "format": "webp"
+    },
+    {
+      "id": "tiles/一万",
+      "category": "tiles",
+      "sourceRelPath": "Art/MahjongTiles2D/一万.png",
+      "webPath": "/assets/tiles/一万.webp",
+      "sourceBytes": 343064,
+      "outputBytes": 5578,
+      "format": "webp"
+    },
+    {
+      "id": "tiles/一条",
+      "category": "tiles",
+      "sourceRelPath": "Art/MahjongTiles2D/一条.png",
+      "webPath": "/assets/tiles/一条.webp",
+      "sourceBytes": 403510,
+      "outputBytes": 9360,
+      "format": "webp"
+    },
+    {
+      "id": "tiles/一筒",
+      "category": "tiles",
+      "sourceRelPath": "Art/MahjongTiles2D/一筒.png",
+      "webPath": "/assets/tiles/一筒.webp",
+      "sourceBytes": 396015,
+      "outputBytes": 8890,
+      "format": "webp"
+    },
+    {
+      "id": "tiles/七万",
+      "category": "tiles",
+      "sourceRelPath": "Art/MahjongTiles2D/七万.png",
+      "webPath": "/assets/tiles/七万.webp",
+      "sourceBytes": 344544,
+      "outputBytes": 5384,
+      "format": "webp"
+    },
+    {
+      "id": "tiles/七条",
+      "category": "tiles",
+      "sourceRelPath": "Art/MahjongTiles2D/七条.png",
+      "webPath": "/assets/tiles/七条.webp",
+      "sourceBytes": 361319,
+      "outputBytes": 6750,
+      "format": "webp"
+    },
+    {
+      "id": "tiles/七筒",
+      "category": "tiles",
+      "sourceRelPath": "Art/MahjongTiles2D/七筒.png",
+      "webPath": "/assets/tiles/七筒.webp",
+      "sourceBytes": 418296,
+      "outputBytes": 9396,
+      "format": "webp"
+    },
+    {
+      "id": "tiles/三万",
+      "category": "tiles",
+      "sourceRelPath": "Art/MahjongTiles2D/三万.png",
+      "webPath": "/assets/tiles/三万.webp",
+      "sourceBytes": 353454,
+      "outputBytes": 6012,
+      "format": "webp"
+    },
+    {
+      "id": "tiles/三条",
+      "category": "tiles",
+      "sourceRelPath": "Art/MahjongTiles2D/三条.png",
+      "webPath": "/assets/tiles/三条.webp",
+      "sourceBytes": 340208,
+      "outputBytes": 4656,
+      "format": "webp"
+    },
+    {
+      "id": "tiles/三筒",
+      "category": "tiles",
+      "sourceRelPath": "Art/MahjongTiles2D/三筒.png",
+      "webPath": "/assets/tiles/三筒.webp",
+      "sourceBytes": 371856,
+      "outputBytes": 6190,
+      "format": "webp"
+    },
+    {
+      "id": "tiles/东",
+      "category": "tiles",
+      "sourceRelPath": "Art/MahjongTiles2D/东.png",
+      "webPath": "/assets/tiles/东.webp",
+      "sourceBytes": 340655,
+      "outputBytes": 4756,
+      "format": "webp"
+    },
+    {
+      "id": "tiles/中",
+      "category": "tiles",
+      "sourceRelPath": "Art/MahjongTiles2D/中.png",
+      "webPath": "/assets/tiles/中.webp",
+      "sourceBytes": 322486,
+      "outputBytes": 4026,
+      "format": "webp"
+    },
+    {
+      "id": "tiles/九万",
+      "category": "tiles",
+      "sourceRelPath": "Art/MahjongTiles2D/九万.png",
+      "webPath": "/assets/tiles/九万.webp",
+      "sourceBytes": 345116,
+      "outputBytes": 5374,
+      "format": "webp"
+    },
+    {
+      "id": "tiles/九条",
+      "category": "tiles",
+      "sourceRelPath": "Art/MahjongTiles2D/九条.png",
+      "webPath": "/assets/tiles/九条.webp",
+      "sourceBytes": 382069,
+      "outputBytes": 8524,
+      "format": "webp"
+    },
+    {
+      "id": "tiles/九筒",
+      "category": "tiles",
+      "sourceRelPath": "Art/MahjongTiles2D/九筒.png",
+      "webPath": "/assets/tiles/九筒.webp",
+      "sourceBytes": 437272,
+      "outputBytes": 11544,
+      "format": "webp"
+    },
+    {
+      "id": "tiles/二万",
+      "category": "tiles",
+      "sourceRelPath": "Art/MahjongTiles2D/二万.png",
+      "webPath": "/assets/tiles/二万.webp",
+      "sourceBytes": 350895,
+      "outputBytes": 5756,
+      "format": "webp"
+    },
+    {
+      "id": "tiles/二条",
+      "category": "tiles",
+      "sourceRelPath": "Art/MahjongTiles2D/二条.png",
+      "webPath": "/assets/tiles/二条.webp",
+      "sourceBytes": 326066,
+      "outputBytes": 3450,
+      "format": "webp"
+    },
+    {
+      "id": "tiles/二筒",
+      "category": "tiles",
+      "sourceRelPath": "Art/MahjongTiles2D/二筒.png",
+      "webPath": "/assets/tiles/二筒.webp",
+      "sourceBytes": 381075,
+      "outputBytes": 6580,
+      "format": "webp"
+    },
+    {
+      "id": "tiles/五万",
+      "category": "tiles",
+      "sourceRelPath": "Art/MahjongTiles2D/五万.png",
+      "webPath": "/assets/tiles/五万.webp",
+      "sourceBytes": 356950,
+      "outputBytes": 6274,
+      "format": "webp"
+    },
+    {
+      "id": "tiles/五条",
+      "category": "tiles",
+      "sourceRelPath": "Art/MahjongTiles2D/五条.png",
+      "webPath": "/assets/tiles/五条.webp",
+      "sourceBytes": 366916,
+      "outputBytes": 7116,
+      "format": "webp"
+    },
+    {
+      "id": "tiles/五筒",
+      "category": "tiles",
+      "sourceRelPath": "Art/MahjongTiles2D/五筒.png",
+      "webPath": "/assets/tiles/五筒.webp",
+      "sourceBytes": 418118,
+      "outputBytes": 9768,
+      "format": "webp"
+    },
+    {
+      "id": "tiles/八万",
+      "category": "tiles",
+      "sourceRelPath": "Art/MahjongTiles2D/八万.png",
+      "webPath": "/assets/tiles/八万.webp",
+      "sourceBytes": 348501,
+      "outputBytes": 5406,
+      "format": "webp"
+    },
+    {
+      "id": "tiles/八条",
+      "category": "tiles",
+      "sourceRelPath": "Art/MahjongTiles2D/八条.png",
+      "webPath": "/assets/tiles/八条.webp",
+      "sourceBytes": 387967,
+      "outputBytes": 8502,
+      "format": "webp"
+    },
+    {
+      "id": "tiles/八筒",
+      "category": "tiles",
+      "sourceRelPath": "Art/MahjongTiles2D/八筒.png",
+      "webPath": "/assets/tiles/八筒.webp",
+      "sourceBytes": 427353,
+      "outputBytes": 9704,
+      "format": "webp"
+    },
+    {
+      "id": "tiles/六万",
+      "category": "tiles",
+      "sourceRelPath": "Art/MahjongTiles2D/六万.png",
+      "webPath": "/assets/tiles/六万.webp",
+      "sourceBytes": 354555,
+      "outputBytes": 5826,
+      "format": "webp"
+    },
+    {
+      "id": "tiles/六条",
+      "category": "tiles",
+      "sourceRelPath": "Art/MahjongTiles2D/六条.png",
+      "webPath": "/assets/tiles/六条.webp",
+      "sourceBytes": 376481,
+      "outputBytes": 8050,
+      "format": "webp"
+    },
+    {
+      "id": "tiles/六筒",
+      "category": "tiles",
+      "sourceRelPath": "Art/MahjongTiles2D/六筒.png",
+      "webPath": "/assets/tiles/六筒.webp",
+      "sourceBytes": 413555,
+      "outputBytes": 9256,
+      "format": "webp"
+    },
+    {
+      "id": "tiles/北",
+      "category": "tiles",
+      "sourceRelPath": "Art/MahjongTiles2D/北.png",
+      "webPath": "/assets/tiles/北.webp",
+      "sourceBytes": 328872,
+      "outputBytes": 3986,
+      "format": "webp"
+    },
+    {
+      "id": "tiles/南",
+      "category": "tiles",
+      "sourceRelPath": "Art/MahjongTiles2D/南.png",
+      "webPath": "/assets/tiles/南.webp",
+      "sourceBytes": 352857,
+      "outputBytes": 5412,
+      "format": "webp"
+    },
+    {
+      "id": "tiles/发",
+      "category": "tiles",
+      "sourceRelPath": "Art/MahjongTiles2D/发.png",
+      "webPath": "/assets/tiles/发.webp",
+      "sourceBytes": 351856,
+      "outputBytes": 5758,
+      "format": "webp"
+    },
+    {
+      "id": "tiles/四万",
+      "category": "tiles",
+      "sourceRelPath": "Art/MahjongTiles2D/四万.png",
+      "webPath": "/assets/tiles/四万.webp",
+      "sourceBytes": 360265,
+      "outputBytes": 6202,
+      "format": "webp"
+    },
+    {
+      "id": "tiles/四条",
+      "category": "tiles",
+      "sourceRelPath": "Art/MahjongTiles2D/四条.png",
+      "webPath": "/assets/tiles/四条.webp",
+      "sourceBytes": 353930,
+      "outputBytes": 5912,
+      "format": "webp"
+    },
+    {
+      "id": "tiles/四筒",
+      "category": "tiles",
+      "sourceRelPath": "Art/MahjongTiles2D/四筒.png",
+      "webPath": "/assets/tiles/四筒.webp",
+      "sourceBytes": 381916,
+      "outputBytes": 7420,
+      "format": "webp"
+    },
+    {
+      "id": "tiles/牌背",
+      "category": "tiles",
+      "sourceRelPath": "Art/MahjongTiles2D/牌背.png",
+      "webPath": "/assets/tiles/牌背.webp",
+      "sourceBytes": 337483,
+      "outputBytes": 5756,
+      "format": "webp"
+    },
+    {
+      "id": "tiles/白",
+      "category": "tiles",
+      "sourceRelPath": "Art/MahjongTiles2D/白.png",
+      "webPath": "/assets/tiles/白.webp",
+      "sourceBytes": 278213,
+      "outputBytes": 1268,
+      "format": "webp"
+    },
+    {
+      "id": "tiles/西",
+      "category": "tiles",
+      "sourceRelPath": "Art/MahjongTiles2D/西.png",
+      "webPath": "/assets/tiles/西.webp",
+      "sourceBytes": 327482,
+      "outputBytes": 4286,
+      "format": "webp"
+    },
+    {
+      "id": "ui/battle/e-jineng",
+      "category": "ui",
+      "sourceRelPath": "Art/battleui/e-jineng.png",
+      "webPath": "/assets/ui/battle/e-jineng.webp",
+      "sourceBytes": 894315,
+      "outputBytes": 56070,
+      "format": "webp"
+    },
+    {
+      "id": "ui/battle/geda-jinneg",
+      "category": "ui",
+      "sourceRelPath": "Art/battleui/geda-jinneg.png",
+      "webPath": "/assets/ui/battle/geda-jinneg.webp",
+      "sourceBytes": 1927554,
+      "outputBytes": 66078,
+      "format": "webp"
+    },
+    {
+      "id": "ui/battle/mio-jineng",
+      "category": "ui",
+      "sourceRelPath": "Art/battleui/mio-jineng.png",
+      "webPath": "/assets/ui/battle/mio-jineng.webp",
+      "sourceBytes": 188280,
+      "outputBytes": 56014,
+      "format": "webp"
+    },
+    {
+      "id": "ui/battle/xiaoyao-jineng",
+      "category": "ui",
+      "sourceRelPath": "Art/battleui/xiaoyao-jineng.png",
+      "webPath": "/assets/ui/battle/xiaoyao-jineng.webp",
+      "sourceBytes": 1787649,
+      "outputBytes": 61792,
+      "format": "webp"
+    },
+    {
+      "id": "ui/battle/xijin-jineng",
+      "category": "ui",
+      "sourceRelPath": "Art/battleui/xijin-jineng.png",
+      "webPath": "/assets/ui/battle/xijin-jineng.webp",
+      "sourceBytes": 305286,
+      "outputBytes": 60062,
+      "format": "webp"
+    },
+    {
+      "id": "ui/lobby/file-geda",
+      "category": "ui",
+      "sourceRelPath": "Art/fuyeui/file-geda.png",
+      "webPath": "/assets/ui/lobby/file-geda.webp",
+      "sourceBytes": 1234765,
+      "outputBytes": 108166,
+      "format": "webp"
+    },
+    {
+      "id": "ui/lobby/file-mio",
+      "category": "ui",
+      "sourceRelPath": "Art/fuyeui/file-mio.png",
+      "webPath": "/assets/ui/lobby/file-mio.webp",
+      "sourceBytes": 1184772,
+      "outputBytes": 103400,
+      "format": "webp"
+    },
+    {
+      "id": "ui/lobby/file-xiaoyao",
+      "category": "ui",
+      "sourceRelPath": "Art/fuyeui/file-xiaoyao.png",
+      "webPath": "/assets/ui/lobby/file-xiaoyao.webp",
+      "sourceBytes": 1200244,
+      "outputBytes": 103778,
+      "format": "webp"
+    },
+    {
+      "id": "ui/lobby/file-xijin",
+      "category": "ui",
+      "sourceRelPath": "Art/fuyeui/file-xijin.png",
+      "webPath": "/assets/ui/lobby/file-xijin.webp",
+      "sourceBytes": 1205089,
+      "outputBytes": 107690,
+      "format": "webp"
+    },
+    {
+      "id": "ui/scene/BattleInformation/bobao",
+      "category": "ui",
+      "sourceRelPath": "Art/BattleSceneUI/BattleInformation/bobao.png",
+      "webPath": "/assets/ui/scene/BattleInformation/bobao.webp",
+      "sourceBytes": 718735,
+      "outputBytes": 16964,
+      "format": "webp"
+    },
+    {
+      "id": "ui/scene/BattleInformation/bobao_old",
+      "category": "ui",
+      "sourceRelPath": "Art/BattleSceneUI/BattleInformation/bobao_old.png",
+      "webPath": "/assets/ui/scene/BattleInformation/bobao_old.webp",
+      "sourceBytes": 80898,
+      "outputBytes": 28462,
+      "format": "webp"
+    },
+    {
+      "id": "ui/scene/BattleInformation/fanhui",
+      "category": "ui",
+      "sourceRelPath": "Art/BattleSceneUI/BattleInformation/fanhui.png",
+      "webPath": "/assets/ui/scene/BattleInformation/fanhui.webp",
+      "sourceBytes": 29703,
+      "outputBytes": 7318,
+      "format": "webp"
+    },
+    {
+      "id": "ui/scene/BattleInformation/jinengkuang",
+      "category": "ui",
+      "sourceRelPath": "Art/BattleSceneUI/BattleInformation/jinengkuang.png",
+      "webPath": "/assets/ui/scene/BattleInformation/jinengkuang.webp",
+      "sourceBytes": 6789,
+      "outputBytes": 1860,
+      "format": "webp"
+    },
+    {
+      "id": "ui/scene/BattleInformation/quebi",
+      "category": "ui",
+      "sourceRelPath": "Art/BattleSceneUI/BattleInformation/quebi.png",
+      "webPath": "/assets/ui/scene/BattleInformation/quebi.webp",
+      "sourceBytes": 1422234,
+      "outputBytes": 95558,
+      "format": "webp"
+    },
+    {
+      "id": "ui/scene/BattleInformation/queren",
+      "category": "ui",
+      "sourceRelPath": "Art/BattleSceneUI/BattleInformation/queren.png",
+      "webPath": "/assets/ui/scene/BattleInformation/queren.webp",
+      "sourceBytes": 54366,
+      "outputBytes": 19084,
+      "format": "webp"
+    },
+    {
+      "id": "ui/scene/BattleInformation/refresh",
+      "category": "ui",
+      "sourceRelPath": "Art/BattleSceneUI/BattleInformation/refresh.png",
+      "webPath": "/assets/ui/scene/BattleInformation/refresh.webp",
+      "sourceBytes": 496484,
+      "outputBytes": 71184,
+      "format": "webp"
+    },
+    {
+      "id": "ui/scene/BattleInformation/tiaoguo",
+      "category": "ui",
+      "sourceRelPath": "Art/BattleSceneUI/BattleInformation/tiaoguo.png",
+      "webPath": "/assets/ui/scene/BattleInformation/tiaoguo.webp",
+      "sourceBytes": 18035,
+      "outputBytes": 3422,
+      "format": "webp"
+    },
+    {
+      "id": "ui/scene/BattleInformation/time",
+      "category": "ui",
+      "sourceRelPath": "Art/BattleSceneUI/BattleInformation/time.png",
+      "webPath": "/assets/ui/scene/BattleInformation/time.webp",
+      "sourceBytes": 3199630,
+      "outputBytes": 109306,
+      "format": "webp"
+    },
+    {
+      "id": "ui/scene/BattleSceneUI/BattleInformation/AP",
+      "category": "ui",
+      "sourceRelPath": "Art/BattleSceneUI/BattleSceneUI/BattleInformation/AP.png",
+      "webPath": "/assets/ui/scene/BattleSceneUI/BattleInformation/AP.webp",
+      "sourceBytes": 13085,
+      "outputBytes": 3752,
+      "format": "webp"
+    },
+    {
+      "id": "ui/scene/BattleSceneUI/BattleInformation/HP_Heng",
+      "category": "ui",
+      "sourceRelPath": "Art/BattleSceneUI/BattleSceneUI/BattleInformation/HP Heng.PNG",
+      "webPath": "/assets/ui/scene/BattleSceneUI/BattleInformation/HP_Heng.webp",
+      "sourceBytes": 79051,
+      "outputBytes": 20436,
+      "format": "webp"
+    },
+    {
+      "id": "ui/scene/BattleSceneUI/BattleInformation/HPblood",
+      "category": "ui",
+      "sourceRelPath": "Art/BattleSceneUI/BattleSceneUI/BattleInformation/HPblood.png",
+      "webPath": "/assets/ui/scene/BattleSceneUI/BattleInformation/HPblood.webp",
+      "sourceBytes": 19865,
+      "outputBytes": 5650,
+      "format": "webp"
+    },
+    {
+      "id": "ui/scene/BattleSceneUI/BattleInformation/JiNeng",
+      "category": "ui",
+      "sourceRelPath": "Art/BattleSceneUI/BattleSceneUI/BattleInformation/JiNeng.PNG",
+      "webPath": "/assets/ui/scene/BattleSceneUI/BattleInformation/JiNeng.webp",
+      "sourceBytes": 25751,
+      "outputBytes": 9580,
+      "format": "webp"
+    },
+    {
+      "id": "ui/scene/BattleSceneUI/BattleInformation/Questions",
+      "category": "ui",
+      "sourceRelPath": "Art/BattleSceneUI/BattleSceneUI/BattleInformation/Questions.PNG",
+      "webPath": "/assets/ui/scene/BattleSceneUI/BattleInformation/Questions.webp",
+      "sourceBytes": 20818,
+      "outputBytes": 4816,
+      "format": "webp"
+    },
+    {
+      "id": "ui/scene/BattleSceneUI/BattleInformation/Setting",
+      "category": "ui",
+      "sourceRelPath": "Art/BattleSceneUI/BattleSceneUI/BattleInformation/Setting.PNG",
+      "webPath": "/assets/ui/scene/BattleSceneUI/BattleInformation/Setting.webp",
+      "sourceBytes": 19219,
+      "outputBytes": 4682,
+      "format": "webp"
+    },
+    {
+      "id": "ui/scene/BattleSceneUI/BattleInformation/touxiangkuagz",
+      "category": "ui",
+      "sourceRelPath": "Art/BattleSceneUI/BattleSceneUI/BattleInformation/touxiangkuagz.png",
+      "webPath": "/assets/ui/scene/BattleSceneUI/BattleInformation/touxiangkuagz.webp",
+      "sourceBytes": 158812,
+      "outputBytes": 28616,
+      "format": "webp"
+    },
+    {
+      "id": "ui/scene/BattleSceneUI/Meld/ting",
+      "category": "ui",
+      "sourceRelPath": "Art/BattleSceneUI/BattleSceneUI/Meld/ting.png",
+      "webPath": "/assets/ui/scene/BattleSceneUI/Meld/ting.webp",
+      "sourceBytes": 106082,
+      "outputBytes": 21714,
+      "format": "webp"
+    },
+    {
+      "id": "ui/scene/BattleSceneUI/Opertion/chi",
+      "category": "ui",
+      "sourceRelPath": "Art/BattleSceneUI/BattleSceneUI/Opertion/chi.PNG",
+      "webPath": "/assets/ui/scene/BattleSceneUI/Opertion/chi.webp",
+      "sourceBytes": 1616381,
+      "outputBytes": 109282,
+      "format": "webp"
+    },
+    {
+      "id": "ui/scene/BattleSceneUI/Opertion/gang",
+      "category": "ui",
+      "sourceRelPath": "Art/BattleSceneUI/BattleSceneUI/Opertion/gang.PNG",
+      "webPath": "/assets/ui/scene/BattleSceneUI/Opertion/gang.webp",
+      "sourceBytes": 1589104,
+      "outputBytes": 106196,
+      "format": "webp"
+    },
+    {
+      "id": "ui/scene/BattleSceneUI/Opertion/guo",
+      "category": "ui",
+      "sourceRelPath": "Art/BattleSceneUI/BattleSceneUI/Opertion/guo.png",
+      "webPath": "/assets/ui/scene/BattleSceneUI/Opertion/guo.webp",
+      "sourceBytes": 1009810,
+      "outputBytes": 89698,
+      "format": "webp"
+    },
+    {
+      "id": "ui/scene/BattleSceneUI/Opertion/peng",
+      "category": "ui",
+      "sourceRelPath": "Art/BattleSceneUI/BattleSceneUI/Opertion/peng.PNG",
+      "webPath": "/assets/ui/scene/BattleSceneUI/Opertion/peng.webp",
+      "sourceBytes": 1659376,
+      "outputBytes": 112612,
+      "format": "webp"
+    },
+    {
+      "id": "ui/scene/BattleSceneUI/Opertion/ronghe",
+      "category": "ui",
+      "sourceRelPath": "Art/BattleSceneUI/BattleSceneUI/Opertion/ronghe.PNG",
+      "webPath": "/assets/ui/scene/BattleSceneUI/Opertion/ronghe.webp",
+      "sourceBytes": 1624828,
+      "outputBytes": 110676,
+      "format": "webp"
+    },
+    {
+      "id": "ui/scene/BattleSceneUI/Opertion/tiao",
+      "category": "ui",
+      "sourceRelPath": "Art/BattleSceneUI/BattleSceneUI/Opertion/tiao.PNG",
+      "webPath": "/assets/ui/scene/BattleSceneUI/Opertion/tiao.webp",
+      "sourceBytes": 2203976,
+      "outputBytes": 101396,
+      "format": "webp"
+    },
+    {
+      "id": "ui/scene/BattleSceneUI/Opertion/tong",
+      "category": "ui",
+      "sourceRelPath": "Art/BattleSceneUI/BattleSceneUI/Opertion/tong.PNG",
+      "webPath": "/assets/ui/scene/BattleSceneUI/Opertion/tong.webp",
+      "sourceBytes": 2102779,
+      "outputBytes": 98352,
+      "format": "webp"
+    },
+    {
+      "id": "ui/scene/BattleSceneUI/Opertion/wan",
+      "category": "ui",
+      "sourceRelPath": "Art/BattleSceneUI/BattleSceneUI/Opertion/wan.PNG",
+      "webPath": "/assets/ui/scene/BattleSceneUI/Opertion/wan.webp",
+      "sourceBytes": 2174825,
+      "outputBytes": 100614,
+      "format": "webp"
+    },
+    {
+      "id": "ui/scene/BattleSceneUI/Opertion/zi",
+      "category": "ui",
+      "sourceRelPath": "Art/BattleSceneUI/BattleSceneUI/Opertion/zi.png",
+      "webPath": "/assets/ui/scene/BattleSceneUI/Opertion/zi.webp",
+      "sourceBytes": 1072715,
+      "outputBytes": 70096,
+      "format": "webp"
+    },
+    {
+      "id": "ui/scene/BattleSceneUI/Opertion/zimo",
+      "category": "ui",
+      "sourceRelPath": "Art/BattleSceneUI/BattleSceneUI/Opertion/zimo.PNG",
+      "webPath": "/assets/ui/scene/BattleSceneUI/Opertion/zimo.webp",
+      "sourceBytes": 1603338,
+      "outputBytes": 108412,
+      "format": "webp"
+    },
+    {
+      "id": "ui/scene/DrawSkill/longblackboard",
+      "category": "ui",
+      "sourceRelPath": "Art/BattleSceneUI/DrawSkill/longblackboard.png",
+      "webPath": "/assets/ui/scene/DrawSkill/longblackboard.webp",
+      "sourceBytes": 1075757,
+      "outputBytes": 72468,
+      "format": "webp"
+    },
+    {
+      "id": "ui/scene/Suits/tiao",
+      "category": "ui",
+      "sourceRelPath": "Art/BattleSceneUI/Suits/tiao.PNG",
+      "webPath": "/assets/ui/scene/Suits/tiao.webp",
+      "sourceBytes": 2203976,
+      "outputBytes": 101396,
+      "format": "webp"
+    },
+    {
+      "id": "ui/scene/Suits/tong",
+      "category": "ui",
+      "sourceRelPath": "Art/BattleSceneUI/Suits/tong.PNG",
+      "webPath": "/assets/ui/scene/Suits/tong.webp",
+      "sourceBytes": 2102779,
+      "outputBytes": 98352,
+      "format": "webp"
+    },
+    {
+      "id": "ui/scene/Suits/wan",
+      "category": "ui",
+      "sourceRelPath": "Art/BattleSceneUI/Suits/wan.PNG",
+      "webPath": "/assets/ui/scene/Suits/wan.webp",
+      "sourceBytes": 2174825,
+      "outputBytes": 100614,
+      "format": "webp"
+    },
+    {
+      "id": "ui/scene/Suits/zi",
+      "category": "ui",
+      "sourceRelPath": "Art/BattleSceneUI/Suits/zi.png",
+      "webPath": "/assets/ui/scene/Suits/zi.webp",
+      "sourceBytes": 1072715,
+      "outputBytes": 70096,
+      "format": "webp"
+    },
+    {
+      "id": "ui/scene/Yaku_Illustrated_Guide",
+      "category": "ui",
+      "sourceRelPath": "Art/BattleSceneUI/Yaku Illustrated Guide.png",
+      "webPath": "/assets/ui/scene/Yaku_Illustrated_Guide.webp",
+      "sourceBytes": 18050682,
+      "outputBytes": 55828,
+      "format": "webp"
+    },
+    {
+      "id": "ui/settle/SettleUI/HurtDetailButton",
+      "category": "ui",
+      "sourceRelPath": "Art/Settle/SettleUI/HurtDetailButton.png",
+      "webPath": "/assets/ui/settle/SettleUI/HurtDetailButton.webp",
+      "sourceBytes": 14122,
+      "outputBytes": 5932,
+      "format": "webp"
+    },
+    {
+      "id": "ui/settle/SettleUI/Poneui1",
+      "category": "ui",
+      "sourceRelPath": "Art/Settle/SettleUI/Poneui1.png",
+      "webPath": "/assets/ui/settle/SettleUI/Poneui1.webp",
+      "sourceBytes": 1183629,
+      "outputBytes": 81240,
+      "format": "webp"
+    },
+    {
+      "id": "ui/settle/SettleUI/Poneui2",
+      "category": "ui",
+      "sourceRelPath": "Art/Settle/SettleUI/Poneui2.png",
+      "webPath": "/assets/ui/settle/SettleUI/Poneui2.webp",
+      "sourceBytes": 1109094,
+      "outputBytes": 72428,
+      "format": "webp"
+    },
+    {
+      "id": "ui/settle/SettleUI/Poneui3",
+      "category": "ui",
+      "sourceRelPath": "Art/Settle/SettleUI/Poneui3.png",
+      "webPath": "/assets/ui/settle/SettleUI/Poneui3.webp",
+      "sourceBytes": 1112980,
+      "outputBytes": 73446,
+      "format": "webp"
+    },
+    {
+      "id": "ui/settle/SettleUI/Poneui4",
+      "category": "ui",
+      "sourceRelPath": "Art/Settle/SettleUI/Poneui4.png",
+      "webPath": "/assets/ui/settle/SettleUI/Poneui4.webp",
+      "sourceBytes": 1112830,
+      "outputBytes": 70978,
+      "format": "webp"
+    },
+    {
+      "id": "ui/settle/SettleUI/Ptwo1",
+      "category": "ui",
+      "sourceRelPath": "Art/Settle/SettleUI/Ptwo1.png",
+      "webPath": "/assets/ui/settle/SettleUI/Ptwo1.webp",
+      "sourceBytes": 1536026,
+      "outputBytes": 123358,
+      "format": "webp"
+    },
+    {
+      "id": "ui/settle/SettleUI/Ptwo2",
+      "category": "ui",
+      "sourceRelPath": "Art/Settle/SettleUI/Ptwo2.png",
+      "webPath": "/assets/ui/settle/SettleUI/Ptwo2.webp",
+      "sourceBytes": 1449406,
+      "outputBytes": 113448,
+      "format": "webp"
+    },
+    {
+      "id": "ui/settle/SettleUI/Ptwo3",
+      "category": "ui",
+      "sourceRelPath": "Art/Settle/SettleUI/Ptwo3.png",
+      "webPath": "/assets/ui/settle/SettleUI/Ptwo3.webp",
+      "sourceBytes": 1416570,
+      "outputBytes": 110924,
+      "format": "webp"
+    },
+    {
+      "id": "ui/settle/SettleUI/Ptwo4",
+      "category": "ui",
+      "sourceRelPath": "Art/Settle/SettleUI/Ptwo4.png",
+      "webPath": "/assets/ui/settle/SettleUI/Ptwo4.webp",
+      "sourceBytes": 1398162,
+      "outputBytes": 109762,
+      "format": "webp"
+    },
+    {
+      "id": "ui/settle/SettleUI/report",
+      "category": "ui",
+      "sourceRelPath": "Art/Settle/SettleUI/report.png",
+      "webPath": "/assets/ui/settle/SettleUI/report.webp",
+      "sourceBytes": 203947,
+      "outputBytes": 7912,
+      "format": "webp"
+    },
+    {
+      "id": "ui/settle/SettleUI/returnmain",
+      "category": "ui",
+      "sourceRelPath": "Art/Settle/SettleUI/returnmain.png",
+      "webPath": "/assets/ui/settle/SettleUI/returnmain.webp",
+      "sourceBytes": 461262,
+      "outputBytes": 70846,
+      "format": "webp"
+    },
+    {
+      "id": "ui/settle/SettleUI/share",
+      "category": "ui",
+      "sourceRelPath": "Art/Settle/SettleUI/share.png",
+      "webPath": "/assets/ui/settle/SettleUI/share.webp",
+      "sourceBytes": 188010,
+      "outputBytes": 7722,
+      "format": "webp"
+    },
+    {
+      "id": "ui/settle/SettleUI/txkuang1",
+      "category": "ui",
+      "sourceRelPath": "Art/Settle/SettleUI/txkuang1.PNG",
+      "webPath": "/assets/ui/settle/SettleUI/txkuang1.webp",
+      "sourceBytes": 7149862,
+      "outputBytes": 91434,
+      "format": "webp"
+    },
+    {
+      "id": "ui/settle/SettleUI/txkuang2",
+      "category": "ui",
+      "sourceRelPath": "Art/Settle/SettleUI/txkuang2.png",
+      "webPath": "/assets/ui/settle/SettleUI/txkuang2.webp",
+      "sourceBytes": 6248328,
+      "outputBytes": 91738,
+      "format": "webp"
+    },
+    {
+      "id": "ui/settle/SettleUI/txkuang3",
+      "category": "ui",
+      "sourceRelPath": "Art/Settle/SettleUI/txkuang3.png",
+      "webPath": "/assets/ui/settle/SettleUI/txkuang3.webp",
+      "sourceBytes": 6175791,
+      "outputBytes": 89930,
+      "format": "webp"
+    },
+    {
+      "id": "ui/settle/SettleUI/txkuang4",
+      "category": "ui",
+      "sourceRelPath": "Art/Settle/SettleUI/txkuang4.png",
+      "webPath": "/assets/ui/settle/SettleUI/txkuang4.webp",
+      "sourceBytes": 6090816,
+      "outputBytes": 92678,
+      "format": "webp"
+    },
+    {
+      "id": "ui/settle/Settlebackground/Ponegeda",
+      "category": "ui",
+      "sourceRelPath": "Art/Settle/Settlebackground/Ponegeda.png",
+      "webPath": "/assets/ui/settle/Settlebackground/Ponegeda.webp",
+      "sourceBytes": 4236503,
+      "outputBytes": 105566,
+      "format": "webp"
+    },
+    {
+      "id": "ui/settle/Settlebackground/Poneling",
+      "category": "ui",
+      "sourceRelPath": "Art/Settle/Settlebackground/Poneling.png",
+      "webPath": "/assets/ui/settle/Settlebackground/Poneling.webp",
+      "sourceBytes": 4037361,
+      "outputBytes": 107056,
+      "format": "webp"
+    },
+    {
+      "id": "ui/settle/Settlebackground/Ponexiaoyao",
+      "category": "ui",
+      "sourceRelPath": "Art/Settle/Settlebackground/Ponexiaoyao.png",
+      "webPath": "/assets/ui/settle/Settlebackground/Ponexiaoyao.webp",
+      "sourceBytes": 4005719,
+      "outputBytes": 115576,
+      "format": "webp"
+    },
+    {
+      "id": "ui/settle/Settlebackground/Ponexijin",
+      "category": "ui",
+      "sourceRelPath": "Art/Settle/Settlebackground/Ponexijin.png",
+      "webPath": "/assets/ui/settle/Settlebackground/Ponexijin.webp",
+      "sourceBytes": 4058559,
+      "outputBytes": 100080,
+      "format": "webp"
+    },
+    {
+      "id": "ui/settle/Settlebackground/Ptwogeda",
+      "category": "ui",
+      "sourceRelPath": "Art/Settle/Settlebackground/Ptwogeda.png",
+      "webPath": "/assets/ui/settle/Settlebackground/Ptwogeda.webp",
+      "sourceBytes": 4203144,
+      "outputBytes": 118164,
+      "format": "webp"
+    },
+    {
+      "id": "ui/settle/Settlebackground/Ptwoling",
+      "category": "ui",
+      "sourceRelPath": "Art/Settle/Settlebackground/Ptwoling.png",
+      "webPath": "/assets/ui/settle/Settlebackground/Ptwoling.webp",
+      "sourceBytes": 4113445,
+      "outputBytes": 116486,
+      "format": "webp"
+    },
+    {
+      "id": "ui/settle/Settlebackground/Ptwoxiaoyao",
+      "category": "ui",
+      "sourceRelPath": "Art/Settle/Settlebackground/Ptwoxiaoyao.png",
+      "webPath": "/assets/ui/settle/Settlebackground/Ptwoxiaoyao.webp",
+      "sourceBytes": 4241005,
+      "outputBytes": 123610,
+      "format": "webp"
+    },
+    {
+      "id": "ui/settle/Settlebackground/Ptwoxijin",
+      "category": "ui",
+      "sourceRelPath": "Art/Settle/Settlebackground/Ptwoxijin.png",
+      "webPath": "/assets/ui/settle/Settlebackground/Ptwoxijin.webp",
+      "sourceBytes": 4227390,
+      "outputBytes": 121266,
+      "format": "webp"
+    },
+    {
+      "id": "video/tutorial/chi",
+      "category": "video",
+      "sourceRelPath": "Video/Tutorial/chi.mov",
+      "webPath": "/assets/video/tutorial/chi.mp4",
+      "sourceBytes": 600148,
+      "outputBytes": 178728,
+      "format": "mp4"
+    },
+    {
+      "id": "video/tutorial/gang",
+      "category": "video",
+      "sourceRelPath": "Video/Tutorial/gang.mov",
+      "webPath": "/assets/video/tutorial/gang.mp4",
+      "sourceBytes": 889602,
+      "outputBytes": 293455,
+      "format": "mp4"
+    },
+    {
+      "id": "video/tutorial/mo",
+      "category": "video",
+      "sourceRelPath": "Video/Tutorial/mo.mov",
+      "webPath": "/assets/video/tutorial/mo.mp4",
+      "sourceBytes": 308398,
+      "outputBytes": 103955,
+      "format": "mp4"
+    },
+    {
+      "id": "video/tutorial/moqies",
+      "category": "video",
+      "sourceRelPath": "Video/Tutorial/moqies.mov",
+      "webPath": "/assets/video/tutorial/moqies.mp4",
+      "sourceBytes": 951086,
+      "outputBytes": 229242,
+      "format": "mp4"
+    },
+    {
+      "id": "video/tutorial/peng",
+      "category": "video",
+      "sourceRelPath": "Video/Tutorial/peng.mov",
+      "webPath": "/assets/video/tutorial/peng.mp4",
+      "sourceBytes": 911239,
+      "outputBytes": 233999,
+      "format": "mp4"
+    },
+    {
+      "id": "video/tutorial/qie",
+      "category": "video",
+      "sourceRelPath": "Video/Tutorial/qie.mov",
+      "webPath": "/assets/video/tutorial/qie.mp4",
+      "sourceBytes": 307254,
+      "outputBytes": 103158,
+      "format": "mp4"
+    },
+    {
+      "id": "video/win/GeDa-Win",
+      "category": "video",
+      "sourceRelPath": "Video/GeDa-Win.mp4",
+      "webPath": "/assets/video/win/GeDa-Win.mp4",
+      "sourceBytes": 16509441,
+      "outputBytes": 1629652,
+      "format": "mp4"
+    },
+    {
+      "id": "video/win/Ling-Win",
+      "category": "video",
+      "sourceRelPath": "Video/Ling-Win.mp4",
+      "webPath": "/assets/video/win/Ling-Win.mp4",
+      "sourceBytes": 3952286,
+      "outputBytes": 930881,
+      "format": "mp4"
+    },
+    {
+      "id": "video/win/XiJin-Win",
+      "category": "video",
+      "sourceRelPath": "Video/XiJin-Win.mp4",
+      "webPath": "/assets/video/win/XiJin-Win.mp4",
+      "sourceBytes": 4049755,
+      "outputBytes": 828575,
+      "format": "mp4"
+    },
+    {
+      "id": "video/win/XiaoYao-Win",
+      "category": "video",
+      "sourceRelPath": "Video/XiaoYao-Win.mp4",
+      "webPath": "/assets/video/win/XiaoYao-Win.mp4",
+      "sourceBytes": 4718648,
+      "outputBytes": 1187714,
+      "format": "mp4"
+    }
+  ]
+}

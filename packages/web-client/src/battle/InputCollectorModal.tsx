@@ -43,11 +43,24 @@ export function isInstantCast(req: SkillCastRequest): boolean {
   );
 }
 
+/** 判断某技能是否需要在牌桌上直接点击对手头像选择目标（卡5/6/8/11/16） */
+export function needsOpponentTarget(req: SkillCastRequest): boolean {
+  if (req.kind !== 'card') return false;
+  return req.cardRow.target === 'other_seat' || req.cardRow.param === 'target_source';
+}
+
+/** 判断某技能是否仅需选定 1 名对手即可直接施放（卡6/8/11/16），无需弹出二级参数框 */
+export function isPureOpponentTargetCast(req: SkillCastRequest): boolean {
+  return needsOpponentTarget(req) && req.kind === 'card' && req.cardRow.effect !== 'target_hand_exchange';
+}
+
 interface InputCollectorModalProps {
   request: SkillCastRequest;
   stateSync: GameStateProto.StateSync;
   seatNicknames: Record<number, string>;
   tutorialGuide?: TutorialStepGuide | null;
+  preselectedTargetSeat?: number | null;
+  onChangeTargetOpponent?: () => void;
   onCancel: () => void;
   onConfirm: (params: Partial<GameActionProto.SkillParams>) => void;
 }
@@ -64,6 +77,8 @@ export function InputCollectorModal({
   stateSync,
   seatNicknames,
   tutorialGuide,
+  preselectedTargetSeat = null,
+  onChangeTargetOpponent,
   onCancel,
   onConfirm,
 }: InputCollectorModalProps) {
@@ -83,11 +98,13 @@ export function InputCollectorModal({
   );
 
   const [targetSeat, setTargetSeat] = useState<number | null>(
-    guidedSeat !== undefined
-      ? guidedSeat
-      : request.kind === 'card' && request.playable.selectableTargetSeats.length > 0
-        ? request.playable.selectableTargetSeats[0]!
-        : null,
+    preselectedTargetSeat !== null
+      ? preselectedTargetSeat
+      : guidedSeat !== undefined
+        ? guidedSeat
+        : request.kind === 'card' && request.playable.selectableTargetSeats.length > 0
+          ? request.playable.selectableTargetSeats[0]!
+          : null,
   );
   const [payTileIds, setPayTileIds] = useState<number[]>([]);
   const [selectedTileIds, setSelectedTileIds] = useState<number[]>([]);
@@ -230,8 +247,8 @@ export function InputCollectorModal({
   const [hoverCardPreview, setHoverCardPreview] = useState(false);
 
   return (
-    <div className="fixed inset-0 z-40 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-      <div className="flex max-h-[90vh] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-emerald-500/40 bg-slate-950 shadow-2xl">
+    <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+      <div className="flex max-h-[820px] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-emerald-500/40 bg-slate-950 shadow-2xl">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-800 bg-slate-900/80 px-4 py-3">
           <div className="flex items-center gap-3">
@@ -243,7 +260,7 @@ export function InputCollectorModal({
               >
                 <SkillCardView card={request.cardRow} cardId={request.cardId} size="xs" />
                 {hoverCardPreview && (
-                  <div className="pointer-events-none fixed left-6 top-1/2 z-[60] -translate-y-1/2 rounded-2xl border-2 border-amber-300/80 bg-slate-950/92 p-2 shadow-[0_20px_60px_rgba(0,0,0,0.92)]">
+                  <div className="pointer-events-none absolute left-full top-0 z-[60] ml-3 rounded-2xl border-2 border-amber-300/80 bg-slate-950/92 p-2 shadow-[0_20px_60px_rgba(0,0,0,0.92)]">
                     <SkillCardView card={request.cardRow} cardId={request.cardId} size="lg" />
                   </div>
                 )}
@@ -261,48 +278,79 @@ export function InputCollectorModal({
 
         {/* Dynamic Parameter Body */}
         <div className="flex-1 overflow-y-auto p-4 space-y-4">
-          {/* 1. Target Opponent Picker */}
-          {(mode === 'pick_opponent' || mode === 'card5_target_exchange') && (
-            <div className="space-y-2">
-              <div className="text-xs font-semibold text-emerald-300">选择目标对手：</div>
-              <div className="grid grid-cols-3 gap-2">
-                {selectableSeats.map((seat) => {
-                  const opp = stateSync.opponents.find((o) => o.seat === seat);
-                  const art = getHeroArt(opp?.heroId ?? 5);
-                  const active = targetSeat === seat;
-                  const seatLocked = guidedSeat !== undefined && seat !== guidedSeat;
-                  const isGuidedSeatBtn = guidedSeat !== undefined && seat === guidedSeat;
-                  return (
-                    <button
-                      key={seat}
-                      disabled={seatLocked}
-                      onClick={() => setTargetSeat(seat)}
-                      className={`relative flex items-center gap-2 rounded-xl border p-2 text-left transition ${
-                        seatLocked
-                          ? 'cursor-not-allowed border-slate-800/70 bg-slate-900/50 opacity-35 grayscale'
-                          : active
-                            ? 'border-amber-400 bg-amber-500/20 shadow-[0_0_14px_rgba(251,191,36,0.45)]'
-                            : 'border-slate-800 bg-slate-900 hover:border-slate-600'
-                      }`}
-                    >
-                      <img src={art.avatar} alt="" className="h-9 w-9 rounded-full object-cover" />
-                      <div className="min-w-0 text-xs">
-                        <div className="truncate font-bold text-white">{seatNicknames[seat] || `座位${seat}`}</div>
-                        <div className="font-mono text-[10px] text-slate-400">座位 #{seat}</div>
-                      </div>
-                      {isGuidedSeatBtn && !active && (
-                        <img
-                          src={BATTLE_UI.tutorialHand}
-                          alt="引导"
-                          className="pointer-events-none absolute -right-2 -top-3 h-7 w-7 animate-bounce object-contain drop-shadow-[0_3px_6px_rgba(0,0,0,0.9)]"
-                        />
-                      )}
-                    </button>
-                  );
-                })}
+          {/* 1. Target Opponent Picker (若已通过牌桌直选对手头像，则仅展示目标摘要与重选按钮) */}
+          {(mode === 'pick_opponent' || mode === 'card5_target_exchange') &&
+            (preselectedTargetSeat !== null && targetSeat !== null ? (
+              <div className="flex items-center justify-between gap-3 rounded-xl border border-amber-400/50 bg-amber-500/12 px-3 py-2">
+                <div className="flex items-center gap-2.5 min-w-0">
+                  <img
+                    src={getHeroArt(stateSync.opponents.find((o) => o.seat === targetSeat)?.heroId ?? 5).avatar}
+                    alt=""
+                    className="h-9 w-9 shrink-0 rounded-full border border-amber-300/70 object-cover"
+                  />
+                  <div className="min-w-0 text-xs">
+                    <div className="text-[10px] font-semibold text-amber-300">已选定目标对手</div>
+                    <div className="truncate font-bold text-white">
+                      {seatNicknames[targetSeat] || `座位${targetSeat}`}
+                    </div>
+                  </div>
+                </div>
+                {onChangeTargetOpponent && (
+                  <button
+                    type="button"
+                    onClick={onChangeTargetOpponent}
+                    className="shrink-0 rounded-lg border border-amber-400/60 bg-slate-900/90 px-3 py-1 text-xs font-bold text-amber-200 hover:bg-amber-500/20"
+                  >
+                    重选对手
+                  </button>
+                )}
               </div>
-            </div>
-          )}
+            ) : (
+              <div className="space-y-2">
+                <div className="text-xs font-semibold text-emerald-300">选择目标对手：</div>
+                <div className="grid grid-cols-3 gap-2">
+                  {selectableSeats.map((seat) => {
+                    const opp = stateSync.opponents.find((o) => o.seat === seat);
+                    const art = getHeroArt(opp?.heroId ?? 5);
+                    const active = targetSeat === seat;
+                    const seatLocked = guidedSeat !== undefined && seat !== guidedSeat;
+                    const isGuidedSeatBtn = guidedSeat !== undefined && seat === guidedSeat;
+                    return (
+                      <button
+                        key={seat}
+                        disabled={seatLocked}
+                        onClick={() => setTargetSeat(seat)}
+                        className={`relative flex items-center gap-2 rounded-xl border p-2 text-left transition ${
+                          seatLocked
+                            ? 'cursor-not-allowed border-slate-800/70 bg-slate-900/50 opacity-35 grayscale'
+                            : active
+                              ? 'border-amber-400 bg-amber-500/20 shadow-[0_0_14px_rgba(251,191,36,0.45)]'
+                              : 'border-slate-800 bg-slate-900 hover:border-slate-600'
+                        }`}
+                      >
+                        <img src={art.avatar} alt="" className="h-9 w-9 rounded-full object-cover" />
+                        <div className="min-w-0 text-xs">
+                          <div className="truncate font-bold text-white">{seatNicknames[seat] || `对手`}</div>
+                          <div className="text-[10px] text-slate-400">
+                            {(() => {
+                              const rel = (((seat - self.seat) % 4) + 4) % 4;
+                              return rel === 1 ? '下家' : rel === 2 ? '对家' : rel === 3 ? '上家' : '对手';
+                            })()}
+                          </div>
+                        </div>
+                        {isGuidedSeatBtn && !active && (
+                          <img
+                            src={BATTLE_UI.tutorialHand}
+                            alt="引导"
+                            className="pointer-events-none absolute -right-2 -top-3 h-7 w-7 animate-bounce object-contain drop-shadow-[0_3px_6px_rgba(0,0,0,0.9)]"
+                          />
+                        )}
+                      </button>
+                    );
+                  })}
+                </div>
+              </div>
+            ))}
 
           {/* 2. Suit Picker */}
           {mode === 'pick_suit' && (
@@ -375,7 +423,7 @@ export function InputCollectorModal({
             <div className="space-y-2">
               <div className="text-xs font-semibold text-emerald-300">
                 {mode === 'card3_summon_matching'
-                  ? `步骤 1：选择手牌中 1 张已有牌（作为召唤目标牌种，已选 ${selectedTileIds.length}/1）`
+                  ? `步骤 1：选择 1 张想要召唤同款的手牌（已选 ${selectedTileIds.length}/1）`
                   : `步骤 1：选择手牌中 1~2 张「金」（已选 ${selectedTileIds.length}/2）`}
               </div>
               <div className="flex flex-wrap gap-1.5 rounded-xl bg-slate-900 p-2.5">
@@ -476,8 +524,8 @@ export function InputCollectorModal({
                   : mode === 'card2_wall_exchange'
                     ? `选择 1~${maxSel} 张要换掉的手牌（已选 ${payTileIds.length}/${maxSel}）`
                     : mode === 'card4_acquire_kinds'
-                      ? `步骤 2：选择 ${kindIndices.length} 张等量支付手牌（已选 ${payTileIds.length}/${kindIndices.length}）`
-                      : `选择 1 张用于置换支付的手牌（已选 ${payTileIds.length}/1）`}
+                      ? `步骤 2：选择 ${kindIndices.length} 张用来换出的手牌（已选 ${payTileIds.length}/${kindIndices.length}）`
+                      : `选择 1 张用来换出的手牌（已选 ${payTileIds.length}/1）`}
               </div>
               <div className="flex flex-wrap gap-1.5 rounded-xl bg-slate-900 p-2.5">
                 {sortedHand.map((t) => {

@@ -30,14 +30,14 @@ export function AccountModal({ onClose }: AccountModalProps) {
           <div className="mb-3 flex items-center justify-between">
             <h3 className="flex items-center gap-2 text-base font-black text-white">
               <UserCog className="h-5 w-5 text-amber-300" />
-              账号信息（直连模式）
+              临时体验模式
             </h3>
             <button onClick={onClose} className="rounded-lg p-1 text-slate-400 hover:bg-zinc-800 hover:text-white">
               <X className="h-5 w-5" />
             </button>
           </div>
           <p className="text-xs leading-relaxed text-slate-400">
-            当前使用开发直连模式登录，未经过账号认证服务。通过登录页的「游客一键进院」或「正式账号登录」进入后，可在此绑定账号或修改昵称。
+            请使用快速体验或正式账号登录后管理个人资料。
           </p>
         </div>
       </div>
@@ -98,7 +98,7 @@ export function AccountModal({ onClose }: AccountModalProps) {
               <span className="font-mono font-bold text-white">{authProfile.displayName}</span>
             </div>
             <div className="mt-1.5 flex items-center justify-between">
-              <span className="text-slate-400">玩家编号（永不变更）</span>
+              <span className="text-slate-400">学籍编号</span>
               <span className="font-mono text-slate-300">{authProfile.playerId}</span>
             </div>
             <div className="mt-1.5 flex items-center justify-between">
@@ -108,7 +108,7 @@ export function AccountModal({ onClose }: AccountModalProps) {
                   isGuest ? 'bg-amber-500/20 text-amber-300' : 'bg-emerald-500/20 text-emerald-300'
                 }`}
               >
-                {isGuest ? '游客（仅限当前浏览器会话）' : `正式账号（${authProfile.username}）`}
+                {isGuest ? '游客体验（绑定正式账号后可跨设备保留进度）' : `正式账号（${authProfile.username}）`}
               </span>
             </div>
           </div>
@@ -116,7 +116,7 @@ export function AccountModal({ onClose }: AccountModalProps) {
           {isGuest ? (
             <form onSubmit={handleUpgrade} className="space-y-3">
               <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] leading-relaxed text-amber-200">
-                绑定用户名和密码后，你的原玩家编号保持不变，<strong>全部雀币、段位分与英雄进度 100% 保留</strong>，以后换电脑或手机也能直接登录。
+                绑定用户名和密码后，你的当前游戏存档将完整保留，<strong>全部雀币、段位分与英雄进度 100% 保留</strong>，以后换电脑或手机也能直接登录。
               </p>
               <div>
                 <label className="mb-1 block text-xs text-slate-300">用户名（3~24 位字母/数字/_/.）</label>

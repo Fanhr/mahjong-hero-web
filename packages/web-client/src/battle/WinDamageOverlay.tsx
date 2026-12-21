@@ -40,10 +40,10 @@ interface WinDamageOverlayProps {
  * - 3: 上家（左中）
  */
 const REL_SEAT_ANCHOR: Record<0 | 1 | 2 | 3, { x: number; y: number }> = {
-  0: { x: 14, y: 74 },
-  1: { x: 88, y: 45 },
-  2: { x: 14, y: 17 },
-  3: { x: 14, y: 45 },
+  0: { x: 11, y: 80 },
+  1: { x: 90.5, y: 39 },
+  2: { x: 9.5, y: 12 },
+  3: { x: 9.5, y: 39 },
 };
 
 const HERO_ELEMENT_PALETTE: Record<
@@ -119,7 +119,7 @@ export function WinDamageOverlay({ event, selfSeat, seatNicknames }: WinDamageOv
           animate={{ opacity: 1 }}
           exit={{ opacity: 0 }}
           transition={{ duration: 0.22 }}
-          className="pointer-events-none fixed inset-0 z-[48] overflow-hidden"
+          className="pointer-events-none absolute inset-0 z-[48] overflow-hidden"
         >
           {/* 1. 命中瞬间的全屏边缘微红/主题色脉冲暗角 */}
           <motion.div

@@ -508,6 +508,25 @@ export class AuthService {
     return this.buildProfile(user);
   }
 
+  /** 只读查询单个玩家昵称（供网关覆写匹配/房间/局内昵称） */
+  resolveNickname(playerId: string): string | null {
+    const trimmed = playerId.trim();
+    if (!trimmed) return null;
+    const user = this.db.findUserById(trimmed);
+    return user ? user.nickname : null;
+  }
+
+  /** 批量只读查询昵称（最多 16 个 ID，供断线重连后前端兜底解析对手昵称） */
+  resolveNicknames(playerIds: string[]): Record<string, string> {
+    const result: Record<string, string> = {};
+    const unique = Array.from(new Set(playerIds.map((id) => id.trim()).filter(Boolean))).slice(0, 16);
+    for (const id of unique) {
+      const nick = this.resolveNickname(id);
+      if (nick) result[id] = nick;
+    }
+    return result;
+  }
+
   updateNickname(playerId: string, rawNickname: unknown): AuthProfile {
     const nickname = normalizeNickname(rawNickname);
     if (!nickname) {

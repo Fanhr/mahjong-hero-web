@@ -38,7 +38,7 @@ const SIZE_CLASSES: Record<NonNullable<TileSpriteProps['size']>, string> = {
   sm: 'h-[44px] w-[33px]',
   md: 'h-[56px] w-[42px]',
   lg: 'h-[72px] w-[54px]',
-  hand: 'h-[82px] w-[62px] sm:h-[92px] sm:w-[70px] lg:h-[100px] lg:w-[76px]',
+  hand: 'h-[92px] w-[70px]',
 };
 
 /**
@@ -51,7 +51,7 @@ const COMPACT_MARGIN_CLASSES: Record<NonNullable<TileSpriteProps['size']>, strin
   sm: '-mx-[2.3px] -my-[1.4px]',
   md: '-mx-[2.8px] -my-[1.8px]',
   lg: '-mx-[3.6px] -my-[2.2px]',
-  hand: '-mx-[4.5px] sm:-mx-[5.1px] lg:-mx-[5.6px]',
+  hand: '-mx-[5.2px]',
 };
 
 const SEPARATED_MARGIN_CLASSES: Record<NonNullable<TileSpriteProps['size']>, string> = {
@@ -60,7 +60,7 @@ const SEPARATED_MARGIN_CLASSES: Record<NonNullable<TileSpriteProps['size']>, str
   sm: 'ml-3 -mr-[2.3px] -my-[1.4px]',
   md: 'ml-3.5 -mr-[2.8px] -my-[1.8px]',
   lg: 'ml-4 -mr-[3.6px] -my-[2.2px]',
-  hand: 'ml-4 sm:ml-6 lg:ml-7 -mr-[4.5px] sm:-mr-[5.1px] lg:-mr-[5.6px]',
+  hand: 'ml-7 -mr-[5.2px]',
 };
 
 /**
@@ -139,7 +139,7 @@ export function TileSprite({
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
       onContextMenu={onContextMenu}
-      title={tile ? `${label} (#${tile.tileId})` : label}
+      title={label}
       className={`group relative inline-flex shrink-0 select-none items-center justify-center bg-transparent p-0 focus:outline-none ${
         SIZE_CLASSES[size]
       } ${spacingClass} ${

@@ -2,6 +2,7 @@ import { useEffect } from 'react';
 import { sfx } from './audio/sfxManager.js';
 import { DevDiagnosticModal } from './components/DevDiagnosticModal.js';
 import { loadBootstrapStaticData } from './config/configLoader.js';
+import { IS_DEV_TOOLS_ENABLED } from './config/env.js';
 import { BattleScreen } from './screens/BattleScreen.js';
 import { LobbyScreen } from './screens/LobbyScreen.js';
 import { LoginScreen } from './screens/LoginScreen.js';
@@ -30,7 +31,7 @@ export function App() {
       {screen === 'lobby' && <LobbyScreen />}
       {screen === 'room' && <RoomReadyScreen />}
       {screen === 'battle' && <BattleScreen />}
-      <DevDiagnosticModal />
+      {IS_DEV_TOOLS_ENABLED && <DevDiagnosticModal />}
     </>
   );
 }

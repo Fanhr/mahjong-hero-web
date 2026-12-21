@@ -4,7 +4,8 @@ import { BACKGROUNDS, getHeroArt } from '../assets/assetMap.js';
 import { useGameStore } from '../store/gameStore.js';
 
 export function RoomReadyScreen() {
-  const { roomState, matchFound, playerId, sendReady, returnToLobby } = useGameStore();
+  const { roomState, matchFound, playerId, account, authProfile, seatNicknames, sendReady, returnToLobby } =
+    useGameStore();
 
   const seats = roomState?.seats ?? [];
   const mySeat = seats.find((s) => s.playerId === playerId);
@@ -28,8 +29,8 @@ export function RoomReadyScreen() {
               <h2 className="text-lg font-bold text-white">
                 对局已匹配 · {modeLabel}
               </h2>
-              <p className="font-mono text-xs text-slate-400">
-                房间号：{roomState?.roomId || matchFound?.roomId || '...'}
+              <p className="text-xs text-slate-400">
+                四名雀士已就位，准备开战
               </p>
             </div>
           </div>
@@ -65,14 +66,20 @@ export function RoomReadyScreen() {
                     : 'border-slate-800 bg-slate-900/80'
                 }`}
               >
-                <div className="mb-2 text-xs font-mono text-slate-400">座位 {seat.seat}</div>
+                <div className="mb-2 text-xs font-bold text-slate-400">
+                  {['东家', '南家', '西家', '北家'][seat.seat] ?? `${seat.seat + 1} 号位`}
+                </div>
                 <img
                   src={art.portraitCard}
                   alt={seat.nickname}
                   className="mb-3 h-32 w-24 rounded-xl border border-slate-700 object-cover"
                 />
                 <div className="text-sm font-bold text-white">
-                  {seat.nickname || seat.playerId} {isSelf && <span className="text-emerald-400">(你)</span>}
+                  {seatNicknames[seat.seat] ||
+                    (isSelf ? authProfile?.nickname || account?.nickname : '') ||
+                    seat.nickname ||
+                    seat.playerId}{' '}
+                  {isSelf && <span className="text-emerald-400">(你)</span>}
                 </div>
                 <div className="mt-1 text-xs text-slate-400">{art.academyTag}</div>
                 <div className="mt-3">

@@ -121,12 +121,10 @@ export interface ResolvedSkillCardDisplay {
   durationKind: 'instant' | 'turns';
   durationTurns: number;
   durationTooltip: string;
-  /** 正文效果描述（已剔除持续时间措辞，与 UI 钟表徽章解耦） */
+  /** 正文效果描述（已剔除持续时间措辞，失败返还等条件直接写明在正文内） */
   effectText: string;
   /** 精简条件胶囊（例如「牌山 ≥ 5」） */
   conditionTag: string | null;
-  /** 失败返还胶囊（例如「返还 2 AP」） */
-  refundTag: string | null;
   theme: SchoolCardTheme;
 }
 
@@ -159,7 +157,6 @@ export function resolveSkillCardDisplay(
   })();
 
   const conditionTag = card && card.minWall > 0 ? `牌山 ≥ ${card.minWall}` : null;
-  const refundTag = card && card.refundApOnFailure > 0 ? `返还 ${card.refundApOnFailure} AP` : null;
 
   return {
     id,
@@ -173,7 +170,6 @@ export function resolveSkillCardDisplay(
     durationTooltip,
     effectText,
     conditionTag,
-    refundTag,
     theme,
   };
 }

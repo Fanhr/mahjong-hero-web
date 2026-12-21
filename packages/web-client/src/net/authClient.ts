@@ -68,7 +68,7 @@ async function requestJson<T>(
       body: init.body !== undefined ? JSON.stringify(init.body) : undefined,
     });
   } catch {
-    throw new AuthApiError(0, 'NETWORK_ERROR', '无法连接认证服务，请确认网关已启动');
+    throw new AuthApiError(0, 'NETWORK_ERROR', '暂时无法连接到游戏服务器，请检查网络后重试');
   }
 
   let data: Record<string, unknown> = {};
@@ -158,4 +158,23 @@ export function apiUpdateNickname(
     accessToken,
     body: { nickname: nickname.trim() },
   });
+}
+
+/** 批量解析 playerId -> 展示昵称（失败静默降级为空对象，不影响无 Auth 开发模式） */
+export async function apiResolveNicknames(
+  wsUrl: string,
+  playerIds: string[],
+): Promise<Record<string, string>> {
+  const unique = Array.from(new Set(playerIds.map((id) => id.trim()).filter(Boolean)));
+  if (unique.length === 0) return {};
+  try {
+    const data = await requestJson<{ nicknames?: Record<string, string> }>(
+      wsUrl,
+      `/api/auth/nicknames?ids=${encodeURIComponent(unique.join(','))}`,
+      { method: 'GET' },
+    );
+    return data.nicknames ?? {};
+  } catch {
+    return {};
+  }
 }
