@@ -67,6 +67,8 @@ ssh "${SSH_OPTS[@]}" "${REMOTE}" "set -euo pipefail
   sudo tar -xzf /tmp/mahjong-release-${TAG}.tar.gz -C \"\${RELEASE_DIR}\"
   rm -f /tmp/mahjong-release-${TAG}.tar.gz
   sudo chown -R ubuntu:ubuntu \"\${RELEASE_DIR}\"
+  sudo chmod a+rx /srv/mahjong/releases \"\${RELEASE_DIR}\"
+  sudo chmod -R a+rX \"\${RELEASE_DIR}/web-dist\"
   cd \"\${RELEASE_DIR}/gateway\"
   npm ci --omit=dev --workspace=@mahjong-web/shared --workspace=@mahjong-web/ws-gateway
   sudo rm -rf /srv/mahjong/gateway /srv/mahjong/web-dist
