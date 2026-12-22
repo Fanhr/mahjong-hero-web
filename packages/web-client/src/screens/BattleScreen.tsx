@@ -35,6 +35,7 @@ import {
 } from '../assets/assetMap.js';
 import { sfx } from '../audio/sfxManager.js';
 import { calcBattleEdgeInset } from '../battle/battleStageScale.js';
+import { AsyncCardShop } from '../battle/AsyncCardShop.js';
 import { BattleVfxLayer } from '../battle/BattleVfxLayer.js';
 import { CutInBanner } from '../battle/CutInBanner.js';
 import { DrawGameTransition } from '../battle/DrawGameTransition.js';
@@ -93,6 +94,7 @@ function BattleStageContent() {
     serverCards,
     seatNicknames,
     battlePreload,
+    inspectResult,
     bannerText,
     statusNotice,
     activeCutIns,
@@ -1175,6 +1177,19 @@ function BattleStageContent() {
             )}
           </div>
         </div>
+
+        {/* 正式局异步抽卡商店（对标自走棋商店，非阻塞浮层，新手局恒隐藏） */}
+        <AsyncCardShop
+          stateSync={stateSync}
+          cardMap={cardMap}
+          isTutorialMatch={isTutorialMatch}
+          edgeInset={edgeInset}
+          hasInspectResult={Boolean(inspectResult)}
+          hasActiveWinVideo={Boolean(activeWinVideo)}
+          drawGameTransitionActive={drawGameTransitionActive}
+          hasActiveSkillModal={Boolean(activeSkillModal)}
+          hasTargetingCast={Boolean(targetingCast)}
+        />
       </main>
 
       {/* ============ 一体化「雀魂式」底栏：左自家名牌 | 中加大手牌 | 右 3 张备用卡（锁定 152px 高度） ============ */}
@@ -1266,8 +1281,15 @@ function BattleStageContent() {
 
           {/* 右侧：备用技能卡 3 槽（标签置顶一行，移动端点击不可用卡也可弹出完整卡面预览） */}
           <div ref={reserveAreaRef} className="flex shrink-0 flex-col items-end gap-1">
-            <div className="pr-0.5 text-xs font-bold text-slate-300">
-              备用卡 {self.holdCards.length}/3 · <span className="font-mono text-slate-400">冷却 {self.cooldownCards.length}</span>
+            <div className="flex items-center gap-1.5 pr-0.5 text-xs font-bold text-slate-300">
+              {!isTutorialMatch && self.asyncDrawDone && (
+                <span className="rounded-full border border-emerald-400/50 bg-emerald-500/20 px-2 py-0.5 text-[11px] font-black text-emerald-300">
+                  ✓ 本轮已选卡
+                </span>
+              )}
+              <span>
+                备用卡 {self.holdCards.length}/3 · <span className="font-mono text-slate-400">冷却 {self.cooldownCards.length}</span>
+              </span>
             </div>
             <div className="flex gap-2">
               {self.holdCards.map((cid, idx) => {

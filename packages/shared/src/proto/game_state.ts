@@ -168,6 +168,18 @@ export interface SelfView {
   extraThinkMs: number;
   menzen: boolean;
   eliminated: boolean;
+  /**
+   * 金的幻化状态由 my_gold_tiles(24) 携带)
+   * 正式局异步抽卡（对标自走棋商店，仅本人可见）：
+   * 在对手回合等待期间即可随时对这 3 张候选卡执行 ChooseDrawCardAction / RedrawCardAction。
+   * 非空即表示异步抽卡商店处于开启状态；已提前选卡/跳过或处于阻塞式 PENDING_DRAW_CARD 兜底窗口时为空。
+   */
+  asyncDrawCandidates: CardId[];
+  /**
+   * 本轮进入自己下一次回合前的抽卡是否已完成（true = 已提前选卡或跳过，轮到自己直进技能阶段；
+   * 仅异步抽卡模式置位，新手教程恒为 false）。
+   */
+  asyncDrawDone: boolean;
 }
 
 /**
@@ -1719,6 +1731,8 @@ function createBaseSelfView(): SelfView {
     extraThinkMs: 0,
     menzen: false,
     eliminated: false,
+    asyncDrawCandidates: [],
+    asyncDrawDone: false,
   };
 }
 
@@ -1798,6 +1812,16 @@ export const SelfView: MessageFns<SelfView> = {
     }
     if (message.eliminated !== false) {
       writer.uint32(160).bool(message.eliminated);
+    }
+    if (message.asyncDrawCandidates.length !== 0) {
+      writer.uint32(202).fork();
+      for (const v of message.asyncDrawCandidates) {
+        writer.int32(v);
+      }
+      writer.join();
+    }
+    if (message.asyncDrawDone !== false) {
+      writer.uint32(208).bool(message.asyncDrawDone);
     }
     return writer;
   },
@@ -2013,6 +2037,32 @@ export const SelfView: MessageFns<SelfView> = {
             message.eliminated = reader.bool();
             continue;
           }
+          case 25: {
+            if (tag === 200) {
+              message.asyncDrawCandidates.push(reader.int32() as any);
+
+              continue;
+            }
+
+            if (tag === 202) {
+              const end2 = reader.uint32() + reader.pos;
+              while (reader.pos < end2) {
+                message.asyncDrawCandidates.push(reader.int32() as any);
+              }
+
+              continue;
+            }
+
+            break;
+          }
+          case 26: {
+            if (tag !== 208) {
+              break;
+            }
+
+            message.asyncDrawDone = reader.bool();
+            continue;
+          }
         }
         if ((tag & 7) === 4 || tag === 0) {
           break;
@@ -2114,6 +2164,16 @@ export const SelfView: MessageFns<SelfView> = {
         : 0,
       menzen: isSet(object.menzen) ? globalThis.Boolean(object.menzen) : false,
       eliminated: isSet(object.eliminated) ? globalThis.Boolean(object.eliminated) : false,
+      asyncDrawCandidates: globalThis.Array.isArray(object?.asyncDrawCandidates)
+        ? object.asyncDrawCandidates.map((e: any) => cardIdFromJSON(e))
+        : globalThis.Array.isArray(object?.async_draw_candidates)
+        ? object.async_draw_candidates.map((e: any) => cardIdFromJSON(e))
+        : [],
+      asyncDrawDone: isSet(object.asyncDrawDone)
+        ? globalThis.Boolean(object.asyncDrawDone)
+        : isSet(object.async_draw_done)
+        ? globalThis.Boolean(object.async_draw_done)
+        : false,
     };
   },
 
@@ -2182,6 +2242,12 @@ export const SelfView: MessageFns<SelfView> = {
     if (message.eliminated !== false) {
       obj.eliminated = message.eliminated;
     }
+    if (message.asyncDrawCandidates?.length) {
+      obj.asyncDrawCandidates = message.asyncDrawCandidates.map((e) => cardIdToJSON(e));
+    }
+    if (message.asyncDrawDone !== false) {
+      obj.asyncDrawDone = message.asyncDrawDone;
+    }
     return obj;
   },
 
@@ -2213,6 +2279,8 @@ export const SelfView: MessageFns<SelfView> = {
     message.extraThinkMs = object.extraThinkMs ?? 0;
     message.menzen = object.menzen ?? false;
     message.eliminated = object.eliminated ?? false;
+    message.asyncDrawCandidates = object.asyncDrawCandidates?.map((e) => e) || [];
+    message.asyncDrawDone = object.asyncDrawDone ?? false;
     return message;
   },
 };

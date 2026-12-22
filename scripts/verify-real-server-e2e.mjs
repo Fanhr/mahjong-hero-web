@@ -446,6 +446,251 @@ async function runAuthRealServerTest(tcpPort) {
   }
 }
 
+async function runFormalAsyncDrawTest(wsUrl) {
+  console.log('\n[Test D] 开始测试：正式局异步抽卡商店（提前选卡/1AP重抽/兜底/跳过抽卡窗直进技能）...');
+  const clients = [];
+  const latestSync = new Map();
+  const ackQueue = new Map();
+
+  const waitFor = async (cli, pred, timeoutMs = 15000, label = 'condition') => {
+    const deadline = Date.now() + timeoutMs;
+    while (Date.now() < deadline) {
+      const hit = pred();
+      if (hit) return hit;
+      const remain = Math.max(50, deadline - Date.now());
+      let pkt;
+      try {
+        pkt = await cli.nextPacket(remain);
+      } catch {
+        break;
+      }
+      if (pkt.msgId === MsgId.S_MATCH_FOUND) {
+        cli.send({ msgId: MsgId.C_READY_REQ, body: RoomProto.ReadyReq.create({ ready: true }) });
+      } else if (pkt.msgId === MsgId.S_SERVER_MESSAGE) {
+        if (pkt.body.stateSync) latestSync.set(cli, pkt.body.stateSync);
+        if (pkt.body.actionAck) {
+          const arr = ackQueue.get(cli) ?? [];
+          arr.push(pkt.body.actionAck);
+          ackQueue.set(cli, arr);
+        }
+      }
+    }
+    const lastHit = pred();
+    if (lastHit) return lastHit;
+    throw new Error(`Test D timeout waiting for: ${label}`);
+  };
+
+  try {
+    for (let i = 0; i < 4; i++) {
+      const cli = new WsTestClient(wsUrl);
+      await cli.connect();
+      cli.send({
+        msgId: MsgId.C_LOGIN_REQ,
+        body: LoginProto.LoginReq.create({
+          account: `async_draw_p_${i}_${Date.now()}`,
+          clientVer: 'web-e2e',
+          isNewAccount: true,
+        }),
+      });
+      const loginResp = await cli.nextPacket();
+      assert.equal(loginResp.msgId, MsgId.S_LOGIN_RESP);
+      assert.equal(loginResp.body.code, CommonProto.ErrorCode.ERR_OK);
+      cli.send({
+        msgId: MsgId.C_JOIN_MATCH_REQ,
+        body: MatchProto.JoinMatchReq.create({
+          mode: CommonProto.MatchMode.MATCH_MODE_NORMAL,
+          heroId: 3, // 咯哒，避免小幺定缺打断首回合时序
+        }),
+      });
+      clients.push(cli);
+    }
+
+    // 1. 等待 4 名玩家全部收到首帧 StateSync，确认正式局 75 HP 与开局异步抽卡候选
+    await Promise.all(
+      clients.map((cli, i) =>
+        waitFor(
+          cli,
+          () => {
+            const s = latestSync.get(cli);
+            return s && s.self && s.self.asyncDrawCandidates.length === 3 ? s : null;
+          },
+          10000,
+          `player ${i} initial asyncDrawCandidates`,
+        ),
+      ),
+    );
+
+    const bySeat = new Map();
+    for (const cli of clients) {
+      const s = latestSync.get(cli);
+      assert.equal(s.self.hpMaxX10, 750, '正式局初始血量应为 75 HP (750)');
+      bySeat.set(s.self.seat, cli);
+    }
+    const dealerCli = bySeat.get(0);
+    const nextCli = bySeat.get(1);
+    const thirdCli = bySeat.get(2);
+    assert.ok(dealerCli && nextCli && thirdCli, '必须能定位到 0/1/2 号座位客户端');
+
+    // 2. 0 号玩家故意不提前选卡，验证开局准备期结束后正常落入阻塞式 PENDING_DRAW_CARD 兜底
+    const dealerDrawSync = await waitFor(
+      dealerCli,
+      () => {
+        const s = latestSync.get(dealerCli);
+        return s?.pending?.kind === GameStateProto.PendingAction_Kind.PENDING_DRAW_CARD ? s : null;
+      },
+      10000,
+      'dealer fallback PENDING_DRAW_CARD',
+    );
+    assert.equal(dealerDrawSync.pending.drawCandidates.length, 3, '兜底抽卡应复用 3 张候选卡');
+    assert.equal(dealerDrawSync.self.asyncDrawCandidates.length, 0, '进入兜底弹窗时不应重复展示异步商店');
+
+    // 3. 在 0 号玩家回合中，1 号玩家异步选卡 -> 立即入备用区 & 标记本轮已选卡
+    const nextBefore = latestSync.get(nextCli);
+    const nextPick = nextBefore.self.asyncDrawCandidates[0];
+    const nextSeq = nextCli.sendAction({
+      chooseDrawCard: GameActionProto.ChooseDrawCardAction.create({
+        chosen: nextPick,
+        replaceTarget: CommonProto.CardId.CARD_NONE,
+      }),
+    });
+    const nextAck = await waitFor(
+      nextCli,
+      () => (ackQueue.get(nextCli) ?? []).find((a) => a.seq === nextSeq) ?? null,
+      5000,
+      'seat 1 async chooseDrawCard ack',
+    );
+    assert.equal(nextAck.code, CommonProto.ErrorCode.ERR_OK, '对手回合异步选卡必须成功');
+    const nextAfter = await waitFor(
+      nextCli,
+      () => {
+        const s = latestSync.get(nextCli);
+        return s?.self?.asyncDrawDone ? s : null;
+      },
+      5000,
+      'seat 1 asyncDrawDone state',
+    );
+    assert.equal(nextAfter.self.asyncDrawCandidates.length, 0);
+    assert.equal(nextAfter.self.holdCards.length, 1);
+    assert.equal(nextAfter.self.holdCards[0], nextPick);
+
+    // 4. 在 0 号玩家回合中，2 号玩家异步重抽 (消耗 1 AP -> 刷新 3 张候选)
+    const thirdBefore = latestSync.get(thirdCli);
+    const thirdApBefore = thirdBefore.self.ap;
+    const thirdSeq = thirdCli.sendAction({
+      redrawCard: GameActionProto.RedrawCardAction.create({}),
+    });
+    const thirdAck = await waitFor(
+      thirdCli,
+      () => (ackQueue.get(thirdCli) ?? []).find((a) => a.seq === thirdSeq) ?? null,
+      5000,
+      'seat 2 async redrawCard ack',
+    );
+    assert.equal(thirdAck.code, CommonProto.ErrorCode.ERR_OK, '对手回合异步重抽必须成功');
+    const thirdAfter = await waitFor(
+      thirdCli,
+      () => {
+        const s = latestSync.get(thirdCli);
+        return s && s.self && s.self.ap === thirdApBefore - 1 && s.self.asyncDrawCandidates.length === 3
+          ? s
+          : null;
+      },
+      5000,
+      'seat 2 ap deducted and candidates refreshed',
+    );
+    assert.equal(thirdAfter.self.ap, thirdApBefore - 1);
+
+    // 5. 推进 0 号玩家完成兜底抽卡 -> 技能结束 -> 切牌，同时他家若触发鸣牌自动过
+    dealerCli.sendAction({
+      chooseDrawCard: GameActionProto.ChooseDrawCardAction.create({
+        chosen: dealerDrawSync.pending.drawCandidates[0],
+        replaceTarget: CommonProto.CardId.CARD_NONE,
+      }),
+    });
+    const dealerSkillSync = await waitFor(
+      dealerCli,
+      () => {
+        const s = latestSync.get(dealerCli);
+        return s?.pending?.kind === GameStateProto.PendingAction_Kind.PENDING_SKILL ? s : null;
+      },
+      5000,
+      'dealer PENDING_SKILL',
+    );
+    assert.ok(dealerSkillSync);
+    dealerCli.sendAction({ endSkillPhase: GameActionProto.EndSkillPhaseAction.create({}) });
+
+    const dealerDiscardSync = await waitFor(
+      dealerCli,
+      () => {
+        const s = latestSync.get(dealerCli);
+        return s?.pending?.kind === GameStateProto.PendingAction_Kind.PENDING_DISCARD ? s : null;
+      },
+      5000,
+      'dealer PENDING_DISCARD',
+    );
+    dealerCli.sendAction({
+      discard: GameActionProto.DiscardAction.create({
+        tileId: dealerDiscardSync.self.handTiles[0].tileId,
+      }),
+    });
+
+    // 若任何他家触发鸣牌窗口，自动发送过牌推进到 1 号玩家回合
+    let nextTurnPending = null;
+    const turnDeadline = Date.now() + 8000;
+    while (Date.now() < turnDeadline && !nextTurnPending) {
+      for (const [seat, cli] of bySeat.entries()) {
+        const s = latestSync.get(cli);
+        if (!s?.pending) continue;
+        if (s.pending.kind === GameStateProto.PendingAction_Kind.PENDING_RESPOND_MELD) {
+          cli.sendAction({
+            respondMeld: GameActionProto.RespondMeldAction.create({
+              type: GameActionProto.RespondMeldAction_RespondType.RESPOND_PASS,
+            }),
+          });
+          s.pending = undefined;
+        } else if (seat === 1 && s.pending.kind !== GameStateProto.PendingAction_Kind.PENDING_NONE) {
+          nextTurnPending = s.pending.kind;
+        }
+      }
+      if (nextTurnPending) break;
+      await Promise.all(
+        clients.map(async (cli) => {
+          try {
+            const pkt = await cli.nextPacket(150);
+            if (pkt.msgId === MsgId.S_SERVER_MESSAGE && pkt.body.stateSync) {
+              latestSync.set(cli, pkt.body.stateSync);
+            }
+          } catch {
+            // poll timeout
+          }
+        }),
+      );
+    }
+
+    assert.equal(
+      nextTurnPending,
+      GameStateProto.PendingAction_Kind.PENDING_SKILL,
+      `提前选卡的 1 号玩家必须跳过 PENDING_DRAW_CARD 直进 PENDING_SKILL，实际=${nextTurnPending}`,
+    );
+
+    const dealerNextOffer = await waitFor(
+      dealerCli,
+      () => {
+        const s = latestSync.get(dealerCli);
+        return s?.self?.asyncDrawCandidates?.length === 3 ? s : null;
+      },
+      5000,
+      'dealer fresh asyncDrawCandidates after turn end',
+    );
+    assert.equal(dealerNextOffer.self.asyncDrawCandidates.length, 3);
+
+    console.log(
+      '[Test D] PASS! 正式局异步抽卡商店全链路验证通过（75HP / 对手回合选卡 / 1AP重抽 / 兜底弹窗 / 直进技能阶段 / 回合末刷新商店）',
+    );
+  } finally {
+    for (const cli of clients) cli.close();
+  }
+}
+
 async function main() {
   const TCP_PORT = 19527;
   const serverProc = spawn(SERVER_BIN, ['--addr', '127.0.0.1', '--port', String(TCP_PORT), '--no-log-file', '--log-level', 'warn'], {
@@ -485,6 +730,7 @@ async function main() {
     await runTutorial6RoundTest(wsUrl);
     await runReconnectTest(wsUrl);
     await runAuthRealServerTest(TCP_PORT);
+    await runFormalAsyncDrawTest(wsUrl);
     console.log('\n=== 全部真实服务端 E2E 验收通过！ ===');
   } finally {
     await gateway.stop();

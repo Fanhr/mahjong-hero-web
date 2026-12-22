@@ -216,10 +216,10 @@ export function BattleRulesModal({ onClose }: BattleRulesModalProps) {
                 <h4 className="mb-3 text-sm font-black text-amber-300">标准回合流程（5 步走）</h4>
                 <div className="grid grid-cols-5 gap-2.5">
                   {[
-                    { step: '01', title: '回合回复', desc: '自动回复 1 点 AP（上限 5 点）' },
-                    { step: '02', title: '雀卡三选一', desc: '从 3 张候选雀卡选 1 张入备用区，或 1 AP 重抽' },
-                    { step: '03', title: '技能阶段', desc: '可发动备用雀卡或英雄主动技，完毕后进入摸牌' },
-                    { step: '04', title: '摸牌 / 标安全牌', desc: '摸入新牌；可标记最多 4 张安全牌保护核心手牌' },
+                    { step: '01', title: '雀卡商店（异步）', desc: '对手回合即可提前 3 选 1（或 1 AP 重抽）；未提前选则回合初短时兜底' },
+                    { step: '02', title: '回合回复', desc: '轮到自己自动回复 1 点 AP（上限 5 点），结算持续效果' },
+                    { step: '03', title: '技能阶段', desc: '先用备用雀卡或英雄主动技加速听牌，完毕后进入摸牌' },
+                    { step: '04', title: '摸牌 / 标安全牌', desc: '摸入第 14 张新牌；可标记最多 4 张安全牌保护核心手牌' },
                     { step: '05', title: '切牌与响应', desc: '双击或点「切出」打牌；他家可触发吃/碰/杠/荣和' },
                   ].map((item) => (
                     <div
@@ -259,7 +259,7 @@ export function BattleRulesModal({ onClose }: BattleRulesModalProps) {
               <div className="rounded-2xl border border-zinc-700/80 bg-zinc-900/90 p-5 space-y-2 backdrop-blur-md">
                 <h4 className="text-base font-black text-amber-300">AP 能量机制</h4>
                 <p className="text-sm leading-relaxed text-slate-100">
-                  每次轮到你的回合开始时，自动获得 1 点 AP（上限 5 点）。发动雀卡、英雄主动技或在抽卡阶段刷新候选卡均需消耗对应 AP，合理规划节奏是取胜关键。
+                  每次轮到你的回合开始时，自动获得 1 点 AP（上限 5 点）。发动雀卡、英雄主动技或在「雀卡商店」刷新候选卡均需消耗对应 AP，合理规划节奏是取胜关键。
                 </p>
               </div>
 
@@ -281,7 +281,7 @@ export function BattleRulesModal({ onClose }: BattleRulesModalProps) {
                     { name: '战系', color: 'text-rose-300', desc: '增伤、易伤、破防，让和牌一击必杀' },
                     { name: '御系', color: 'text-sky-300', desc: '护盾、保镖、锁血，化解对手致命攻势' },
                     { name: '运系', color: 'text-amber-300', desc: '回 AP、亢奋、摸宝，抢占先手资源优势' },
-                    { name: '声系', color: 'text-emerald-300', desc: '禁锢、验牌、打乱，精准干扰对手节奏' },
+                    { name: '生系', color: 'text-emerald-300', desc: '回血、愈生、续航，稳住血线反打' },
                   ].map((cat) => (
                     <div key={cat.name} className="rounded-xl border border-zinc-700/80 bg-zinc-950/90 p-2.5">
                       <div className={`font-black ${cat.color}`}>{cat.name}</div>
