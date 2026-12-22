@@ -32,8 +32,11 @@ export function SettleModal() {
   const isWinner = gameOver ? gameOver.winnerSeat === mySeat : false;
   const myHeroId = stateSync?.self?.heroId ?? 3;
   const myArt = getHeroArt(myHeroId);
+  const myName = seatNicknames[mySeat] || `座位${mySeat}`;
 
   const rankedStats = [...(settleDetail?.stats ?? [])].sort((a, b) => b.settleOrder - a.settleOrder);
+  const myRankRow = rankedStats.find((r) => r.seat === mySeat);
+  const myRank = myRankRow ? Math.max(1, 5 - myRankRow.settleOrder) : null;
   const bestWin = settleDetail?.bestWinRecord;
 
   const heroIdBySeat = (seat: number): number => {
@@ -42,179 +45,207 @@ export function SettleModal() {
   };
 
   return (
-    <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md">
-      <div className="flex max-h-[820px] w-full max-w-4xl flex-col overflow-hidden rounded-2xl border border-amber-400/50 bg-slate-950 shadow-2xl">
-        {/* Banner */}
-        <div className="relative flex items-center justify-between overflow-hidden border-b border-slate-800 bg-gradient-to-r from-emerald-950 via-slate-900 to-amber-950/60 px-6 py-4">
-          <div className="flex items-center gap-4">
+    <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/82 p-4 backdrop-blur-md">
+      <div className="flex max-h-[840px] w-[1440px] max-w-[94%] flex-1 overflow-hidden rounded-3xl border-2 border-amber-400/55 bg-slate-950 shadow-[0_28px_90px_rgba(0,0,0,0.95)]">
+        {/* 左侧：大图角色立绘展示栏 */}
+        <aside className="flex w-[340px] shrink-0 flex-col items-center justify-between border-r border-slate-800 bg-gradient-to-b from-emerald-950/60 via-slate-950 to-slate-950 p-5">
+          <div className="w-full rounded-full border border-amber-400/40 bg-slate-900/80 px-4 py-1.5 text-center text-sm font-black tracking-wide text-amber-300">
+            {myArt.academyTag}
+          </div>
+
+          <div className="flex h-[500px] w-full items-end justify-center overflow-hidden">
             <img
               src={isWinner ? myArt.portraitHalf : myArt.loseIllustration}
               alt="结算立绘"
-              className="h-20 w-20 rounded-xl border border-amber-400/40 object-cover object-top"
+              className="h-full w-full object-contain object-bottom drop-shadow-[0_18px_36px_rgba(0,0,0,0.9)]"
             />
-            <div>
-              <div className="flex items-center gap-2">
-                <Trophy className={`h-6 w-6 ${isWinner ? 'text-amber-400' : 'text-slate-400'}`} />
-                <h2 className="text-2xl font-extrabold text-white">
+          </div>
+
+          <div className="w-full rounded-2xl border border-amber-400/35 bg-slate-900/85 px-4 py-3 text-center">
+            <div className="truncate text-lg font-black text-white">{myName}</div>
+            <div className={`mt-1 text-base font-black ${isWinner ? 'text-amber-300' : 'text-emerald-300'}`}>
+              {isWinner ? '★ 麻神登顶 · 第 1 名' : myRank ? `本场第 ${myRank} 名` : '本场已结算'}
+            </div>
+          </div>
+        </aside>
+
+        {/* 右侧：宽幅标题栏 + 教官寄语 + 大字排行榜 + 最大伤害和牌 */}
+        <div className="flex min-w-0 flex-1 flex-col">
+          {/* Header Banner */}
+          <div className="flex shrink-0 items-center justify-between gap-4 border-b border-slate-800 bg-gradient-to-r from-emerald-950 via-slate-900 to-amber-950/60 px-7 py-5">
+            <div className="min-w-0">
+              <div className="flex items-center gap-3">
+                <Trophy className={`h-9 w-9 shrink-0 ${isWinner ? 'text-amber-400' : 'text-slate-400'}`} />
+                <h2 className="truncate text-3xl font-black text-white">
                   {isWinner ? '胜利！麻神登顶！' : gameOver ? '对局结束' : '已被淘汰 · 本场战报'}
                 </h2>
               </div>
-              <p className="mt-1 text-xs text-slate-300">
+              <p className="mt-1.5 text-base font-medium text-slate-200">
                 {gameOver
                   ? `本场最终胜者：${seatNicknames[gameOver.winnerSeat] || `座位${gameOver.winnerSeat}`}`
                   : '本场战斗已结束，可查看当前战绩或直接开始新一局'}
               </p>
             </div>
-          </div>
 
-          <div className="flex gap-2">
-            <button
-              onClick={() => joinMatch(matchMode, myHeroId)}
-              className="inline-flex items-center gap-1.5 rounded-xl bg-emerald-600 px-4 py-2 text-xs font-bold text-white hover:bg-emerald-500"
-            >
-              <RotateCcw className="h-4 w-4" />
-              再来一局
-            </button>
-            <button
-              onClick={returnToLobby}
-              className="rounded-xl border border-slate-700 bg-slate-900 px-4 py-2 text-xs text-slate-200 hover:bg-slate-800"
-            >
-              返回大厅
-            </button>
-          </div>
-        </div>
-
-        {/* Body */}
-        <div className="flex-1 overflow-y-auto p-5 space-y-5">
-          {isTutorialMatch && (
-            <div className="flex items-center gap-3.5 rounded-2xl border-2 border-amber-400/75 bg-amber-950/35 px-4 py-3 shadow-lg">
-              <img
-                src={BATTLE_UI.npcTeaching}
-                alt="爱麻鹅教官"
-                className="h-14 w-14 shrink-0 rounded-xl border border-amber-300/70 bg-slate-900 object-cover object-top"
-              />
-              <div className="min-w-0 flex-1 space-y-1">
-                <div className="flex items-center gap-2">
-                  <span className="rounded bg-amber-400 px-1.5 py-0.5 text-[10px] font-black text-slate-950">
-                    毕业寄语
-                  </span>
-                  <span className="text-xs font-bold text-emerald-300">爱麻鹅教官</span>
-                </div>
-                <p className="text-xs font-semibold leading-relaxed text-amber-50">
-                  “{TUTORIAL_SETTLE_TEXT}”
-                </p>
-              </div>
+            <div className="flex shrink-0 gap-3">
               <button
-                type="button"
-                onClick={() => sfx.playTutorialVoice(TUTORIAL_SETTLE_VOICE)}
-                className="inline-flex shrink-0 items-center gap-1 rounded-xl border border-amber-300/60 bg-amber-500/20 px-3 py-1.5 text-xs font-bold text-amber-200 transition hover:bg-amber-500/30"
+                onClick={() => joinMatch(matchMode, myHeroId)}
+                className="inline-flex h-[52px] items-center gap-2 rounded-xl bg-emerald-600 px-7 text-lg font-black text-white shadow-lg transition hover:bg-emerald-500"
               >
-                <Volume2 className="h-3.5 w-3.5" />
-                重播
+                <RotateCcw className="h-5 w-5" />
+                再来一局
+              </button>
+              <button
+                onClick={returnToLobby}
+                className="inline-flex h-[52px] items-center justify-center rounded-xl border border-slate-600 bg-slate-900 px-7 text-lg font-black text-slate-100 transition hover:bg-slate-800"
+              >
+                返回大厅
               </button>
             </div>
-          )}
+          </div>
 
-          {/* Ranking Table */}
-          {rankedStats.length > 0 && (
-            <div className="space-y-2">
-              <h3 className="text-sm font-bold text-amber-300">战绩排行榜</h3>
-              <div className="overflow-hidden rounded-xl border border-slate-800">
-                <table className="w-full text-left text-xs">
-                  <thead className="bg-slate-900 text-slate-400">
-                    <tr>
-                      <th className="px-3 py-2">名次</th>
-                      <th className="px-3 py-2">玩家</th>
-                      <th className="px-3 py-2 text-right">累计和牌伤害</th>
-                      <th className="px-3 py-2 text-right">和牌次数</th>
-                      <th className="px-3 py-2 text-right">雀币收益</th>
-                      <th className="px-3 py-2 text-right">段位分</th>
-                    </tr>
-                  </thead>
-                  <tbody className="divide-y divide-slate-800 bg-slate-950">
-                    {rankedStats.map((row) => {
-                      const rank = Math.max(1, 5 - row.settleOrder);
-                      const isMe = row.seat === mySeat;
-                      const art = getHeroArt(heroIdBySeat(row.seat));
-                      return (
-                        <tr key={row.seat} className={isMe ? 'bg-emerald-500/15' : ''}>
-                          <td className="px-3 py-2.5 font-mono font-bold text-amber-300">第 {rank} 名</td>
-                          <td className="px-3 py-2.5">
-                            <div className="flex items-center gap-2">
-                              <img src={art.avatar} alt="" className="h-7 w-7 rounded-full object-cover" />
-                              <span className="font-semibold text-white">
-                                {seatNicknames[row.seat] || `座位${row.seat}`}
-                                {isMe && <span className="ml-1 text-emerald-400">(你)</span>}
-                              </span>
-                            </div>
-                          </td>
-                          <td className="px-3 py-2.5 text-right font-mono text-rose-300">
-                            {formatX10(row.dealtDamageTotalX10)}
-                          </td>
-                          <td className="px-3 py-2.5 text-right font-mono text-slate-200">{row.winCount}</td>
-                          <td className="px-3 py-2.5 text-right font-mono text-amber-300">
-                            <span className="inline-flex items-center gap-1">
-                              <Coins className="h-3 w-3" />+{row.totalCoinEarned.toString()}
-                            </span>
-                          </td>
-                          <td className="px-3 py-2.5 text-right font-mono text-sky-300">+{row.rankScore}</td>
-                        </tr>
-                      );
-                    })}
-                  </tbody>
-                </table>
+          {/* Body */}
+          <div className="flex-1 overflow-y-auto p-6 space-y-5">
+            {isTutorialMatch && (
+              <div className="flex items-center gap-4 rounded-2xl border-2 border-amber-400/75 bg-amber-950/35 px-5 py-4 shadow-lg">
+                <img
+                  src={BATTLE_UI.npcTeaching}
+                  alt="爱麻鹅教官"
+                  className="h-20 w-20 shrink-0 rounded-xl border-2 border-amber-300/70 bg-slate-900 object-cover object-top"
+                />
+                <div className="min-w-0 flex-1 space-y-1.5">
+                  <div className="flex items-center gap-2.5">
+                    <span className="rounded-md bg-amber-400 px-2.5 py-0.5 text-xs font-black text-slate-950">
+                      毕业寄语
+                    </span>
+                    <span className="text-base font-extrabold text-emerald-300">爱麻鹅教官</span>
+                  </div>
+                  <p className="text-base font-bold leading-relaxed text-amber-50">
+                    “{TUTORIAL_SETTLE_TEXT}”
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  onClick={() => sfx.playTutorialVoice(TUTORIAL_SETTLE_VOICE)}
+                  className="inline-flex h-[44px] shrink-0 items-center gap-1.5 rounded-xl border border-amber-300/60 bg-amber-500/20 px-5 text-base font-bold text-amber-200 transition hover:bg-amber-500/30"
+                >
+                  <Volume2 className="h-4 w-4" />
+                  重播
+                </button>
               </div>
-            </div>
-          )}
+            )}
 
-          {/* Best Win Hand */}
-          {bestWin && bestWin.hand && (
-            <div className="rounded-xl border border-slate-800 bg-slate-900/70 p-4 space-y-3">
-              <div className="flex flex-wrap items-center justify-between gap-2">
-                <h3 className="text-sm font-bold text-emerald-300">
-                  你的最高伤害和牌（{bestWin.winType === CommonProto.WinType.WIN_TSUMO ? '自摸' : '荣和'} · 第{' '}
-                  {bestWin.roundIndex} 局）
-                </h3>
-                <div className="font-mono text-xs text-amber-300">
-                  基础伤害 {formatX10(bestWin.dBaseX10)}
-                  {bestWin.bonusBX10 > 0 ? ` · 额外加成 +${formatX10(bestWin.bonusBX10)}` : ''}
+            {/* Ranking Table */}
+            {rankedStats.length > 0 && (
+              <div className="space-y-2.5">
+                <h3 className="text-lg font-black text-amber-300">战绩排行榜</h3>
+                <div className="overflow-hidden rounded-2xl border border-slate-800">
+                  <table className="w-full text-left">
+                    <thead className="bg-slate-900 text-sm font-bold text-slate-300">
+                      <tr>
+                        <th className="px-4 py-3">名次</th>
+                        <th className="px-4 py-3">玩家</th>
+                        <th className="px-4 py-3 text-right">累计和牌伤害</th>
+                        <th className="px-4 py-3 text-right">和牌次数</th>
+                        <th className="px-4 py-3 text-right">雀币收益</th>
+                        <th className="px-4 py-3 text-right">段位分</th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-slate-800 bg-slate-950 text-lg">
+                      {rankedStats.map((row) => {
+                        const rank = Math.max(1, 5 - row.settleOrder);
+                        const isMe = row.seat === mySeat;
+                        const art = getHeroArt(heroIdBySeat(row.seat));
+                        return (
+                          <tr key={row.seat} className={isMe ? 'bg-emerald-500/15' : ''}>
+                            <td className="px-4 py-3 font-mono font-black text-amber-300">第 {rank} 名</td>
+                            <td className="px-4 py-3">
+                              <div className="flex items-center gap-3">
+                                <img
+                                  src={art.avatar}
+                                  alt=""
+                                  className="h-11 w-11 shrink-0 rounded-full border border-slate-700 object-cover"
+                                />
+                                <span className="font-bold text-white">
+                                  {seatNicknames[row.seat] || `座位${row.seat}`}
+                                  {isMe && <span className="ml-1.5 text-emerald-400">(你)</span>}
+                                </span>
+                              </div>
+                            </td>
+                            <td className="px-4 py-3 text-right font-mono text-xl font-black text-rose-300">
+                              {formatX10(row.dealtDamageTotalX10)}
+                            </td>
+                            <td className="px-4 py-3 text-right font-mono text-xl font-black text-slate-100">
+                              {row.winCount}
+                            </td>
+                            <td className="px-4 py-3 text-right font-mono text-xl font-black text-amber-300">
+                              <span className="inline-flex items-center gap-1.5">
+                                <Coins className="h-5 w-5" />+{row.totalCoinEarned.toString()}
+                              </span>
+                            </td>
+                            <td className="px-4 py-3 text-right font-mono text-xl font-black text-sky-300">
+                              +{row.rankScore}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
                 </div>
               </div>
+            )}
 
-              <div className="flex flex-wrap items-center gap-1.5">
-                {bestWin.hand.handTiles.map((t) => (
-                  <TileSprite
-                    key={t.tileId}
-                    tile={t}
-                    size="sm"
-                    isLatest={t.tileId === bestWin.hand?.winningTileId}
-                  />
-                ))}
-                {bestWin.hand.melds.map((m, mi) => (
-                  <div key={mi} className="ml-2 flex gap-0.5 rounded bg-slate-950/80 p-1">
-                    {m.tiles.map((t) => (
-                      <TileSprite key={t.tileId} tile={t} size="xs" />
-                    ))}
+            {/* Best Win Hand */}
+            {bestWin && bestWin.hand && (
+              <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 space-y-3.5">
+                <div className="flex flex-wrap items-center justify-between gap-2">
+                  <h3 className="text-lg font-black text-emerald-300">
+                    你的最高伤害和牌（{bestWin.winType === CommonProto.WinType.WIN_TSUMO ? '自摸' : '荣和'} · 第{' '}
+                    {bestWin.roundIndex} 局）
+                  </h3>
+                  <div className="font-mono text-base font-bold text-amber-300">
+                    基础伤害 {formatX10(bestWin.dBaseX10)}
+                    {bestWin.bonusBX10 > 0 ? ` · 额外加成 +${formatX10(bestWin.bonusBX10)}` : ''}
                   </div>
-                ))}
-              </div>
+                </div>
 
-              <div className="flex flex-wrap gap-1.5">
-                {bestWin.yakus.length === 0 ? (
-                  <span className="rounded bg-slate-800 px-2 py-0.5 text-xs text-slate-300">基础和牌</span>
-                ) : (
-                  bestWin.yakus.map((y, idx) => (
-                    <span
-                      key={idx}
-                      className="rounded border border-amber-400/40 bg-amber-500/15 px-2 py-0.5 text-xs text-amber-200"
-                    >
-                      {yakuName(y.yaku)} ({y.fan}番)
+                <div className="flex flex-wrap items-center gap-1.5 pt-1">
+                  {bestWin.hand.handTiles.map((t) => (
+                    <TileSprite
+                      key={t.tileId}
+                      tile={t}
+                      size="lg"
+                      isLatest={t.tileId === bestWin.hand?.winningTileId}
+                    />
+                  ))}
+                  {bestWin.hand.melds.map((m, mi) => (
+                    <div key={mi} className="ml-3 flex gap-0.5 rounded-lg bg-slate-950/85 p-1.5">
+                      {m.tiles.map((t) => (
+                        <TileSprite key={t.tileId} tile={t} size="md" />
+                      ))}
+                    </div>
+                  ))}
+                </div>
+
+                <div className="flex flex-wrap gap-2">
+                  {bestWin.yakus.length === 0 ? (
+                    <span className="rounded-lg bg-slate-800 px-3.5 py-1 text-sm font-bold text-slate-200">
+                      基础和牌
                     </span>
-                  ))
-                )}
+                  ) : (
+                    bestWin.yakus.map((y, idx) => (
+                      <span
+                        key={idx}
+                        className="rounded-lg border border-amber-400/45 bg-amber-500/15 px-3.5 py-1 text-sm font-bold text-amber-200"
+                      >
+                        {yakuName(y.yaku)} ({y.fan}番)
+                      </span>
+                    ))
+                  )}
+                </div>
               </div>
-            </div>
-          )}
+            )}
+          </div>
         </div>
       </div>
     </div>

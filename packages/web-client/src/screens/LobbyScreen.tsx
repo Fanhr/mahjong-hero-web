@@ -157,14 +157,14 @@ export function LobbyScreen() {
             setActiveModal('archives');
           }}
           title="点击打开伙伴档案切换出战英雄"
-          className="group relative h-[76px] w-[280px] shrink-0 cursor-pointer transition hover:-translate-y-0.5"
+          className="group relative h-[92px] w-[340px] shrink-0 cursor-pointer transition hover:-translate-y-0.5"
           style={{ filter: 'drop-shadow(6px 6px 0 rgba(0,0,0,0.85))' }}
         >
           <div
-            className="flex h-full w-full items-center gap-3 bg-zinc-950/92 px-3.5 py-2"
+            className="flex h-full w-full items-center gap-3.5 bg-zinc-950/92 px-3.5 py-2"
             style={{ clipPath: 'polygon(0 0, 100% 0, 95% 100%, 0 100%)' }}
           >
-            <div className="relative h-14 w-14 shrink-0 overflow-hidden rounded-md border-2 border-rose-400/80 bg-zinc-900">
+            <div className="relative h-[72px] w-[72px] shrink-0 overflow-hidden rounded-lg border-2 border-rose-400/80 bg-zinc-900">
               <img
                 src={heroArt.avatar}
                 alt={activeHero?.name ?? '头像'}
@@ -172,21 +172,21 @@ export function LobbyScreen() {
               />
             </div>
             <div className="min-w-0 flex-1 pr-3">
-              <div className="flex items-center gap-1.5">
-                <span className="truncate text-sm font-black tracking-wide text-white">
+              <div className="flex items-center gap-2">
+                <span className="truncate text-base font-black tracking-wide text-white">
                   {account?.nickname || account?.playerId}
                 </span>
-                <span className="shrink-0 rounded bg-rose-600/85 px-1.5 py-[1px] text-[10px] font-black text-white">
+                <span className="shrink-0 rounded bg-rose-600/85 px-1.5 py-0.5 text-xs font-black text-white">
                   {activeHero?.name ?? '咯哒'}
                 </span>
               </div>
-              <div className="mt-0.5 flex items-center justify-between text-[11px] text-slate-300">
+              <div className="mt-0.5 flex items-center justify-between text-sm text-slate-200">
                 <span className="truncate">旁听生 · {heroArt.academyTag.split('·')[0]?.trim()}</span>
                 <span className="shrink-0 font-mono font-bold text-rose-400">
                   {rankScoreNum}/1000
                 </span>
               </div>
-              <div className="mt-1 h-2 w-full overflow-hidden bg-zinc-800">
+              <div className="mt-1 h-2.5 w-full overflow-hidden bg-zinc-800">
                 <div
                   className="h-full bg-gradient-to-r from-rose-600 to-pink-400 transition-all"
                   style={{ width: `${rankProgressPct}%` }}
@@ -195,13 +195,13 @@ export function LobbyScreen() {
             </div>
           </div>
           <svg
-            viewBox="0 0 280 76"
+            viewBox="0 0 340 92"
             preserveAspectRatio="none"
             aria-hidden="true"
             className="pointer-events-none absolute inset-0 h-full w-full text-rose-500 transition-colors group-hover:text-amber-400"
           >
             <polygon
-              points="1,1 278.5,1 265,75 1,75"
+              points="1,1 338,1 322,91 1,91"
               fill="none"
               stroke="currentColor"
               strokeWidth="2.5"
@@ -211,16 +211,16 @@ export function LobbyScreen() {
         </div>
 
         {/* 右上：雀币、在线状态、RTT、音控、诊断、退出 */}
-        <div className="flex shrink-0 items-center gap-2 border-2 border-rose-500/75 bg-zinc-950/92 px-4 py-2 shadow-[5px_5px_0_rgba(0,0,0,0.85)]">
-          <div className="flex items-center gap-1.5 border-r border-zinc-700/80 pr-2">
-            <img src={BATTLE_UI.quebi} alt="雀币" className="h-6 w-6 object-contain" />
-            <span className="font-mono text-sm font-black text-amber-300">
+        <div className="flex shrink-0 items-center gap-2.5 border-2 border-rose-500/75 bg-zinc-950/92 px-4 py-2 shadow-[5px_5px_0_rgba(0,0,0,0.85)]">
+          <div className="flex items-center gap-1.5 border-r border-zinc-700/80 pr-2.5">
+            <img src={BATTLE_UI.quebi} alt="雀币" className="h-7 w-7 object-contain" />
+            <span className="font-mono text-base font-black text-amber-300">
               {account?.coins.toString() ?? '0'}
             </span>
           </div>
 
           <span
-            className={`inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-mono text-[11px] ${
+            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-mono text-xs font-bold ${
               transportState === 'connected'
                 ? 'bg-emerald-500/15 text-emerald-300'
                 : 'bg-rose-500/20 text-rose-300'
@@ -228,12 +228,12 @@ export function LobbyScreen() {
           >
             {transportState === 'connected' ? (
               <>
-                <Wifi className="h-3 w-3" />
+                <Wifi className="h-3.5 w-3.5" />
                 {IS_DEV_TOOLS_ENABLED && clock.synced ? `${clock.rttMs}ms` : '在线'}
               </>
             ) : (
               <>
-                <WifiOff className="h-3 w-3" />
+                <WifiOff className="h-3.5 w-3.5" />
                 连接中断
               </>
             )}
@@ -244,7 +244,7 @@ export function LobbyScreen() {
           <button
             type="button"
             onClick={() => setActiveModal('account')}
-            className={`inline-flex h-[38px] items-center gap-1.5 rounded-full border px-3.5 text-sm font-bold transition ${
+            className={`inline-flex h-[44px] items-center gap-1.5 rounded-full border px-4 text-sm font-bold transition ${
               authProfile?.accountType === 'guest'
                 ? 'border-amber-400/80 bg-amber-500/20 text-amber-200 hover:bg-amber-500/30'
                 : 'border-zinc-700 bg-zinc-900 text-slate-300 hover:border-emerald-400 hover:text-white'
@@ -267,7 +267,7 @@ export function LobbyScreen() {
             <button
               type="button"
               onClick={() => setDevDrawerOpen(true)}
-              className="inline-flex h-[38px] items-center gap-1.5 rounded-full border border-zinc-700 bg-zinc-900 px-3.5 text-sm font-bold text-slate-300 hover:border-emerald-400 hover:text-white"
+              className="inline-flex h-[44px] items-center gap-1.5 rounded-full border border-zinc-700 bg-zinc-900 px-4 text-sm font-bold text-slate-300 hover:border-emerald-400 hover:text-white"
             >
               <Wrench className="h-4 w-4 text-emerald-400" />
               诊断
@@ -277,7 +277,7 @@ export function LobbyScreen() {
           <button
             type="button"
             onClick={disconnect}
-            className="inline-flex h-[38px] items-center gap-1.5 rounded-full border border-zinc-700 bg-zinc-900 px-3.5 text-sm font-bold text-slate-300 hover:border-rose-500 hover:text-rose-200"
+            className="inline-flex h-[44px] items-center gap-1.5 rounded-full border border-zinc-700 bg-zinc-900 px-4 text-sm font-bold text-slate-300 hover:border-rose-500 hover:text-rose-200"
           >
             <LogOut className="h-4 w-4" />
             退出
@@ -484,18 +484,18 @@ export function LobbyScreen() {
 
       {/* ============ 段位赛匹配中浮层（固定尺寸 + 实时计时与 15 秒 AI 补位倒计时） ============ */}
       {matching && (
-        <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-          <div className="w-[440px] rounded-2xl border-2 border-rose-500 bg-zinc-950/96 p-6 text-center shadow-[0_0_50px_rgba(244,63,94,0.45)] space-y-4">
-            <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border-2 border-amber-400 bg-rose-500/20">
-              <Swords className="h-8 w-8 animate-pulse text-amber-300" />
+        <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/78 p-4 backdrop-blur-sm">
+          <div className="w-[560px] rounded-3xl border-2 border-rose-500 bg-zinc-950/96 p-7 text-center shadow-[0_0_50px_rgba(244,63,94,0.45)] space-y-5">
+            <div className="mx-auto flex h-[72px] w-[72px] items-center justify-center rounded-full border-2 border-amber-400 bg-rose-500/20">
+              <Swords className="h-9 w-9 animate-pulse text-amber-300" />
             </div>
             <div>
-              <h3 className="text-xl font-black text-white">正在匹配段位赛...</h3>
-              <p className="mt-1.5 font-mono text-sm text-rose-300">
+              <h3 className="text-2xl font-black text-white">正在匹配段位赛...</h3>
+              <p className="mt-2 font-mono text-base font-bold text-rose-300">
                 正在寻找对手（{matchQueueSize} / 4） · 出战伙伴：{activeHero?.name}
               </p>
-              <p className="mt-1.5 inline-flex items-center gap-1.5 rounded-full bg-zinc-900 px-3 py-1 font-mono text-xs text-amber-200">
-                <Clock className="h-3.5 w-3.5 text-amber-400" />
+              <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-zinc-900 px-4 py-1.5 font-mono text-sm text-amber-200">
+                <Clock className="h-4 w-4 text-amber-400" />
                 已等待 {matchElapsedSec}s ·{' '}
                 {aiFillRemain > 0
                   ? `若暂未凑齐牌友，${aiFillRemain} 秒后将由学院陪练补位开局`
@@ -506,7 +506,7 @@ export function LobbyScreen() {
               <button
                 type="button"
                 onClick={cancelMatch}
-                className="inline-flex h-[44px] items-center gap-1.5 rounded-xl border border-rose-400/70 bg-rose-600/25 px-6 text-sm font-bold text-rose-100 hover:bg-rose-600/40"
+                className="inline-flex h-[48px] items-center gap-2 rounded-xl border border-rose-400/70 bg-rose-600/25 px-7 text-base font-bold text-rose-100 hover:bg-rose-600/40"
               >
                 <X className="h-4 w-4" />
                 取消匹配
@@ -516,13 +516,13 @@ export function LobbyScreen() {
         </div>
       )}
 
-      {/* ============ 伙伴档案弹窗（严格固定 880×620px 标准尺寸，切换伙伴零高度/宽度抖动！） ============ */}
+      {/* ============ 伙伴档案弹窗（拉宽 1120×640px 标准尺寸，放大立绘与技能字号） ============ */}
       {activeModal === 'archives' && (
         <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
-          <div className="flex h-[620px] w-[880px] flex-col overflow-hidden rounded-2xl border-2 border-rose-500 bg-zinc-950/96 shadow-2xl">
-            <div className="flex shrink-0 items-center justify-between border-b border-zinc-800 bg-gradient-to-r from-rose-950/70 via-zinc-950 to-zinc-950 px-5 py-3.5">
-              <span className="flex items-center gap-2 text-base font-black text-white">
-                <Sparkles className="h-4 w-4 text-rose-400" />
+          <div className="flex h-[640px] w-[1120px] flex-col overflow-hidden rounded-3xl border-2 border-rose-500 bg-zinc-950/96 shadow-2xl">
+            <div className="flex shrink-0 items-center justify-between border-b border-zinc-800 bg-gradient-to-r from-rose-950/70 via-zinc-950 to-zinc-950 px-6 py-3.5">
+              <span className="flex items-center gap-2 text-lg font-black text-white">
+                <Sparkles className="h-5 w-5 text-rose-400" />
                 伙伴档案 · 选择出战校友
               </span>
               <button
@@ -534,17 +534,17 @@ export function LobbyScreen() {
               </button>
             </div>
 
-            <div className="grid min-h-0 flex-1 grid-cols-12 gap-5 p-5">
+            <div className="grid min-h-0 flex-1 grid-cols-12 gap-6 p-5">
               {/* 左侧固定尺寸立绘与 4 英雄选择栏 */}
               <div className="col-span-5 flex flex-col justify-between">
-                <div className="flex h-[360px] w-full items-end justify-center overflow-hidden rounded-2xl border border-zinc-800/80 bg-gradient-to-b from-rose-950/35 to-zinc-900/70 p-2">
+                <div className="flex h-[380px] w-full items-end justify-center overflow-hidden rounded-2xl border border-zinc-800/80 bg-gradient-to-b from-rose-950/35 to-zinc-900/70 p-2">
                   <img
                     src={heroArt.portraitHalf}
                     alt={activeHero?.name ?? ''}
                     className="h-full w-full object-contain object-bottom drop-shadow-[0_14px_24px_rgba(0,0,0,0.85)]"
                   />
                 </div>
-                <div className="grid h-[92px] w-full grid-cols-4 gap-2 pt-3">
+                <div className="grid h-[104px] w-full grid-cols-4 gap-2.5 pt-3">
                   {playableHeroes.map((h) => {
                     const art = getHeroArt(h.heroId);
                     const active = h.heroId === activeHero?.heroId;
@@ -556,18 +556,18 @@ export function LobbyScreen() {
                           sfx.play('click', 0.75);
                           selectHero(h.heroId);
                         }}
-                        className={`flex h-full flex-col items-center justify-center gap-1 rounded-xl border p-1.5 transition ${
+                        className={`flex h-full flex-col items-center justify-center gap-1 rounded-xl border-2 p-1.5 transition ${
                           active
                             ? 'border-amber-400 bg-rose-500/20 text-white'
-                            : 'border-zinc-800 bg-zinc-900/90 text-slate-400 hover:border-rose-500/60'
+                            : 'border-zinc-800 bg-zinc-900/90 text-slate-300 hover:border-rose-500/60'
                         }`}
                       >
                         <img
                           src={art.avatar}
                           alt={h.name}
-                          className="h-11 w-11 shrink-0 rounded-full object-cover"
+                          className="h-14 w-14 shrink-0 rounded-full object-cover"
                         />
-                        <span className="text-[11px] font-bold">{h.name}</span>
+                        <span className="text-sm font-black">{h.name}</span>
                       </button>
                     );
                   })}
@@ -577,14 +577,14 @@ export function LobbyScreen() {
               {/* 右侧固定区滚动技能详情 */}
               <div className="col-span-7 flex min-h-0 flex-col">
                 <div className="shrink-0 space-y-2 border-b border-zinc-800 pb-3">
-                  <div className="flex items-center gap-2.5">
-                    <h4 className="text-2xl font-black text-white">{activeHero?.name}</h4>
-                    <span className="rounded-full border border-rose-500/50 bg-rose-500/15 px-2.5 py-0.5 text-xs font-bold text-rose-300">
+                  <div className="flex items-center gap-3">
+                    <h4 className="text-3xl font-black text-white">{activeHero?.name}</h4>
+                    <span className="rounded-full border border-rose-500/50 bg-rose-500/15 px-3 py-1 text-sm font-bold text-rose-300">
                       {heroArt.academyTag}
                     </span>
                   </div>
                   {activeHero && (
-                    <div className="flex gap-3 font-mono text-xs text-amber-300">
+                    <div className="flex gap-3 font-mono text-sm font-bold text-amber-300">
                       <span>基础血量 {formatX10(activeHero.hpMaxX10)}</span>
                       <span>·</span>
                       <span>
@@ -594,26 +594,26 @@ export function LobbyScreen() {
                   )}
                 </div>
 
-                <div className="mt-3 flex-1 space-y-2.5 overflow-y-auto pr-1">
+                <div className="mt-3 flex-1 space-y-3 overflow-y-auto pr-1">
                   {activeHero?.skills.map((sk) => {
                     const iconUrl = getHeroSkillIcon(sk.skillId, true);
                     return (
                       <div
                         key={sk.skillId}
-                        className="flex min-h-[96px] items-start gap-3 rounded-xl border border-zinc-800 bg-zinc-900/90 p-3"
+                        className="flex min-h-[104px] items-start gap-3.5 rounded-2xl border border-zinc-800 bg-zinc-900/90 p-4"
                       >
                         {iconUrl && (
                           <img
                             src={iconUrl}
                             alt={sk.name}
-                            className="h-9 w-[96px] shrink-0 object-contain"
+                            className="h-10 w-[108px] shrink-0 object-contain"
                           />
                         )}
                         <div className="min-w-0 flex-1">
                           <div className="flex items-center gap-2">
-                            <span className="text-sm font-black text-white">{sk.name}</span>
+                            <span className="text-base font-black text-white">{sk.name}</span>
                             <span
-                              className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                              className={`rounded px-2 py-0.5 text-xs font-bold ${
                                 sk.passive
                                   ? 'bg-zinc-800 text-slate-300'
                                   : 'bg-amber-500/20 text-amber-300'
@@ -622,7 +622,7 @@ export function LobbyScreen() {
                               {sk.passive ? '被动' : sk.apCost > 0 ? `主动 · ${sk.apCost} AP` : '主动'}
                             </span>
                           </div>
-                          <p className="mt-1 text-xs leading-relaxed text-slate-300">{sk.desc}</p>
+                          <p className="mt-1.5 text-sm leading-relaxed text-slate-200">{sk.desc}</p>
                         </div>
                       </div>
                     );
@@ -634,7 +634,7 @@ export function LobbyScreen() {
         </div>
       )}
 
-      {/* ============ 雀卡档案弹窗（统一规范 4 区卡面 + 流派筛选 + UI 标识图例 + 点击放大） ============ */}
+      {/* ============ 雀卡档案弹窗（拉宽至 1180×660px，4 区卡面 + 流派筛选） ============ */}
       {activeModal === 'cards' && (() => {
         const filteredCards =
           codexSchoolFilter === 'all'
@@ -645,14 +645,14 @@ export function LobbyScreen() {
 
         return (
           <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/82 p-4 backdrop-blur-sm">
-            <div className="flex h-[650px] w-[1080px] flex-col overflow-hidden rounded-2xl border-2 border-rose-500 bg-zinc-950/96 shadow-2xl">
+            <div className="flex h-[660px] w-[1180px] flex-col overflow-hidden rounded-3xl border-2 border-rose-500 bg-zinc-950/96 shadow-2xl">
               {/* 顶部标题 + 图例 */}
-              <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-zinc-800 bg-gradient-to-r from-rose-950/70 via-zinc-950 to-zinc-950 px-5 py-3">
+              <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-zinc-800 bg-gradient-to-r from-rose-950/70 via-zinc-950 to-zinc-950 px-6 py-3.5">
                 <div className="flex flex-wrap items-center gap-3">
-                  <span className="text-base font-black text-white">
+                  <span className="text-lg font-black text-white">
                     雀卡档案（共 {serverCards.length} 张）
                   </span>
-                  <div className="flex flex-wrap items-center gap-2 rounded-full border border-zinc-700/80 bg-zinc-900/90 px-3 py-1 text-[11px] font-bold text-slate-300">
+                  <div className="flex flex-wrap items-center gap-2 rounded-full border border-zinc-700/80 bg-zinc-900/90 px-3.5 py-1 text-xs font-bold text-slate-200">
                     <span className="inline-flex items-center gap-1">
                       <Crosshair className="h-3 w-3 text-rose-300" />
                       <span className="font-mono text-white">AP</span> 消耗

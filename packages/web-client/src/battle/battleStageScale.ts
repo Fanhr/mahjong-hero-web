@@ -8,7 +8,7 @@ export const BATTLE_STAGE_MAX_WIDTH = BATTLE_STAGE_PROFILE.maxWidth;
  * 弹性宽度 1600~1800 下左右侧名牌 / 战报抽屉的边距，使宽屏不会让名牌离牌桌过远。
  */
 export function calcBattleEdgeInset(stageWidth: number): number {
-  return 16 + Math.round(Math.max(0, stageWidth - BATTLE_STAGE_WIDTH) * 0.25);
+  return 10 + Math.round(Math.max(0, stageWidth - BATTLE_STAGE_WIDTH) * 0.25);
 }
 
 /**

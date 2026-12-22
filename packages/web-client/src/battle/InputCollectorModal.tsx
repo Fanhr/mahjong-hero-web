@@ -247,11 +247,11 @@ export function InputCollectorModal({
   const [hoverCardPreview, setHoverCardPreview] = useState(false);
 
   return (
-    <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-      <div className="flex max-h-[820px] w-full max-w-2xl flex-col overflow-hidden rounded-2xl border border-emerald-500/40 bg-slate-950 shadow-2xl">
+    <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/78 p-4 backdrop-blur-sm">
+      <div className="flex max-h-[820px] w-[1040px] max-w-[90%] flex-col overflow-hidden rounded-3xl border-2 border-emerald-500/45 bg-slate-950 shadow-2xl">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-800 bg-slate-900/80 px-4 py-3">
-          <div className="flex items-center gap-3">
+        <div className="flex items-center justify-between border-b border-slate-800 bg-slate-900/85 px-6 py-4">
+          <div className="flex items-center gap-4">
             {request.kind === 'card' && (
               <div
                 className="relative"
@@ -267,8 +267,8 @@ export function InputCollectorModal({
               </div>
             )}
             <div>
-              <h3 className="text-sm font-bold text-white">施放：{title}</h3>
-              <p className="text-xs leading-relaxed text-slate-300">{desc}</p>
+              <h3 className="text-xl font-black text-white">施放：{title}</h3>
+              <p className="mt-0.5 text-base leading-relaxed text-slate-300">{desc}</p>
             </div>
           </div>
           <button onClick={onCancel} className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white">
@@ -277,20 +277,20 @@ export function InputCollectorModal({
         </div>
 
         {/* Dynamic Parameter Body */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-4">
+        <div className="flex-1 overflow-y-auto p-6 space-y-5">
           {/* 1. Target Opponent Picker (若已通过牌桌直选对手头像，则仅展示目标摘要与重选按钮) */}
           {(mode === 'pick_opponent' || mode === 'card5_target_exchange') &&
             (preselectedTargetSeat !== null && targetSeat !== null ? (
-              <div className="flex items-center justify-between gap-3 rounded-xl border border-amber-400/50 bg-amber-500/12 px-3 py-2">
-                <div className="flex items-center gap-2.5 min-w-0">
+              <div className="flex items-center justify-between gap-3 rounded-2xl border border-amber-400/50 bg-amber-500/12 px-4 py-3">
+                <div className="flex items-center gap-3 min-w-0">
                   <img
                     src={getHeroArt(stateSync.opponents.find((o) => o.seat === targetSeat)?.heroId ?? 5).avatar}
                     alt=""
-                    className="h-9 w-9 shrink-0 rounded-full border border-amber-300/70 object-cover"
+                    className="h-14 w-14 shrink-0 rounded-full border-2 border-amber-300/70 object-cover"
                   />
-                  <div className="min-w-0 text-xs">
-                    <div className="text-[10px] font-semibold text-amber-300">已选定目标对手</div>
-                    <div className="truncate font-bold text-white">
+                  <div className="min-w-0">
+                    <div className="text-sm font-semibold text-amber-300">已选定目标对手</div>
+                    <div className="truncate text-lg font-black text-white">
                       {seatNicknames[targetSeat] || `座位${targetSeat}`}
                     </div>
                   </div>
@@ -299,16 +299,16 @@ export function InputCollectorModal({
                   <button
                     type="button"
                     onClick={onChangeTargetOpponent}
-                    className="inline-flex h-[38px] shrink-0 items-center justify-center rounded-lg border border-amber-400/60 bg-slate-900/90 px-4 text-sm font-bold text-amber-200 hover:bg-amber-500/20"
+                    className="inline-flex h-[42px] shrink-0 items-center justify-center rounded-xl border border-amber-400/60 bg-slate-900/90 px-5 text-sm font-bold text-amber-200 hover:bg-amber-500/20"
                   >
                     重选对手
                   </button>
                 )}
               </div>
             ) : (
-              <div className="space-y-2">
-                <div className="text-xs font-semibold text-emerald-300">选择目标对手：</div>
-                <div className="grid grid-cols-3 gap-2">
+              <div className="space-y-2.5">
+                <div className="text-base font-bold text-emerald-300">选择目标对手：</div>
+                <div className="grid grid-cols-3 gap-3">
                   {selectableSeats.map((seat) => {
                     const opp = stateSync.opponents.find((o) => o.seat === seat);
                     const art = getHeroArt(opp?.heroId ?? 5);
@@ -320,7 +320,7 @@ export function InputCollectorModal({
                         key={seat}
                         disabled={seatLocked}
                         onClick={() => setTargetSeat(seat)}
-                        className={`relative flex items-center gap-2 rounded-xl border p-2 text-left transition ${
+                        className={`relative flex items-center gap-3 rounded-2xl border-2 p-3 text-left transition ${
                           seatLocked
                             ? 'cursor-not-allowed border-slate-800/70 bg-slate-900/50 opacity-35 grayscale'
                             : active
@@ -328,10 +328,10 @@ export function InputCollectorModal({
                               : 'border-slate-800 bg-slate-900 hover:border-slate-600'
                         }`}
                       >
-                        <img src={art.avatar} alt="" className="h-9 w-9 rounded-full object-cover" />
-                        <div className="min-w-0 text-xs">
-                          <div className="truncate font-bold text-white">{seatNicknames[seat] || `对手`}</div>
-                          <div className="text-[10px] text-slate-400">
+                        <img src={art.avatar} alt="" className="h-14 w-14 shrink-0 rounded-full object-cover" />
+                        <div className="min-w-0">
+                          <div className="truncate text-base font-black text-white">{seatNicknames[seat] || `对手`}</div>
+                          <div className="text-sm text-slate-300">
                             {(() => {
                               const rel = (((seat - self.seat) % 4) + 4) % 4;
                               return rel === 1 ? '下家' : rel === 2 ? '对家' : rel === 3 ? '上家' : '对手';
@@ -355,7 +355,7 @@ export function InputCollectorModal({
           {/* 2. Suit Picker */}
           {mode === 'pick_suit' && (
             <div className="space-y-2">
-              <div className="text-xs font-semibold text-emerald-300">选择指定花色：</div>
+              <div className="text-base font-bold text-emerald-300">选择指定花色：</div>
               <div className="grid grid-cols-4 gap-2">
                 {SUIT_OPTIONS.map((s) => (
                   <button
@@ -377,7 +377,7 @@ export function InputCollectorModal({
           {/* 3. Remove Negative Status Picker */}
           {mode === 'card9_remove_status' && (
             <div className="space-y-2">
-              <div className="text-xs font-semibold text-emerald-300">选择要移除的负面状态：</div>
+              <div className="text-base font-bold text-emerald-300">选择要移除的负面状态：</div>
               <div className="flex flex-wrap gap-2">
                 {self.activeStatuses
                   .filter((st) => st.isNegative)
@@ -401,7 +401,7 @@ export function InputCollectorModal({
           {/* 4. Own Discard Picker (Card 15 / 爱麻鹅回购) */}
           {mode === 'own_discard_swap' && (
             <div className="space-y-2">
-              <div className="text-xs font-semibold text-emerald-300">
+              <div className="text-base font-bold text-emerald-300">
                 步骤 1：从己方弃牌区选择 1 张目标牌（已选 {selectedTileIds.length}/1）
               </div>
               <div className="flex flex-wrap gap-1.5 rounded-xl bg-slate-900 p-2.5">
@@ -421,7 +421,7 @@ export function InputCollectorModal({
           {/* 5. Hand Target Tile Picker (Card 3 召唤同名 / 汐金 炼金选金) */}
           {(mode === 'card3_summon_matching' || mode === 'hero_lianjin') && (
             <div className="space-y-2">
-              <div className="text-xs font-semibold text-emerald-300">
+              <div className="text-base font-bold text-emerald-300">
                 {mode === 'card3_summon_matching'
                   ? `步骤 1：选择 1 张想要召唤同款的手牌（已选 ${selectedTileIds.length}/1）`
                   : `步骤 1：选择手牌中 1~2 张「金」（已选 ${selectedTileIds.length}/2）`}
@@ -454,8 +454,8 @@ export function InputCollectorModal({
           {/* 6. 34-Tile Kind Picker (Card 4 可重复 / Card 18 / 汐金炼金幻化目标) */}
           {(mode === 'card4_acquire_kinds' || mode === 'pick_single_kind' || mode === 'hero_lianjin') && (
             <div className="space-y-2">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-semibold text-emerald-300">
+              <div className="flex items-center justify-between text-base">
+                <span className="font-bold text-emerald-300">
                   {mode === 'pick_single_kind'
                     ? '选择 1 个目标牌种'
                     : mode === 'hero_lianjin'
@@ -495,7 +495,7 @@ export function InputCollectorModal({
                       <img
                         src={getTileArtByKind(kind)}
                         alt={tileNameFromKind(kind)}
-                        className="h-10 w-full object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.65)]"
+                        className="h-14 w-full object-contain drop-shadow-[0_2px_3px_rgba(0,0,0,0.65)]"
                       />
                       {count > 0 && (
                         <span className="absolute -right-1 -top-1 flex h-4 w-4 items-center justify-center rounded-full bg-amber-500 text-[9px] font-bold text-slate-950">
@@ -518,7 +518,7 @@ export function InputCollectorModal({
             mode === 'card10_safebox' ||
             mode === 'hero_duojin') && (
             <div className="space-y-2">
-              <div className="text-xs font-semibold text-amber-300">
+              <div className="text-base font-bold text-amber-300">
                 {mode === 'card10_safebox'
                   ? `选择 1~${maxSel} 张非安全手牌施加私人保镖（已选 ${safeBoxTileIds.length}/${maxSel}）`
                   : mode === 'card2_wall_exchange'
@@ -580,17 +580,17 @@ export function InputCollectorModal({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-end gap-3 border-t border-slate-800 bg-slate-900/80 px-5 py-3.5">
+        <div className="flex items-center justify-end gap-3 border-t border-slate-800 bg-slate-900/85 px-6 py-4">
           <button
             onClick={onCancel}
-            className="inline-flex h-[48px] items-center justify-center rounded-xl border border-slate-700 px-7 text-base font-black text-slate-300 hover:text-white"
+            className="inline-flex h-[52px] items-center justify-center rounded-xl border border-slate-700 px-8 text-lg font-black text-slate-300 hover:text-white"
           >
             取消
           </button>
           <button
             disabled={!canSubmit}
             onClick={handleConfirm}
-            className={`relative inline-flex h-[48px] items-center justify-center rounded-xl px-7 text-base font-black text-white transition disabled:cursor-not-allowed disabled:opacity-40 ${
+            className={`relative inline-flex h-[52px] items-center justify-center rounded-xl px-8 text-lg font-black text-white transition disabled:cursor-not-allowed disabled:opacity-40 ${
               isGuidedCard && canSubmit
                 ? 'bg-emerald-500 ring-2 ring-amber-300 shadow-[0_0_20px_rgba(251,191,36,0.75)] hover:bg-emerald-400'
                 : 'bg-emerald-600 hover:bg-emerald-500'

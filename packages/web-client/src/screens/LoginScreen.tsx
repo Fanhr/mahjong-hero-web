@@ -79,34 +79,34 @@ export function LoginScreen() {
         </button>
       )}
 
-      <div className="relative z-10 mx-auto grid w-[980px] grid-cols-12 items-center gap-8">
+      <div className="relative z-10 mx-auto grid w-[1140px] grid-cols-12 items-center gap-8">
         {/* Left Character Showcase */}
         <div className="col-span-6 flex flex-col items-center">
           <img
             src={gedaArt.portraitHalf}
             alt="咯哒立绘"
-            className="max-h-[480px] w-auto object-contain drop-shadow-[0_18px_35px_rgba(0,0,0,0.75)]"
+            className="max-h-[540px] w-auto object-contain drop-shadow-[0_18px_35px_rgba(0,0,0,0.75)]"
           />
-          <div className="mt-2 rounded-full border border-amber-400/40 bg-slate-950/80 px-4 py-1 text-xs text-amber-300 backdrop-blur">
+          <div className="mt-2 rounded-full border border-amber-400/40 bg-slate-950/80 px-5 py-1.5 text-sm font-bold text-amber-300 backdrop-blur">
             开战！麻神力攻学院 · 麻神竞技场
           </div>
         </div>
 
         {/* Right Login Card */}
         <div className="col-span-6">
-          <div className="rounded-2xl border border-emerald-500/30 bg-slate-950/88 p-6 shadow-2xl backdrop-blur-md">
-            <div className="mb-4 flex items-center gap-3">
-              <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-400 ring-1 ring-emerald-500/40">
-                <Sparkles className="h-5 w-5" />
+          <div className="rounded-3xl border border-emerald-500/30 bg-slate-950/88 p-7 shadow-2xl backdrop-blur-md">
+            <div className="mb-4 flex items-center gap-3.5">
+              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-400 ring-1 ring-emerald-500/40">
+                <Sparkles className="h-6 w-6" />
               </div>
               <div>
-                <h1 className="text-xl font-bold tracking-wide text-white">开战！麻神力攻学院</h1>
-                <p className="text-xs text-slate-400">4 人英雄技能 + 策略卡牌血战麻将</p>
+                <h1 className="text-2xl font-black tracking-wide text-white">开战！麻神力攻学院</h1>
+                <p className="text-sm text-slate-300">4 人英雄技能 + 策略卡牌血战麻将</p>
               </div>
             </div>
 
             {autoReconnecting && (
-              <div className="mb-4 rounded-lg border border-sky-500/40 bg-sky-500/15 px-3 py-2 text-xs text-sky-200">
+              <div className="mb-4 rounded-lg border border-sky-500/40 bg-sky-500/15 px-3.5 py-2.5 text-sm text-sky-200">
                 正在为你自动登录...
               </div>
             )}
@@ -125,7 +125,7 @@ export function LoginScreen() {
               {busy ? '正在进入学院...' : '快速体验（免注册立即开玩）'}
             </button>
 
-            <div className="mb-3 flex items-center gap-3 text-[11px] text-slate-500">
+            <div className="mb-3 flex items-center gap-3 text-xs text-slate-400">
               <div className="h-px flex-1 bg-slate-800" />
               <span>或使用正式账号</span>
               <div className="h-px flex-1 bg-slate-800" />
@@ -167,7 +167,7 @@ export function LoginScreen() {
 
             <form onSubmit={handleSubmit} className="space-y-3">
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-300">用户名</label>
+                <label className="mb-1 block text-sm font-medium text-slate-200">用户名</label>
                 <input
                   type="text"
                   autoComplete="username"
@@ -175,12 +175,12 @@ export function LoginScreen() {
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   placeholder="3~24 位字母、数字、下划线或点号"
-                  className="w-full rounded-xl border border-slate-700 bg-slate-900/90 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+                  className="w-full rounded-xl border border-slate-700 bg-slate-900/90 px-3.5 py-2.5 text-base text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
                 />
               </div>
 
               <div>
-                <label className="mb-1 block text-xs font-medium text-slate-300">密码</label>
+                <label className="mb-1 block text-sm font-medium text-slate-200">密码</label>
                 <div className="relative">
                   <input
                     type={showPassword ? 'text' : 'password'}
@@ -190,22 +190,22 @@ export function LoginScreen() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder={mode === 'register' ? '请设置 8~64 位密码' : '请输入密码'}
-                    className="w-full rounded-xl border border-slate-700 bg-slate-900/90 px-3.5 py-2.5 pr-10 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+                    className="w-full rounded-xl border border-slate-700 bg-slate-900/90 px-3.5 py-2.5 pr-11 text-base text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
                   />
                   <button
                     type="button"
                     onClick={() => setShowPassword((v) => !v)}
-                    className="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200"
+                    className="absolute right-3 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-200"
                     aria-label={showPassword ? '隐藏密码' : '显示密码'}
                   >
-                    {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    {showPassword ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
                   </button>
                 </div>
               </div>
 
               {mode === 'register' && (
                 <div>
-                  <label className="mb-1 block text-xs font-medium text-slate-300">
+                  <label className="mb-1 block text-sm font-medium text-slate-200">
                     展示昵称（可选）
                   </label>
                   <input
@@ -213,13 +213,13 @@ export function LoginScreen() {
                     value={nickname}
                     onChange={(e) => setNickname(e.target.value)}
                     placeholder="对外显示，2~16 字符，之后可随时修改"
-                    className="w-full rounded-xl border border-slate-700 bg-slate-900/90 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+                    className="w-full rounded-xl border border-slate-700 bg-slate-900/90 px-3.5 py-2.5 text-base text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
                   />
                 </div>
               )}
 
               {lastError && (
-                <div className="flex items-start gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-xs text-rose-200">
+                <div className="flex items-start gap-2 rounded-xl border border-rose-500/40 bg-rose-500/10 p-3 text-sm text-rose-200">
                   <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-rose-400" />
                   <span>{lastError}</span>
                 </div>

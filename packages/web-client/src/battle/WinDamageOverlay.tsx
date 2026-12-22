@@ -36,7 +36,7 @@ interface WinDamageOverlayProps {
 
 /**
  * 按当前弹性舞台宽度（1600~1800）动态计算 4 家 SeatCard 的归一化锚点（0..100 SVG viewBox）
- * 适配 52px header + 696px main + 152px footer 一体化底栏布局：
+ * 适配 56px header + 692px main + 152px footer 一体化底栏布局与放大名牌（336px / 324px）：
  * - 0: 自家（左下，跟随 footer max-w-[1720px] 居中容器）
  * - 1: 下家（右中，跟随 edgeInset）
  * - 2: 对家（左上，跟随 edgeInset）
@@ -45,14 +45,14 @@ interface WinDamageOverlayProps {
 function calcSeatAnchors(stageWidth: number): Record<0 | 1 | 2 | 3, { x: number; y: number }> {
   const safeW = Math.max(1, stageWidth);
   const edgeInset = calcBattleEdgeInset(safeW);
-  const sideX = ((edgeInset + 143) / safeW) * 100;
+  const sideX = ((edgeInset + 168) / safeW) * 100;
   const footerInnerLeft = Math.max(16, (safeW - 1720) / 2);
-  const selfX = ((footerInnerLeft + 152) / safeW) * 100;
+  const selfX = ((footerInnerLeft + 162) / safeW) * 100;
   return {
     0: { x: selfX, y: 91.5 },
-    1: { x: 100 - sideX, y: 44.4 },
-    2: { x: sideX, y: 13.5 },
-    3: { x: sideX, y: 44.4 },
+    1: { x: 100 - sideX, y: 44.7 },
+    2: { x: sideX, y: 14.5 },
+    3: { x: sideX, y: 44.7 },
   };
 }
 
@@ -318,21 +318,21 @@ export function WinDamageOverlay({ event, selfSeat, seatNicknames }: WinDamageOv
             initial={{ y: -28, opacity: 0, scale: 0.9 }}
             animate={{ y: 0, opacity: [0, 1, 1, 0], scale: [0.9, 1, 1, 0.96] }}
             transition={{ duration: 2.35, times: [0, 0.12, 0.82, 1], ease: 'easeOut' }}
-            className="absolute left-1/2 top-[60px] flex -translate-x-1/2 items-center gap-2.5 rounded-full border-2 border-amber-300/85 bg-slate-950/95 px-5 py-1.5 shadow-[0_12px_36px_rgba(0,0,0,0.9)] backdrop-blur-md"
+            className="absolute left-1/2 top-[64px] flex -translate-x-1/2 items-center gap-3 rounded-full border-2 border-amber-300/85 bg-slate-950/95 px-6 py-2 shadow-[0_12px_36px_rgba(0,0,0,0.9)] backdrop-blur-md"
           >
             <span
-              className={`rounded-full bg-gradient-to-r px-2.5 py-0.5 text-[11px] font-black text-white shadow ${palette.badgeGrad}`}
+              className={`rounded-full bg-gradient-to-r px-3 py-0.5 text-sm font-black text-white shadow ${palette.badgeGrad}`}
             >
               {isTsumo ? '自摸' : '荣和'} · {palette.label}
             </span>
-            <span className="text-xs font-bold text-white">
+            <span className="text-sm font-bold text-white">
               {seatNicknames[event.winnerSeat] || `座位${event.winnerSeat}`}
             </span>
-            <span className="font-mono text-sm font-black text-rose-300">
+            <span className="font-mono text-base font-black text-rose-300">
               总伤 {formatX10(totalDamageX10)}
             </span>
             {event.coinReward > 0n && (
-              <span className="font-mono text-xs font-black text-amber-300">
+              <span className="font-mono text-sm font-black text-amber-300">
                 +{event.coinReward.toString()} 雀币
               </span>
             )}

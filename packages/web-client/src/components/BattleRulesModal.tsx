@@ -133,14 +133,14 @@ export function BattleRulesModal({ onClose }: BattleRulesModalProps) {
   ];
 
   return (
-    <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
-      <div className="flex h-[620px] w-[880px] flex-col overflow-hidden rounded-2xl border-2 border-rose-500 bg-zinc-950/96 shadow-[0_0_50px_rgba(244,63,94,0.35)]">
+    <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/82 p-4 backdrop-blur-sm">
+      <div className="flex h-[640px] w-[1120px] flex-col overflow-hidden rounded-3xl border-2 border-rose-500 bg-zinc-950/96 shadow-[0_0_50px_rgba(244,63,94,0.35)]">
         {/* Header */}
-        <div className="flex shrink-0 items-center justify-between border-b border-zinc-800 bg-gradient-to-r from-rose-950/70 via-zinc-950 to-zinc-950 px-5 py-3.5">
-          <div className="flex items-center gap-2.5">
-            <Swords className="h-5 w-5 text-rose-400" />
-            <h3 className="text-base font-black tracking-wide text-white">战斗规则手册</h3>
-            <span className="rounded-full border border-rose-500/40 bg-rose-500/15 px-2 py-0.5 text-[10px] font-bold text-rose-300">
+        <div className="flex shrink-0 items-center justify-between border-b border-zinc-800 bg-gradient-to-r from-rose-950/70 via-zinc-950 to-zinc-950 px-6 py-4">
+          <div className="flex items-center gap-3">
+            <Swords className="h-6 w-6 text-rose-400" />
+            <h3 className="text-xl font-black tracking-wide text-white">战斗规则手册</h3>
+            <span className="rounded-full border border-rose-500/40 bg-rose-500/15 px-2.5 py-0.5 text-xs font-bold text-rose-300">
               学院实战指南
             </span>
           </div>
@@ -160,7 +160,7 @@ export function BattleRulesModal({ onClose }: BattleRulesModalProps) {
               key={id}
               type="button"
               onClick={() => setTab(id)}
-              className={`inline-flex items-center gap-1.5 rounded-xl border px-4 py-2 text-sm font-bold transition ${
+              className={`inline-flex items-center gap-2 rounded-xl border px-5 py-2.5 text-base font-bold transition ${
                 tab === id
                   ? 'border-rose-400 bg-rose-600/25 text-white shadow-[0_0_14px_rgba(244,63,94,0.35)]'
                   : 'border-zinc-800 bg-zinc-900 text-slate-400 hover:border-zinc-700 hover:text-slate-200'
@@ -176,34 +176,34 @@ export function BattleRulesModal({ onClose }: BattleRulesModalProps) {
         <div className="flex-1 overflow-y-auto p-5">
           {tab === 'basics' && (
             <div className="grid grid-cols-2 gap-4">
-              <div className="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-4 space-y-2">
-                <h4 className="text-sm font-black text-amber-300">1. 血战到底 · 扣血淘汰制</h4>
-                <p className="text-xs leading-relaxed text-slate-300">
+              <div className="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-5 space-y-2.5">
+                <h4 className="text-base font-black text-amber-300">1. 血战到底 · 扣血淘汰制</h4>
+                <p className="text-sm leading-relaxed text-slate-200">
                   4 名学院雀士同台竞技，每人携带各自英雄的专属血量（HP）。每次和牌会对对手造成伤害——
                   <b className="text-white">荣和</b>精准打击点炮者，<b className="text-white">自摸</b>则向所有仍在场的对手造成伤害。
                 </p>
-                <p className="text-xs leading-relaxed text-slate-300">
+                <p className="text-sm leading-relaxed text-slate-200">
                   血量降至 0 以下即刻出局淘汰，其余存活者继续血战，直至场上仅剩最后 1 名胜者！
                 </p>
               </div>
 
-              <div className="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-4 space-y-2">
-                <h4 className="text-sm font-black text-emerald-300">2. 和牌连战与上贡机制</h4>
-                <p className="text-xs leading-relaxed text-slate-300">
+              <div className="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-5 space-y-2.5">
+                <h4 className="text-base font-black text-emerald-300">2. 和牌连战与上贡机制</h4>
+                <p className="text-sm leading-relaxed text-slate-200">
                   单次和牌不会立刻结束本局！和牌后对手可向和牌者上贡 1 张手牌供其选择是否交换，随后继续留在牌桌上作战，直到淘汰分出胜负或牌山摸空。
                 </p>
               </div>
 
-              <div className="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-4 space-y-2">
-                <h4 className="text-sm font-black text-sky-300">3. 番数越高 · 伤害越炸裂</h4>
-                <p className="text-xs leading-relaxed text-slate-300">
+              <div className="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-5 space-y-2.5">
+                <h4 className="text-base font-black text-sky-300">3. 番数越高 · 伤害越炸裂</h4>
+                <p className="text-sm leading-relaxed text-slate-200">
                   基础和牌即可造成保底伤害；凑出断幺九、碰碰胡、七对子、清一色或役满等高番牌型，再配合英雄专属技与增伤雀卡，能一举打出扭转战局的爆发伤害。
                 </p>
               </div>
 
-              <div className="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-4 space-y-2">
-                <h4 className="text-sm font-black text-rose-300">4. 牌山摸空与荒牌流局</h4>
-                <p className="text-xs leading-relaxed text-slate-300">
+              <div className="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-5 space-y-2.5">
+                <h4 className="text-base font-black text-rose-300">4. 牌山摸空与荒牌流局</h4>
+                <p className="text-sm leading-relaxed text-slate-200">
                   若牌山余牌全部摸完仍有多名雀士存活，则本局荒牌，自动洗牌进入下一局并轮转庄家与门风，所有人的当前 HP 会延续到下一局继续决战。
                 </p>
               </div>
@@ -226,25 +226,25 @@ export function BattleRulesModal({ onClose }: BattleRulesModalProps) {
                       key={item.step}
                       className="rounded-xl border border-zinc-800 bg-zinc-950/80 p-3 space-y-1"
                     >
-                      <span className="text-xs font-black text-rose-400">第 {Number(item.step)} 步</span>
-                      <div className="text-xs font-black text-white">{item.title}</div>
-                      <p className="text-[11px] leading-relaxed text-slate-400">{item.desc}</p>
+                      <span className="text-sm font-black text-rose-400">第 {Number(item.step)} 步</span>
+                      <div className="text-sm font-black text-white">{item.title}</div>
+                      <p className="text-xs leading-relaxed text-slate-300">{item.desc}</p>
                     </div>
                   ))}
                 </div>
               </div>
 
               <div className="grid grid-cols-2 gap-4">
-                <div className="rounded-2xl border border-amber-500/35 bg-amber-500/10 p-4 space-y-1.5">
-                  <h4 className="text-sm font-black text-amber-200">什么是「安全牌」？</h4>
-                  <p className="text-xs leading-relaxed text-slate-200">
+                <div className="rounded-2xl border border-amber-500/35 bg-amber-500/10 p-5 space-y-2">
+                  <h4 className="text-base font-black text-amber-200">什么是「安全牌」？</h4>
+                  <p className="text-sm leading-relaxed text-slate-100">
                     切牌前点击「安全牌」按钮或直接<b>右键手牌</b>，最多可将 4 张关键手牌加上金盾保护。带有金盾的安全牌免疫对手的换牌与验牌技能，助你稳稳守住听牌张！
                   </p>
                 </div>
 
-                <div className="rounded-2xl border border-emerald-500/35 bg-emerald-500/10 p-4 space-y-1.5">
-                  <h4 className="text-sm font-black text-emerald-200">快捷操作小贴士</h4>
-                  <ul className="space-y-1 text-xs text-slate-200 list-disc pl-4">
+                <div className="rounded-2xl border border-emerald-500/35 bg-emerald-500/10 p-5 space-y-2">
+                  <h4 className="text-base font-black text-emerald-200">快捷操作小贴士</h4>
+                  <ul className="space-y-1.5 text-sm text-slate-100 list-disc pl-4">
                     <li><b>单击抬牌 / 双击切牌</b>：鼠标悬停在带「听」金标的牌上可查看听牌种类与剩余枚数。</li>
                     <li><b>点击左下自身头像</b>：随时弹出角色专属表情包互动。</li>
                     <li><b>鼠标悬浮任意头像</b>：随时查看自己或对手的英雄技能说明。</li>
@@ -256,16 +256,16 @@ export function BattleRulesModal({ onClose }: BattleRulesModalProps) {
 
           {tab === 'skills' && (
             <div className="grid grid-cols-2 gap-4">
-              <div className="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-4 space-y-2">
-                <h4 className="text-sm font-black text-amber-300">AP 能量机制</h4>
-                <p className="text-xs leading-relaxed text-slate-300">
+              <div className="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-5 space-y-2">
+                <h4 className="text-base font-black text-amber-300">AP 能量机制</h4>
+                <p className="text-sm leading-relaxed text-slate-200">
                   每次轮到你的回合开始时，自动获得 1 点 AP（上限 5 点）。发动雀卡、英雄主动技或在抽卡阶段刷新候选卡均需消耗对应 AP，合理规划节奏是取胜关键。
                 </p>
               </div>
 
-              <div className="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-4 space-y-2">
-                <h4 className="text-sm font-black text-rose-300">英雄专属流派</h4>
-                <ul className="space-y-1 text-xs leading-relaxed text-slate-300">
+              <div className="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-5 space-y-2">
+                <h4 className="text-base font-black text-rose-300">英雄专属流派</h4>
+                <ul className="space-y-1.5 text-sm leading-relaxed text-slate-200">
                   <li><b className="text-rose-300">小幺（川麻定缺）</b>：换三张定缺、高攻强压，主打快节奏猛攻。</li>
                   <li><b className="text-sky-300">汐金（闽麻炼金）</b>：操控「金」牌百搭与三金倒，擅长反制抢牌。</li>
                   <li><b className="text-amber-300">咯哒（贵州捉鸡）</b>：冲锋鸡全场爆伤、翻鸡与生蛋回 AP。</li>
@@ -273,9 +273,9 @@ export function BattleRulesModal({ onClose }: BattleRulesModalProps) {
                 </ul>
               </div>
 
-              <div className="col-span-2 rounded-2xl border border-zinc-800 bg-zinc-900/80 p-4 space-y-2">
-                <h4 className="text-sm font-black text-sky-300">五大系别技能雀卡（备用区上限 3 张）</h4>
-                <div className="grid grid-cols-5 gap-2.5 text-[11px]">
+              <div className="col-span-2 rounded-2xl border border-zinc-800 bg-zinc-900/80 p-5 space-y-2.5">
+                <h4 className="text-base font-black text-sky-300">五大系别技能雀卡（备用区上限 3 张）</h4>
+                <div className="grid grid-cols-5 gap-3 text-sm">
                   {[
                     { name: '谋系', color: 'text-violet-300', desc: '换牌、重开、控牌山，主动重塑手牌结构' },
                     { name: '战系', color: 'text-rose-300', desc: '增伤、易伤、破防，让和牌一击必杀' },
@@ -302,19 +302,19 @@ export function BattleRulesModal({ onClose }: BattleRulesModalProps) {
                 >
                   <div className="flex flex-wrap items-center justify-between gap-2">
                     <div className="flex items-center gap-2">
-                      <span className="text-sm font-black text-white">{yk.name}</span>
-                      <span className="rounded-full bg-amber-500/20 px-2 py-0.5 font-mono text-[11px] font-black text-amber-300">
+                      <span className="text-base font-black text-white">{yk.name}</span>
+                      <span className="rounded-full bg-amber-500/20 px-2.5 py-0.5 font-mono text-xs font-black text-amber-300">
                         {yk.fan}
                       </span>
                     </div>
-                    <span className="text-xs text-slate-400">{yk.desc}</span>
+                    <span className="text-sm text-slate-300">{yk.desc}</span>
                   </div>
                   <div className="flex flex-wrap items-center pt-1">
                     {yk.tiles.map(([suit, rank], idx) => (
                       <TileSprite
                         key={idx}
                         tile={makeDemoTile(suit, rank, idx)}
-                        size="sm"
+                        size="md"
                         variant="flat"
                       />
                     ))}

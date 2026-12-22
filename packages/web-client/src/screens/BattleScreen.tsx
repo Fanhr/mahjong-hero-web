@@ -601,10 +601,10 @@ function BattleStageContent() {
         }}
       />
 
-      {/* ============ 顶部精简信息条（锁定 52px 高度，放大触控热区） ============ */}
-      <header className="relative z-30 flex h-[52px] shrink-0 items-center justify-between gap-3 px-5 pt-1.5">
+      {/* ============ 顶部精简信息条（锁定 56px 高度，放大触控热区与字号） ============ */}
+      <header className="relative z-30 flex h-[56px] shrink-0 items-center justify-between gap-3 px-5 pt-1.5">
         {/* 左上：局次与阶段胶囊 */}
-        <div className="flex h-[40px] items-center gap-2.5 rounded-full border border-amber-300/30 bg-slate-950/80 px-4 text-sm backdrop-blur-md">
+        <div className="flex h-[44px] items-center gap-2.5 rounded-full border border-amber-300/30 bg-slate-950/80 px-4 text-base backdrop-blur-md">
           <span className="font-black text-amber-300">
             {windName(stateSync.prevalentWind)} {stateSync.roundInWind} 局
           </span>
@@ -619,7 +619,7 @@ function BattleStageContent() {
         {/* 中上：轻提示 / 错因提示横幅（全视口宽度均可见） */}
         {(bannerText || (lastActionAck && lastActionAck.code !== CommonProto.ErrorCode.ERR_OK)) && (
           <div
-            className={`flex h-[40px] max-w-lg items-center truncate rounded-full border px-5 text-sm font-bold shadow backdrop-blur ${
+            className={`flex h-[44px] max-w-xl items-center truncate rounded-full border px-5 text-base font-bold shadow backdrop-blur ${
               lastActionAck && lastActionAck.code !== CommonProto.ErrorCode.ERR_OK
                 ? 'border-amber-400/70 bg-amber-950/90 text-amber-200'
                 : 'border-emerald-400/35 bg-slate-950/80 text-emerald-200'
@@ -634,21 +634,21 @@ function BattleStageContent() {
           <AudioControlButton />
           <button
             onClick={() => setShowLogDrawer((v) => !v)}
-            className={`inline-flex h-[40px] items-center gap-1.5 rounded-full border px-4 text-sm font-bold backdrop-blur transition ${
+            className={`inline-flex h-[44px] items-center gap-1.5 rounded-full border px-4 text-base font-bold backdrop-blur transition ${
               showLogDrawer
                 ? 'border-sky-400/70 bg-sky-500/20 text-sky-200'
                 : 'border-slate-700/80 bg-slate-950/75 text-slate-200 hover:text-white'
             }`}
           >
-            <ScrollText className="h-4 w-4 text-sky-300" />
+            <ScrollText className="h-5 w-5 text-sky-300" />
             战报 ({battleLogs.length})
           </button>
           {IS_DEV_TOOLS_ENABLED && (
             <button
               onClick={() => setDevDrawerOpen(true)}
-              className="inline-flex h-[40px] items-center gap-1.5 rounded-full border border-slate-700/80 bg-slate-950/75 px-4 text-sm font-bold text-slate-200 backdrop-blur hover:text-white"
+              className="inline-flex h-[44px] items-center gap-1.5 rounded-full border border-slate-700/80 bg-slate-950/75 px-4 text-base font-bold text-slate-200 backdrop-blur hover:text-white"
             >
-              <Wrench className="h-4 w-4 text-emerald-400" />
+              <Wrench className="h-5 w-5 text-emerald-400" />
               诊断
             </button>
           )}
@@ -657,16 +657,16 @@ function BattleStageContent() {
               sfx.play('click', 0.65);
               setShowExitConfirm(true);
             }}
-            className="inline-flex h-[40px] items-center gap-1.5 rounded-full border border-slate-700/80 bg-slate-950/75 px-4 text-sm font-bold text-slate-200 backdrop-blur hover:border-rose-500/50 hover:text-rose-200"
+            className="inline-flex h-[44px] items-center gap-1.5 rounded-full border border-slate-700/80 bg-slate-950/75 px-4 text-base font-bold text-slate-200 backdrop-blur hover:border-rose-500/50 hover:text-rose-200"
           >
-            <LogOut className="h-4 w-4" />
+            <LogOut className="h-5 w-5" />
             大厅
           </button>
         </div>
       </header>
 
-      {/* ============ 中央 2.5D 雀魂牌桌主舞台 + 四角名牌（锁定 696px 高度） ============ */}
-      <main className="relative z-10 flex h-[696px] shrink-0 items-center justify-center overflow-visible px-3">
+      {/* ============ 中央 2.5D 雀魂牌桌主舞台 + 四角名牌（锁定 692px 高度） ============ */}
+      <main className="relative z-10 flex h-[692px] shrink-0 items-center justify-center overflow-visible px-3">
         {/* 2.5D 透视麻将桌本体 */}
         <MahjongTable25D
           stateSync={stateSync}
@@ -717,16 +717,16 @@ function BattleStageContent() {
           </div>
         )}
 
-        {/* 新手局 · 醒目中央浮窗教官指导（有中央弹窗时自动上移顶部居中避免遮挡；支持语音重播与折叠） */}
+        {/* 新手局 · 醒目中央浮窗教官指导（有中央弹窗时自动上移顶部居中避免遮挡；放大字体与触控热区） */}
         {isTutorialMatch && introSlideIdx === null && (
           coachCollapsed ? (
-            <div className="pointer-events-auto absolute left-1/2 top-2 z-[56] flex h-[46px] -translate-x-1/2 items-center gap-2.5 rounded-full border-2 border-amber-400/90 bg-slate-950/95 px-4 shadow-[0_10px_28px_rgba(0,0,0,0.85),0_0_20px_rgba(251,191,36,0.28)] backdrop-blur-md">
+            <div className="pointer-events-auto absolute left-1/2 top-2 z-[56] flex h-[50px] -translate-x-1/2 items-center gap-3 rounded-full border-2 border-amber-400/90 bg-slate-950/95 px-5 shadow-[0_10px_28px_rgba(0,0,0,0.85),0_0_20px_rgba(251,191,36,0.28)] backdrop-blur-md">
               <img
                 src={tutorialGuide?.speakerHeroId ? getHeroArt(tutorialGuide.speakerHeroId).avatar : BATTLE_UI.npcTeaching}
                 alt={tutorialGuide?.speaker ?? '爱麻鹅教官'}
-                className="h-7 w-7 rounded-full border border-amber-300/70 object-cover object-top"
+                className="h-8 w-8 rounded-full border border-amber-300/70 object-cover object-top"
               />
-              <span className="rounded bg-amber-400 px-2 py-0.5 text-xs font-black text-slate-950">
+              <span className="rounded bg-amber-400 px-2.5 py-0.5 text-sm font-black text-slate-950">
                 {tutorialGuide ? tutorialGuide.roundLabel : '入学实战演练'}
               </span>
               {tutorialGuide?.voiceUrl && (
@@ -734,7 +734,7 @@ function BattleStageContent() {
                   type="button"
                   title="重播本步配音"
                   onClick={() => sfx.playTutorialVoice(tutorialGuide.voiceUrl!)}
-                  className="inline-flex h-8 w-8 items-center justify-center rounded-full border border-amber-400/60 bg-amber-500/20 text-amber-200 hover:bg-amber-500/35"
+                  className="inline-flex h-9 w-9 items-center justify-center rounded-full border border-amber-400/60 bg-amber-500/20 text-amber-200 hover:bg-amber-500/35"
                 >
                   <Volume2 className="h-4 w-4" />
                 </button>
@@ -742,45 +742,45 @@ function BattleStageContent() {
               <button
                 type="button"
                 onClick={() => setCoachCollapsed(false)}
-                className="inline-flex h-8 items-center gap-1 rounded-full bg-amber-500/20 px-3 text-xs font-black text-amber-100 hover:bg-amber-500/30"
+                className="inline-flex h-9 items-center gap-1 rounded-full bg-amber-500/20 px-3.5 text-base font-black text-amber-100 hover:bg-amber-500/30"
               >
                 <ChevronDown className="h-4 w-4" />
                 展开教官指引
               </button>
             </div>
           ) : !tutorialGuide ? (
-            <div className="pointer-events-auto absolute left-1/2 top-3 z-[46] flex -translate-x-1/2 items-center gap-2.5 rounded-full border border-amber-400/75 bg-slate-950/92 px-4 py-1.5 shadow-[0_12px_28px_rgba(0,0,0,0.82)] backdrop-blur-md">
+            <div className="pointer-events-auto absolute left-1/2 top-3 z-[46] flex -translate-x-1/2 items-center gap-3 rounded-full border border-amber-400/75 bg-slate-950/92 px-5 py-2 shadow-[0_12px_28px_rgba(0,0,0,0.82)] backdrop-blur-md">
               <img
                 src={BATTLE_UI.npcTeaching}
                 alt="爱麻鹅教官"
-                className="h-7 w-7 rounded-full border border-amber-300/65 object-cover object-top"
+                className="h-8 w-8 rounded-full border border-amber-300/65 object-cover object-top"
               />
-              <span className="text-sm font-bold text-amber-100">
+              <span className="text-base font-bold text-amber-100">
                 爱麻鹅教官：对手行动中，请观察场上局势变化...
               </span>
             </div>
           ) : (
             <div
-              className={`pointer-events-auto absolute left-1/2 -translate-x-1/2 flex items-start gap-3 rounded-2xl border-2 border-amber-400/90 bg-slate-950/95 px-4 py-2.5 shadow-[0_18px_48px_rgba(0,0,0,0.88),0_0_28px_rgba(251,191,36,0.28)] backdrop-blur-md transition-all duration-200 ${
+              className={`pointer-events-auto absolute left-1/2 -translate-x-1/2 flex items-start gap-4 rounded-2xl border-2 border-amber-400/90 bg-slate-950/95 px-5 py-3.5 shadow-[0_18px_48px_rgba(0,0,0,0.88),0_0_28px_rgba(251,191,36,0.28)] backdrop-blur-md transition-all duration-200 ${
                 hasBlockingCenterModal
-                  ? 'top-2 z-[56] w-[740px]'
+                  ? 'top-2 z-[56] w-[900px]'
                   : activeSeatTargeting
-                    ? 'top-[106px] z-[46] w-[640px]'
-                    : 'top-[15%] z-[46] w-[640px]'
+                    ? 'top-[108px] z-[46] w-[840px]'
+                    : 'top-[13%] z-[46] w-[840px]'
               }`}
             >
               <img
                 src={tutorialGuide.speakerHeroId ? getHeroArt(tutorialGuide.speakerHeroId).avatar : BATTLE_UI.npcTeaching}
                 alt={tutorialGuide.speaker}
-                className="h-16 w-16 shrink-0 rounded-xl border-2 border-amber-300/75 bg-slate-900 object-cover object-top shadow-md"
+                className="h-20 w-20 shrink-0 rounded-xl border-2 border-amber-300/75 bg-slate-900 object-cover object-top shadow-md"
               />
               <div className="min-w-0 flex-1">
                 <div className="flex items-center justify-between gap-2">
-                  <div className="flex min-w-0 items-center gap-2">
-                    <span className="truncate rounded-md bg-amber-400 px-2 py-0.5 text-xs font-black tracking-wide text-slate-950">
+                  <div className="flex min-w-0 items-center gap-2.5">
+                    <span className="truncate rounded-md bg-amber-400 px-2.5 py-1 text-sm font-black tracking-wide text-slate-950">
                       {tutorialGuide.roundLabel}
                     </span>
-                    <span className="shrink-0 text-xs font-extrabold text-emerald-300">
+                    <span className="shrink-0 text-base font-extrabold text-emerald-300">
                       {tutorialGuide.speaker}
                     </span>
                   </div>
@@ -789,18 +789,18 @@ function BattleStageContent() {
                       <button
                         type="button"
                         onClick={() => sfx.playTutorialVoice(tutorialGuide.voiceUrl!)}
-                        className="inline-flex h-[34px] items-center gap-1 rounded-lg border border-amber-400/60 bg-amber-500/20 px-3 text-xs font-bold text-amber-200 transition hover:bg-amber-500/35"
+                        className="inline-flex h-[40px] items-center gap-1.5 rounded-lg border border-amber-400/60 bg-amber-500/20 px-4 text-sm font-bold text-amber-200 transition hover:bg-amber-500/35"
                       >
-                        <Volume2 className="h-3.5 w-3.5" />
+                        <Volume2 className="h-4 w-4" />
                         重播语音
                       </button>
                     )}
                     <button
                       type="button"
                       onClick={() => setCoachCollapsed(true)}
-                      className="inline-flex h-[34px] items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-3 text-xs font-bold text-slate-300 transition hover:border-slate-500 hover:text-white"
+                      className="inline-flex h-[40px] items-center gap-1 rounded-lg border border-slate-700 bg-slate-900 px-4 text-sm font-bold text-slate-300 transition hover:border-slate-500 hover:text-white"
                     >
-                      <ChevronUp className="h-3.5 w-3.5" />
+                      <ChevronUp className="h-4 w-4" />
                       收起
                     </button>
                   </div>
@@ -808,15 +808,15 @@ function BattleStageContent() {
 
                 {tutorialGuide.voiceText ? (
                   <>
-                    <p className="mt-1.5 text-[13px] font-semibold leading-relaxed text-amber-50/95">
+                    <p className="mt-2 text-lg font-bold leading-relaxed text-amber-50/95">
                       “{tutorialGuide.voiceText}”
                     </p>
-                    <div className="mt-1.5 rounded-xl border border-amber-400/50 bg-amber-500/15 px-3 py-1.5 text-[13px] font-black leading-snug text-amber-200">
+                    <div className="mt-2 rounded-xl border border-amber-400/50 bg-amber-500/15 px-4 py-2 text-lg font-black leading-snug text-amber-200">
                       ▶ {tutorialGuide.coachText}
                     </div>
                   </>
                 ) : (
-                  <div className="mt-2 rounded-xl border border-amber-400/50 bg-amber-500/15 px-3 py-2 text-[14px] font-black leading-snug text-amber-100">
+                  <div className="mt-2.5 rounded-xl border border-amber-400/50 bg-amber-500/15 px-4 py-2.5 text-lg font-black leading-snug text-amber-100">
                     ▶ {tutorialGuide.coachText}
                   </div>
                 )}
@@ -927,26 +927,26 @@ function BattleStageContent() {
           </div>
         )}
 
-        {/* 左下角非遮挡战报抽屉（打开时贴在左下角，绝不挡住右侧下家名牌！） */}
+        {/* 左下角非遮挡战报抽屉（打开时贴在左下角，放大字体与宽度） */}
         {showLogDrawer && (
           <aside
             style={{ left: `${edgeInset}px` }}
-            className="absolute bottom-2 z-30 flex max-h-60 w-80 flex-col overflow-hidden rounded-2xl border border-slate-700/90 bg-slate-950/92 shadow-2xl backdrop-blur"
+            className="absolute bottom-2 z-30 flex max-h-[340px] w-[440px] flex-col overflow-hidden rounded-2xl border border-slate-700/90 bg-slate-950/94 shadow-2xl backdrop-blur"
           >
-            <div className="flex items-center justify-between border-b border-slate-800 px-3 py-1.5 text-xs font-bold text-white">
-              <span className="flex items-center gap-1.5">
-                <MessageSquare className="h-3.5 w-3.5 text-sky-400" />
+            <div className="flex items-center justify-between border-b border-slate-800 px-4 py-2.5 text-base font-black text-white">
+              <span className="flex items-center gap-2">
+                <MessageSquare className="h-4 w-4 text-sky-400" />
                 实时战报
               </span>
-              <button onClick={() => setShowLogDrawer(false)} className="text-slate-400 hover:text-white">
+              <button onClick={() => setShowLogDrawer(false)} className="rounded-lg px-2 py-1 text-sm font-bold text-slate-400 hover:bg-slate-800 hover:text-white">
                 收起
               </button>
             </div>
-            <div className="flex-1 overflow-y-auto p-2 text-[11px] space-y-1">
+            <div className="flex-1 overflow-y-auto p-3 text-sm space-y-1.5">
               {battleLogs.map((log) => (
                 <div
                   key={log.id}
-                  className={`rounded-lg px-2 py-1 ${
+                  className={`rounded-lg px-3 py-1.5 leading-snug ${
                     log.tone === 'win'
                       ? 'bg-amber-500/15 text-amber-200'
                       : log.tone === 'damage'
@@ -958,7 +958,7 @@ function BattleStageContent() {
                             : 'bg-slate-900/90 text-slate-300'
                   }`}
                 >
-                  <span className="mr-1 font-mono text-[9px] opacity-60">{log.at}</span>
+                  <span className="mr-1.5 font-mono text-xs opacity-65">{log.at}</span>
                   {log.text}
                 </div>
               ))}
@@ -966,23 +966,23 @@ function BattleStageContent() {
           </aside>
         )}
 
-        {/* 《雀魂》悬停听牌浮窗（位于底部浮动操作栏上方，绝不遮挡按钮） */}
+        {/* 《雀魂》悬停听牌浮窗（位于底部浮动操作栏上方，放大便于移动端阅读） */}
         {activeWaitSummary && (
-          <div className="pointer-events-none absolute bottom-[68px] left-1/2 z-30 flex -translate-x-1/2 items-center gap-3 rounded-2xl border border-amber-400/70 bg-slate-950/92 px-4 py-2 shadow-2xl backdrop-blur-md">
-            <div className="text-xs">
-              <div className="font-black text-amber-300">听牌提示</div>
-              <div className="font-mono text-[11px] text-emerald-300">共余 {activeWaitSummary.totalRemaining} 张</div>
+          <div className="pointer-events-none absolute bottom-[68px] left-1/2 z-30 flex -translate-x-1/2 items-center gap-4 rounded-2xl border-2 border-amber-400/75 bg-slate-950/94 px-5 py-3 shadow-2xl backdrop-blur-md">
+            <div>
+              <div className="text-base font-black text-amber-300">听牌提示</div>
+              <div className="font-mono text-sm font-bold text-emerald-300">共余 {activeWaitSummary.totalRemaining} 张</div>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2.5">
               {activeWaitSummary.waits.map((w: { kindIndex: number; remaining: number }) => (
                 <div key={w.kindIndex} className="flex flex-col items-center">
                   <img
                     src={getTileArtByKind(w.kindIndex)}
                     alt={tileNameFromKind(w.kindIndex)}
-                    className="h-11 w-8 object-contain drop-shadow"
+                    className="h-14 w-11 object-contain drop-shadow"
                   />
                   <span
-                    className={`mt-0.5 font-mono text-[11px] font-bold ${
+                    className={`mt-0.5 font-mono text-sm font-black ${
                       w.remaining > 0 ? 'text-amber-200' : 'text-rose-400'
                     }`}
                   >
@@ -1305,7 +1305,7 @@ function BattleStageContent() {
                       <div className="pointer-events-none absolute bottom-full right-0 z-50 mb-3 flex flex-col items-center gap-1.5 rounded-2xl border-2 border-amber-300/75 bg-slate-950/94 p-2 shadow-[0_22px_64px_rgba(0,0,0,0.92)] backdrop-blur-md">
                         <SkillCardView card={row} cardId={cid} size="lg" />
                         <span
-                          className={`rounded-full px-3 py-0.5 text-xs font-black ${
+                          className={`rounded-full px-4 py-1 text-sm font-black ${
                             isTargetingThisCard
                               ? 'bg-emerald-500/20 text-emerald-200 ring-1 ring-emerald-400/60'
                               : usable
@@ -1351,11 +1351,11 @@ function BattleStageContent() {
         onOpenSkillModal={handleCastSkillRequest}
       />
 
-      {/* 新手教学开场原版配音浮窗 */}
+      {/* 新手教学开场原版配音浮窗（拉宽加大立绘与字体） */}
       {isTutorialMatch && activeIntroSlide && (
-        <div className="absolute inset-0 z-[58] flex items-center justify-center bg-black/60 backdrop-blur-[2px]">
-          <div className="flex w-[680px] flex-col gap-4 rounded-3xl border-2 border-amber-400/90 bg-slate-950/96 p-6 shadow-[0_24px_72px_rgba(0,0,0,0.92),0_0_40px_rgba(251,191,36,0.28)]">
-            <div className="flex items-start gap-5">
+        <div className="absolute inset-0 z-[58] flex items-center justify-center bg-black/62 backdrop-blur-[2px]">
+          <div className="flex w-[920px] flex-col gap-5 rounded-3xl border-2 border-amber-400/90 bg-slate-950/96 p-7 shadow-[0_24px_72px_rgba(0,0,0,0.92),0_0_40px_rgba(251,191,36,0.28)]">
+            <div className="flex items-start gap-6">
               <img
                 src={
                   activeIntroSlide.speakerHeroId
@@ -1363,40 +1363,40 @@ function BattleStageContent() {
                     : BATTLE_UI.npcTeaching
                 }
                 alt={activeIntroSlide.speaker}
-                className="h-28 w-28 shrink-0 rounded-2xl border-2 border-amber-300/80 bg-slate-900 object-cover object-top shadow-lg"
+                className="h-40 w-40 shrink-0 rounded-2xl border-2 border-amber-300/80 bg-slate-900 object-cover object-top shadow-lg"
               />
-              <div className="min-w-0 flex-1 space-y-2.5">
-                <div className="flex items-center justify-between gap-2">
-                  <div className="flex items-center gap-2">
-                    <span className="rounded-md bg-amber-400 px-2.5 py-0.5 text-xs font-black text-slate-950">
+              <div className="min-w-0 flex-1 space-y-3">
+                <div className="flex items-center justify-between gap-3">
+                  <div className="flex items-center gap-3">
+                    <span className="rounded-md bg-amber-400 px-3 py-1 text-sm font-black text-slate-950">
                       入学实战开场 {introSlideIdx! + 1}/{TUTORIAL_INTRO_SLIDES.length}
                     </span>
-                    <span className="text-sm font-black text-emerald-300">
+                    <span className="text-lg font-black text-emerald-300">
                       {activeIntroSlide.speaker}
                     </span>
                   </div>
                   <button
                     type="button"
                     onClick={() => sfx.playTutorialVoice(activeIntroSlide.voiceUrl)}
-                    className="inline-flex items-center gap-1 rounded-lg border border-amber-400/60 bg-amber-500/20 px-2.5 py-1 text-xs font-bold text-amber-200 transition hover:bg-amber-500/35"
+                    className="inline-flex h-[42px] items-center gap-1.5 rounded-xl border border-amber-400/60 bg-amber-500/20 px-4 text-sm font-bold text-amber-200 transition hover:bg-amber-500/35"
                   >
-                    <Volume2 className="h-3.5 w-3.5" />
+                    <Volume2 className="h-4 w-4" />
                     重播语音
                   </button>
                 </div>
-                <p className="text-base font-bold leading-relaxed text-amber-50">
+                <p className="text-xl font-bold leading-relaxed text-amber-50">
                   “{activeIntroSlide.voiceText}”
                 </p>
               </div>
             </div>
-            <div className="flex items-center justify-end gap-3 border-t border-slate-800 pt-3">
+            <div className="flex items-center justify-end gap-3 border-t border-slate-800 pt-4">
               <button
                 type="button"
                 onClick={() => {
                   sfx.stopTutorialVoice();
                   setIntroSlideIdx(null);
                 }}
-                className="inline-flex h-[48px] items-center justify-center rounded-xl border border-slate-700 bg-slate-900 px-6 text-sm font-black text-slate-300 transition hover:border-slate-500 hover:text-white"
+                className="inline-flex h-[54px] items-center justify-center rounded-xl border border-slate-700 bg-slate-900 px-7 text-base font-black text-slate-300 transition hover:border-slate-500 hover:text-white"
               >
                 跳过开场
               </button>
@@ -1409,7 +1409,7 @@ function BattleStageContent() {
                     setIntroSlideIdx(null);
                   }
                 }}
-                className="inline-flex h-[48px] items-center justify-center rounded-xl bg-gradient-to-r from-amber-400 via-amber-500 to-orange-500 px-7 text-base font-black text-slate-950 shadow-[0_0_24px_rgba(251,191,36,0.55)] transition hover:brightness-110"
+                className="inline-flex h-[54px] items-center justify-center rounded-xl bg-gradient-to-r from-amber-400 via-amber-500 to-orange-500 px-8 text-lg font-black text-slate-950 shadow-[0_0_24px_rgba(251,191,36,0.55)] transition hover:brightness-110"
               >
                 {introSlideIdx! + 1 < TUTORIAL_INTRO_SLIDES.length ? '下一句' : '开始实战！'}
               </button>
@@ -1454,15 +1454,15 @@ function BattleStageContent() {
           onClick={() => setShowExitConfirm(false)}
         >
           <div
-            className="w-full max-w-md overflow-hidden rounded-2xl border-2 border-amber-400/75 bg-slate-950 shadow-[0_24px_60px_rgba(0,0,0,0.85)]"
+            className="w-[620px] overflow-hidden rounded-3xl border-2 border-amber-400/75 bg-slate-950 shadow-[0_24px_60px_rgba(0,0,0,0.85)]"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="border-b border-slate-800 bg-gradient-to-r from-rose-950/60 via-slate-900 to-slate-900 px-5 py-3.5">
-              <h3 className="text-base font-black text-amber-200">
+            <div className="border-b border-slate-800 bg-gradient-to-r from-rose-950/60 via-slate-900 to-slate-900 px-6 py-4">
+              <h3 className="text-xl font-black text-amber-200">
                 {isTutorialMatch ? '确认退出新手教学？' : '确认返回学院大厅？'}
               </h3>
             </div>
-            <div className="px-5 py-4 text-sm leading-relaxed text-slate-300">
+            <div className="px-6 py-5 text-lg leading-relaxed text-slate-200">
               {isTutorialMatch ? (
                 <>
                   现在离开将结束本次<span className="font-bold text-rose-300">入学实战</span>，下次进入「入学回顾」会从头开始。
@@ -1473,11 +1473,11 @@ function BattleStageContent() {
                 </>
               )}
             </div>
-            <div className="flex items-center justify-end gap-2.5 border-t border-slate-800 bg-slate-900/70 px-5 py-3">
+            <div className="flex items-center justify-end gap-3 border-t border-slate-800 bg-slate-900/70 px-6 py-4">
               <button
                 type="button"
                 onClick={() => setShowExitConfirm(false)}
-                className="inline-flex h-[46px] items-center justify-center rounded-xl border border-slate-700 bg-slate-900 px-6 text-sm font-black text-slate-300 transition hover:border-slate-500 hover:text-white"
+                className="inline-flex h-[52px] items-center justify-center rounded-xl border border-slate-700 bg-slate-900 px-7 text-base font-black text-slate-300 transition hover:border-slate-500 hover:text-white"
               >
                 {isTutorialMatch ? '继续教学' : '留在牌桌'}
               </button>
@@ -1492,7 +1492,7 @@ function BattleStageContent() {
                     returnToLobby();
                   }
                 }}
-                className={`inline-flex h-[46px] items-center justify-center rounded-xl px-6 text-sm font-black text-white shadow-lg transition hover:brightness-110 ${
+                className={`inline-flex h-[52px] items-center justify-center rounded-xl px-7 text-base font-black text-white shadow-lg transition hover:brightness-110 ${
                   isTutorialMatch
                     ? 'bg-gradient-to-r from-rose-600 to-red-600'
                     : 'bg-gradient-to-r from-amber-500 to-orange-500 text-slate-950'

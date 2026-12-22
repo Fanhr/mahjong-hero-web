@@ -63,11 +63,11 @@ const TOOLTIP_POS_CLASS: Record<NonNullable<SeatCardProps['tooltipPlacement']>, 
 };
 
 const EMOTE_BUBBLE_POS_CLASS: Record<NonNullable<SeatCardProps['tooltipPlacement']>, string> = {
-  top: '-top-24 left-12',
-  bottom: 'top-full left-12 mt-1',
-  'top-right': 'left-full top-0 ml-2',
-  right: '-top-20 left-12',
-  left: '-top-20 right-12',
+  top: '-top-44 left-24',
+  bottom: 'top-full left-16 mt-2',
+  'top-right': 'left-full -top-4 ml-2',
+  right: '-top-28 left-28',
+  left: '-top-28 right-28',
 };
 
 function describeStatus(st: GameStateProto.ActiveStatus): string {
@@ -176,10 +176,8 @@ export function SeatCard({
   const showSkillTooltip =
     targetingState === 'none' && avatarHovered && !emotePickerOpen && Boolean(heroConfig);
   const avatarBoxSize = isSelf
-    ? 'h-[82px] w-[82px]'
-    : compact
-      ? 'h-[88px] w-[88px]'
-      : 'h-[88px] w-[88px]';
+    ? 'h-[124px] w-[124px] -mt-7 -mb-2 -ml-2'
+    : 'h-[132px] w-[132px] -my-3 -ml-2';
 
   const isDamagePulse = hpPulse !== null && hpPulse.deltaX10 < 0;
   const isHealPulse = hpPulse !== null && hpPulse.deltaX10 > 0;
@@ -222,7 +220,7 @@ export function SeatCard({
                   : isCurrentTurn
                     ? 'border-amber-400 bg-slate-950/92 shadow-[0_0_24px_rgba(251,191,36,0.45)]'
                     : 'border-rose-500/35 bg-slate-950/85 shadow-[0_10px_28px_rgba(0,0,0,0.7)]'
-      } ${compact ? 'w-[286px]' : 'w-[304px]'}`}
+      } ${compact ? 'w-[336px]' : 'w-[324px]'}`}
     >
       {/* 技能目标直选高亮准星提示胶囊 */}
       {isTargetSelectable && (
@@ -273,7 +271,7 @@ export function SeatCard({
           </motion.div>
         )}
       </AnimatePresence>
-      {/* 漫画气泡表情回显（使用原版 biaoqingbaoqipao.webp，自家与三家均清晰弹出） */}
+      {/* 漫画气泡表情回显（放大 176×176px，确保移动端清晰醒目） */}
       <AnimatePresence>
         {emoteId != null && (
           <motion.div
@@ -282,19 +280,19 @@ export function SeatCard({
             animate={{ scale: 1, opacity: 1, y: 0 }}
             exit={{ scale: 0.7, opacity: 0, y: -10 }}
             transition={{ type: 'spring', stiffness: 420, damping: 22 }}
-            className={`pointer-events-none absolute z-50 flex h-24 w-24 items-center justify-center ${EMOTE_BUBBLE_POS_CLASS[tooltipPlacement]}`}
+            className={`pointer-events-none absolute z-50 flex h-[176px] w-[176px] items-center justify-center ${EMOTE_BUBBLE_POS_CLASS[tooltipPlacement]}`}
           >
             <img
               src={BATTLE_UI.emoteBubble}
               alt=""
               draggable={false}
-              className="absolute inset-0 h-full w-full object-contain drop-shadow-[0_8px_16px_rgba(0,0,0,0.75)]"
+              className="absolute inset-0 h-full w-full object-contain drop-shadow-[0_10px_22px_rgba(0,0,0,0.8)]"
             />
             <img
               src={getEmoteArt(heroId, emoteId)}
               alt="表情"
               draggable={false}
-              className="relative z-10 -mt-1.5 h-16 w-16 object-contain drop-shadow"
+              className="relative z-10 -mt-2.5 h-[124px] w-[124px] object-contain drop-shadow"
             />
           </motion.div>
         )}
@@ -303,50 +301,50 @@ export function SeatCard({
       {/* 鼠标悬浮头像：英雄技能详情浮窗 */}
       {showSkillTooltip && heroConfig && (
         <div
-          className={`pointer-events-none absolute z-50 w-[310px] rounded-2xl border-2 border-amber-400/65 bg-slate-950/96 p-3 text-left shadow-[0_18px_40px_rgba(0,0,0,0.9)] backdrop-blur-md ${TOOLTIP_POS_CLASS[tooltipPlacement]}`}
+          className={`pointer-events-none absolute z-50 w-[380px] rounded-2xl border-2 border-amber-400/65 bg-slate-950/96 p-4 text-left shadow-[0_18px_40px_rgba(0,0,0,0.9)] backdrop-blur-md ${TOOLTIP_POS_CLASS[tooltipPlacement]}`}
         >
-          <div className="mb-2 flex items-center gap-2.5 border-b border-slate-800 pb-2">
+          <div className="mb-2.5 flex items-center gap-3 border-b border-slate-800 pb-2.5">
             <img
               src={art.avatar}
               alt={heroConfig.name}
-              className="h-11 w-11 shrink-0 rounded-full border border-amber-300/70 object-cover"
+              className="h-14 w-14 shrink-0 rounded-full border border-amber-300/70 object-cover"
             />
             <div className="min-w-0 flex-1">
-              <div className="flex items-center gap-1.5">
-                <span className="text-sm font-black text-white">{heroConfig.name}</span>
-                <span className="truncate rounded-full border border-emerald-500/40 bg-emerald-500/15 px-1.5 py-[1px] text-[10px] text-emerald-300">
+              <div className="flex items-center gap-2">
+                <span className="text-base font-black text-white">{heroConfig.name}</span>
+                <span className="truncate rounded-full border border-emerald-500/40 bg-emerald-500/15 px-2 py-0.5 text-xs text-emerald-300">
                   {art.academyTag}
                 </span>
               </div>
-              <div className="mt-0.5 font-mono text-[10px] text-amber-300/90">
+              <div className="mt-0.5 font-mono text-xs text-amber-300/90">
                 生命值 {formatX10(heroConfig.hpMaxX10)} · 雀灵 {heroConfig.apInit}/{heroConfig.apMax}
               </div>
             </div>
           </div>
 
-          <div className="space-y-2">
+          <div className="space-y-2.5">
             {heroConfig.skills.map((sk) => {
               const iconUrl = getHeroSkillIcon(sk.skillId, true);
               return (
                 <div
                   key={sk.skillId}
-                  className="rounded-xl border border-slate-800/90 bg-slate-900/85 px-2.5 py-2"
+                  className="rounded-xl border border-slate-800/90 bg-slate-900/85 px-3 py-2.5"
                 >
                   <div className="flex items-center gap-2">
                     {iconUrl ? (
                       <img
                         src={iconUrl}
                         alt={sk.name}
-                        className="h-6 w-auto max-w-[76px] shrink-0 object-contain"
+                        className="h-7 w-auto max-w-[84px] shrink-0 object-contain"
                       />
                     ) : (
-                      <span className="flex h-5 w-5 shrink-0 items-center justify-center rounded-md bg-amber-500/20 text-amber-300">
-                        <Sparkles className="h-3 w-3" />
+                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-amber-500/20 text-amber-300">
+                        <Sparkles className="h-3.5 w-3.5" />
                       </span>
                     )}
-                    <span className="text-xs font-extrabold text-white">{sk.name}</span>
+                    <span className="text-sm font-extrabold text-white">{sk.name}</span>
                     <span
-                      className={`ml-auto shrink-0 rounded px-1.5 py-[1px] text-[10px] font-bold ${
+                      className={`ml-auto shrink-0 rounded px-2 py-0.5 text-xs font-bold ${
                         sk.passive
                           ? 'bg-slate-800 text-slate-300'
                           : 'bg-amber-500/20 text-amber-300'
@@ -355,49 +353,49 @@ export function SeatCard({
                       {sk.passive ? '被动' : sk.apCost > 0 ? `主动 · ${sk.apCost}AP` : '主动'}
                     </span>
                   </div>
-                  <p className="mt-1 text-[11px] leading-relaxed text-slate-300">{sk.desc}</p>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-300">{sk.desc}</p>
                 </div>
               );
             })}
           </div>
 
           {isSelf && (
-            <div className="mt-2 flex items-center justify-end gap-1 text-[10px] text-amber-300/85">
-              <Smile className="h-3 w-3" />
+            <div className="mt-2.5 flex items-center justify-end gap-1.5 text-xs text-amber-300/85">
+              <Smile className="h-3.5 w-3.5" />
               点击头像可发送角色表情
             </div>
           )}
         </div>
       )}
 
-      {/* 点击自家头像弹出的 3×3 快捷表情面板 */}
+      {/* 点击自家头像弹出的放大版 3×3 快捷表情面板 */}
       {isSelf && emotePickerOpen && onSelectEmote && (
-        <div className="absolute bottom-full left-0 z-50 mb-3 w-[276px] rounded-2xl border-2 border-rose-500/70 bg-slate-950/96 p-3 shadow-[0_18px_40px_rgba(0,0,0,0.9)] backdrop-blur-md">
-          <div className="mb-2 flex items-center justify-between px-0.5 text-xs font-bold text-amber-200">
-            <span className="flex items-center gap-1.5">
-              <Smile className="h-4 w-4 text-amber-300" />
+        <div className="absolute bottom-[calc(100%+28px)] left-0 z-50 w-[410px] rounded-2xl border-2 border-rose-500/75 bg-slate-950/96 p-4 shadow-[0_22px_50px_rgba(0,0,0,0.92)] backdrop-blur-md">
+          <div className="mb-3 flex items-center justify-between px-0.5 text-base font-black text-amber-200">
+            <span className="flex items-center gap-2">
+              <Smile className="h-5 w-5 text-amber-300" />
               角色表情
             </span>
             <button
               type="button"
               onClick={onCloseEmotePicker}
-              className="rounded px-2 py-1 text-xs font-bold text-slate-400 hover:bg-slate-800 hover:text-white"
+              className="inline-flex h-10 items-center justify-center rounded-lg border border-slate-700 bg-slate-900 px-4 text-sm font-bold text-slate-300 hover:bg-slate-800 hover:text-white"
             >
               关闭
             </button>
           </div>
-          <div className="grid grid-cols-3 gap-2">
+          <div className="grid grid-cols-3 gap-2.5">
             {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((eid) => (
               <button
                 key={eid}
                 type="button"
                 onClick={() => onSelectEmote(eid)}
-                className="flex items-center justify-center rounded-xl border border-slate-700/90 bg-slate-900/90 p-2 transition hover:scale-105 hover:border-amber-400 hover:bg-slate-800"
+                className="flex h-[104px] w-[104px] items-center justify-center rounded-2xl border border-slate-700/90 bg-slate-900/90 p-2 transition hover:scale-105 hover:border-amber-400 hover:bg-slate-800"
               >
                 <img
                   src={getEmoteArt(heroId, eid)}
                   alt={`表情${eid}`}
-                  className="h-14 w-14 object-contain"
+                  className="h-[88px] w-[88px] object-contain"
                 />
               </button>
             ))}
@@ -434,12 +432,12 @@ export function SeatCard({
                 draggable={false}
                 className="pointer-events-none relative z-10 h-full w-full object-contain drop-shadow-[0_4px_8px_rgba(0,0,0,0.8)]"
               />
-              <span className="pointer-events-none absolute bottom-[15%] left-[12%] right-[18%] z-20 truncate text-center text-[10px] font-black tracking-wider text-white">
+              <span className="pointer-events-none absolute bottom-[15%] left-[12%] right-[18%] z-20 truncate text-center text-xs font-black tracking-wider text-white">
                 {heroConfig?.name ?? ''}
               </span>
               {/* 轻提示表情角标 */}
-              <span className="pointer-events-none absolute -right-1 -top-1 z-20 flex h-5 w-5 items-center justify-center rounded-full bg-amber-400 text-slate-950 shadow ring-1 ring-slate-950">
-                <Smile className="h-3 w-3" />
+              <span className="pointer-events-none absolute -right-1 -top-1 z-20 flex h-7 w-7 items-center justify-center rounded-full bg-amber-400 text-slate-950 shadow ring-2 ring-slate-950">
+                <Smile className="h-4 w-4" />
               </span>
             </button>
           ) : (
@@ -457,7 +455,7 @@ export function SeatCard({
                 draggable={false}
                 className="pointer-events-none relative z-10 h-full w-full object-contain drop-shadow-[0_4px_8px_rgba(0,0,0,0.8)]"
               />
-              <span className="pointer-events-none absolute bottom-[15%] left-[12%] right-[18%] z-20 truncate text-center text-[10px] font-black tracking-wider text-white">
+              <span className="pointer-events-none absolute bottom-[15%] left-[12%] right-[18%] z-20 truncate text-center text-xs font-black tracking-wider text-white">
                 {heroConfig?.name ?? ''}
               </span>
             </div>
@@ -481,7 +479,7 @@ export function SeatCard({
           )}
 
           {isDealer && (
-            <span className="pointer-events-none absolute -left-1 -top-1 z-20 rounded bg-gradient-to-r from-rose-600 to-red-500 px-1.5 py-[1px] text-xs font-black text-white shadow ring-1 ring-white/70">
+            <span className="pointer-events-none absolute -left-1 -top-1 z-20 rounded bg-gradient-to-r from-rose-600 to-red-500 px-2 py-0.5 text-xs font-black text-white shadow ring-1 ring-white/70">
               庄
             </span>
           )}
@@ -490,19 +488,19 @@ export function SeatCard({
         {/* 名字 + 原版笔触血条 + 烈焰 AP 珠 / 对手概况 */}
         <div className="min-w-0 flex-1 space-y-1.5">
           <div className="flex items-center justify-between gap-1">
-            <span className="truncate text-base font-black tracking-wide text-white">
+            <span className="truncate text-lg font-black tracking-wide text-white">
               {nickname}
-              {isSelf && <span className="ml-1 text-xs font-bold text-emerald-400">(你)</span>}
+              {isSelf && <span className="ml-1 text-sm font-bold text-emerald-400">(你)</span>}
             </span>
             {winRecords && winRecords.tsumoCount + winRecords.ronTiles.length > 0 && (
-              <span className="shrink-0 rounded-md border border-amber-400/50 bg-amber-500/20 px-1.5 py-[1px] font-mono text-[11px] font-black text-amber-300">
+              <span className="shrink-0 rounded-md border border-amber-400/50 bg-amber-500/20 px-2 py-0.5 font-mono text-xs font-black text-amber-300">
                 和 {winRecords.tsumoCount + winRecords.ronTiles.length}
               </span>
             )}
           </div>
 
           {/* 高对比全宽满格 HP 条（无透明边溢出，仅掉血瞬间显现白金拖尾） */}
-          <div className="relative h-6 w-full overflow-hidden rounded-md border border-slate-700/90 bg-slate-900/95 shadow-inner">
+          <div className="relative h-7 w-full overflow-hidden rounded-md border border-slate-700/90 bg-slate-900/95 shadow-inner">
             {trailPct > hpPct + 0.1 && (
               <div
                 className="absolute inset-y-0 left-0 bg-gradient-to-r from-amber-200 via-yellow-100 to-white/95 transition-all duration-500 ease-out"
@@ -519,8 +517,8 @@ export function SeatCard({
               }`}
               style={{ width: `${hpPct}%` }}
             />
-            <span className="absolute inset-0 z-20 flex items-center justify-between px-2 font-mono text-[13px] font-black text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
-              <span className="text-[10px] tracking-wider text-amber-200/90">HP</span>
+            <span className="absolute inset-0 z-20 flex items-center justify-between px-2.5 font-mono text-[15px] font-black text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
+              <span className="text-xs tracking-wider text-amber-200/90">HP</span>
               <span>
                 {formatX10(hpX10)} / {formatX10(hpMaxX10)}
               </span>
@@ -528,10 +526,10 @@ export function SeatCard({
           </div>
 
           {/* 烈焰 AP 珠（原版 AP.png） / 对手手牌与备卡 */}
-          <div className="flex items-center justify-between text-xs">
+          <div className="flex items-center justify-between text-sm">
             {ap !== undefined && apMax !== undefined ? (
               <div className="flex items-center gap-1">
-                <span className="font-mono text-xs font-black text-amber-300">AP</span>
+                <span className="font-mono text-sm font-black text-amber-300">AP</span>
                 <div className="flex items-center gap-0.5">
                   {Array.from({ length: apMax }).map((_, i) => (
                     <img
@@ -539,7 +537,7 @@ export function SeatCard({
                       src={BATTLE_UI.apFlame}
                       alt="AP"
                       draggable={false}
-                      className={`h-[22px] w-[22px] object-contain transition duration-200 ${
+                      className={`h-6 w-6 object-contain transition duration-200 ${
                         i < ap
                           ? 'scale-105 drop-shadow-[0_0_6px_rgba(251,146,60,0.95)]'
                           : 'scale-90 opacity-25 grayscale'
@@ -547,12 +545,12 @@ export function SeatCard({
                     />
                   ))}
                 </div>
-                <span className="ml-0.5 font-mono text-sm font-black text-amber-200">
+                <span className="ml-0.5 font-mono text-base font-black text-amber-200">
                   {ap}/{apMax}
                 </span>
               </div>
             ) : (
-              <span className="font-mono text-[13px] text-slate-300">
+              <span className="font-mono text-[15px] font-bold text-slate-300">
                 手牌 <b className="text-white">{handCount ?? 0}</b> · 备卡{' '}
                 <b className="text-amber-300">{holdCardCount ?? 0}</b>
                 {!connected && <span className="ml-1.5 font-bold text-rose-400">离线</span>}
@@ -562,12 +560,12 @@ export function SeatCard({
         </div>
       </div>
 
-      {/* 放大版状态 UI 栏：自家状态栏浮于名牌上方（脱离文档流），绝不撑高底栏导致手牌下移 */}
+      {/* 放大版状态 UI 栏：自家状态栏浮于名牌上方（抬高避免遮挡外扩头像），绝不撑高底栏导致手牌下移 */}
       {(statuses.length > 0 || specialMarks.length > 0) && (
         <div
           className={
             isSelf
-              ? 'pointer-events-auto absolute bottom-full left-0 z-30 mb-1.5 flex w-[380px] flex-wrap items-center gap-1.5'
+              ? 'pointer-events-auto absolute bottom-[calc(100%+28px)] left-0 z-30 flex w-[420px] flex-wrap items-center gap-1.5'
               : 'mt-2 flex flex-wrap items-center gap-1.5 border-t border-white/10 pt-2'
           }
         >
@@ -575,7 +573,7 @@ export function SeatCard({
             <span
               key={`${st.type}-${idx}`}
               title={`${describeStatus(st)}${st.remainTurns > 0 ? `（余 ${st.remainTurns} 回合）` : ''}`}
-              className={`inline-flex items-center gap-1.5 rounded-lg px-2 py-0.5 text-[11px] font-bold shadow-sm ${
+              className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold shadow-sm ${
                 st.isNegative
                   ? isSelf
                     ? 'border border-rose-400/60 bg-slate-950/92 text-rose-100 backdrop-blur-sm'
@@ -588,11 +586,11 @@ export function SeatCard({
               <img
                 src={getStatusIcon(st.type, st.targetSuit)}
                 alt={statusTypeName(st.type)}
-                className="h-5 w-5 object-contain drop-shadow"
+                className="h-6 w-6 object-contain drop-shadow"
               />
               <span>{statusTypeName(st.type)}</span>
               {st.remainTurns > 0 && (
-                <span className="rounded bg-black/40 px-1 font-mono text-[9px] text-amber-200">
+                <span className="rounded bg-black/40 px-1 font-mono text-[11px] text-amber-200">
                   {st.remainTurns}T
                 </span>
               )}
@@ -603,14 +601,14 @@ export function SeatCard({
             <span
               key={`${mk.markType}-${mk.kindIndex}-${idx}`}
               title={mk.effectDesc}
-              className={`inline-flex items-center gap-1 rounded-lg border border-amber-400/65 px-2 py-0.5 text-[11px] font-black text-amber-200 shadow-sm ${
+              className={`inline-flex items-center gap-1.5 rounded-lg border border-amber-400/65 px-2.5 py-1 text-xs font-black text-amber-200 shadow-sm ${
                 isSelf ? 'bg-slate-950/92 backdrop-blur-sm' : 'bg-amber-500/20'
               }`}
             >
               <img
                 src={getTileArtByKind(mk.kindIndex)}
                 alt={tileNameFromKind(mk.kindIndex)}
-                className="h-5 w-4 object-contain"
+                className="h-6 w-5 object-contain"
               />
               <span>
                 {mk.markType === CommonProto.SpecialMarkType.MARK_GOLD

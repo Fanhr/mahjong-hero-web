@@ -79,10 +79,10 @@ export function AccountModal({ onClose }: AccountModalProps) {
   };
 
   return (
-    <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
-      <div className="flex max-h-[660px] w-[460px] flex-col overflow-hidden rounded-2xl border-2 border-rose-500/80 bg-zinc-950/96 shadow-2xl">
-        <div className="flex shrink-0 items-center justify-between border-b border-zinc-800 bg-gradient-to-r from-rose-950/60 via-zinc-950 to-zinc-950 px-5 py-3.5">
-          <div className="flex items-center gap-2 text-base font-black text-white">
+    <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/82 p-4 backdrop-blur-sm">
+      <div className="flex max-h-[660px] w-[580px] flex-col overflow-hidden rounded-3xl border-2 border-rose-500/80 bg-zinc-950/96 shadow-2xl">
+        <div className="flex shrink-0 items-center justify-between border-b border-zinc-800 bg-gradient-to-r from-rose-950/60 via-zinc-950 to-zinc-950 px-6 py-4">
+          <div className="flex items-center gap-2 text-lg font-black text-white">
             {isGuest ? <KeyRound className="h-5 w-5 text-amber-300" /> : <ShieldCheck className="h-5 w-5 text-emerald-400" />}
             {isGuest ? '升级绑定正式账号' : '账号安全与资料'}
           </div>
@@ -91,8 +91,8 @@ export function AccountModal({ onClose }: AccountModalProps) {
           </button>
         </div>
 
-        <div className="space-y-4 overflow-y-auto p-5">
-          <div className="rounded-xl border border-zinc-800 bg-zinc-900/80 px-4 py-3 text-xs">
+        <div className="space-y-4 overflow-y-auto p-6">
+          <div className="rounded-2xl border border-zinc-800 bg-zinc-900/80 px-4 py-3.5 text-sm">
             <div className="flex items-center justify-between">
               <span className="text-slate-400">当前展示名</span>
               <span className="font-mono font-bold text-white">{authProfile.displayName}</span>
@@ -115,22 +115,22 @@ export function AccountModal({ onClose }: AccountModalProps) {
 
           {isGuest ? (
             <form onSubmit={handleUpgrade} className="space-y-3">
-              <p className="rounded-lg border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-[11px] leading-relaxed text-amber-200">
+              <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-sm leading-relaxed text-amber-200">
                 绑定用户名和密码后，你的当前游戏存档将完整保留，<strong>全部雀币、段位分与英雄进度 100% 保留</strong>，以后换电脑或手机也能直接登录。
               </p>
               <div>
-                <label className="mb-1 block text-xs text-slate-300">用户名（3~24 位字母/数字/_/.）</label>
+                <label className="mb-1 block text-sm text-slate-200">用户名（3~24 位字母/数字/_/.）</label>
                 <input
                   type="text"
                   required
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   placeholder="例如 mahjong_master"
-                  className="w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+                  className="w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 py-2.5 text-base text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs text-slate-300">设置密码（至少 8 位）</label>
+                <label className="mb-1 block text-sm text-slate-200">设置密码（至少 8 位）</label>
                 <input
                   type="password"
                   required
@@ -138,11 +138,11 @@ export function AccountModal({ onClose }: AccountModalProps) {
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
                   placeholder="请输入 8~64 位密码"
-                  className="w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+                  className="w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 py-2.5 text-base text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs text-slate-300">确认密码</label>
+                <label className="mb-1 block text-sm text-slate-200">确认密码</label>
                 <input
                   type="password"
                   required
@@ -150,23 +150,23 @@ export function AccountModal({ onClose }: AccountModalProps) {
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="再次输入密码"
-                  className="w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+                  className="w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 py-2.5 text-base text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
                 />
               </div>
               <div>
-                <label className="mb-1 block text-xs text-slate-300">展示昵称（2~16 字符）</label>
+                <label className="mb-1 block text-sm text-slate-200">展示昵称（2~16 字符）</label>
                 <input
                   type="text"
                   value={nickname}
                   onChange={(e) => setNickname(e.target.value)}
                   placeholder="对外显示的昵称"
-                  className="w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+                  className="w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 py-2.5 text-base text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
                 />
               </div>
 
-              {error && <div className="rounded-lg bg-rose-500/15 px-3 py-2 text-xs text-rose-200">{error}</div>}
+              {error && <div className="rounded-lg bg-rose-500/15 px-3 py-2 text-sm text-rose-200">{error}</div>}
               {success && (
-                <div className="flex items-center gap-1.5 rounded-lg bg-emerald-500/15 px-3 py-2 text-xs text-emerald-200">
+                <div className="flex items-center gap-1.5 rounded-lg bg-emerald-500/15 px-3 py-2 text-sm text-emerald-200">
                   <CheckCircle2 className="h-4 w-4 shrink-0" />
                   <span>{success}</span>
                 </div>
@@ -175,7 +175,7 @@ export function AccountModal({ onClose }: AccountModalProps) {
               <button
                 type="submit"
                 disabled={busy}
-                className="w-full rounded-xl bg-gradient-to-r from-amber-500 to-rose-500 py-3 text-base font-black text-white shadow-lg transition hover:brightness-110 disabled:opacity-50"
+                className="h-[48px] w-full rounded-xl bg-gradient-to-r from-amber-500 to-rose-500 text-base font-black text-white shadow-lg transition hover:brightness-110 disabled:opacity-50"
               >
                 {busy ? '正在绑定...' : '确认绑定并升级为正式账号'}
               </button>
@@ -183,18 +183,18 @@ export function AccountModal({ onClose }: AccountModalProps) {
           ) : (
             <form onSubmit={handleRename} className="space-y-3">
               <div>
-                <label className="mb-1 block text-xs text-slate-300">修改展示昵称（2~16 字符）</label>
+                <label className="mb-1 block text-sm text-slate-200">修改展示昵称（2~16 字符）</label>
                 <input
                   type="text"
                   required
                   value={nickname}
                   onChange={(e) => setNickname(e.target.value)}
-                  className="w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3 py-2 text-sm text-white focus:border-emerald-500 focus:outline-none"
+                  className="w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 py-2.5 text-base text-white focus:border-emerald-500 focus:outline-none"
                 />
               </div>
-              {error && <div className="rounded-lg bg-rose-500/15 px-3 py-2 text-xs text-rose-200">{error}</div>}
+              {error && <div className="rounded-lg bg-rose-500/15 px-3 py-2 text-sm text-rose-200">{error}</div>}
               {success && (
-                <div className="flex items-center gap-1.5 rounded-lg bg-emerald-500/15 px-3 py-2 text-xs text-emerald-200">
+                <div className="flex items-center gap-1.5 rounded-lg bg-emerald-500/15 px-3 py-2 text-sm text-emerald-200">
                   <CheckCircle2 className="h-4 w-4 shrink-0" />
                   <span>{success}</span>
                 </div>
@@ -202,7 +202,7 @@ export function AccountModal({ onClose }: AccountModalProps) {
               <button
                 type="submit"
                 disabled={busy}
-                className="w-full rounded-xl bg-emerald-600 py-3 text-base font-bold text-white transition hover:bg-emerald-500 disabled:opacity-50"
+                className="h-[48px] w-full rounded-xl bg-emerald-600 text-base font-bold text-white transition hover:bg-emerald-500 disabled:opacity-50"
               >
                 {busy ? '保存中...' : '保存昵称'}
               </button>
