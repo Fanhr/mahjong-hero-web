@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
 import {
-  getBattleCommonPreloadUrls,
   getLobbyPreloadUrls,
   preloadAssets,
+  startSilentBackgroundWarmup,
 } from './assets/assetPreloader.js';
 import { sfx } from './audio/sfxManager.js';
 import { DevDiagnosticModal } from './components/DevDiagnosticModal.js';
@@ -68,8 +68,8 @@ export function App() {
         total: prev.total,
         label: '学院资源已就绪',
       }));
-      // 大厅展现后静默预热核心麻将牌面、技能卡底图/插画与基础音效，开局几乎秒进
-      void preloadAssets(getBattleCommonPreloadUrls(), { concurrency: 4 });
+      // 大厅展现后分波次静默预热图鉴图标、首选 BGM、全角色/NPC 语音、牌面、表情与视频
+      startSilentBackgroundWarmup();
     });
 
     return () => {

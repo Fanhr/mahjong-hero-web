@@ -3,12 +3,15 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { DRAW_GAME_VIDEOS, HERO_WIN_VIDEOS } from './assetMap.js';
+import { DRAW_GAME_VIDEOS, getHeroSkillIcon, HERO_WIN_VIDEOS } from './assetMap.js';
+import { getPrimaryBgmUrls, getSecondaryBgmUrls } from '../audio/sfxManager.js';
 import {
   areAssetsPreloaded,
   getBattleCommonPreloadUrls,
   getHeroBattlePreloadUrls,
+  getHeroEmotePreloadUrls,
   getLobbyPreloadUrls,
+  getLobbySecondaryPreloadUrls,
   getTutorialPreloadUrls,
   preloadAssets,
   resetPreloadCacheForTest,
@@ -33,11 +36,25 @@ function assertAllExistOnDisk(groupName: string, urls: readonly string[]): void 
 describe('Asset preloader manifests and runtime caching', () => {
   it('maps every lobby, battle, hero, and tutorial preload URL to an existing file on disk', () => {
     assertAllExistOnDisk('lobby', getLobbyPreloadUrls());
+    assertAllExistOnDisk('lobbySecondary', getLobbySecondaryPreloadUrls());
     assertAllExistOnDisk('battleCommon', getBattleCommonPreloadUrls());
     assertAllExistOnDisk('heroes(1..5)', getHeroBattlePreloadUrls([1, 2, 3, 4, 5]));
+    assertAllExistOnDisk('emotes(1..4)', getHeroEmotePreloadUrls([1, 2, 3, 4]));
+    assertAllExistOnDisk('primaryBgm', getPrimaryBgmUrls());
+    assertAllExistOnDisk('secondaryBgm', getSecondaryBgmUrls());
     assertAllExistOnDisk('tutorial', getTutorialPreloadUrls());
     assertAllExistOnDisk('heroWinVideos', Object.values(HERO_WIN_VIDEOS));
     assertAllExistOnDisk('drawGameVideos', DRAW_GAME_VIDEOS);
+  });
+
+  it('includes all 12 playable hero active skill icons in initial lobby preload', () => {
+    const lobbySet = new Set(getLobbyPreloadUrls());
+    const skillIds = [1001, 1002, 1003, 1101, 1102, 1103, 1201, 1202, 1203, 1301, 1302, 1303];
+    for (const id of skillIds) {
+      const iconUrl = getHeroSkillIcon(id, true);
+      assert.ok(iconUrl, `Skill ${id} should resolve to an active icon URL`);
+      assert.equal(lobbySet.has(iconUrl), true, `Lobby preload should include active icon for skill ${id}: ${iconUrl}`);
+    }
   });
 
   it('deduplicates URLs, respects concurrency, reports monotonic progress, and caches results', async () => {

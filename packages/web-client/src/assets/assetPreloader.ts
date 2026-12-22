@@ -2,6 +2,8 @@ import { CommonProto } from '@mahjong-web/shared';
 import {
   BACKGROUNDS,
   BATTLE_UI,
+  DRAW_GAME_VIDEOS,
+  getEmoteArt,
   getHeroArt,
   getHeroSkillIcon,
   getHitCutInArt,
@@ -17,7 +19,11 @@ import {
 import {
   getCoreSfxUrls,
   getHeroAudioUrls,
+  getPrimaryBgmUrls,
+  getSecondaryBgmUrls,
+  registerPreloadedAudioBufferResolver,
   registerPreloadedAudioResolver,
+  sfx,
 } from '../audio/sfxManager.js';
 import { TUTORIAL_VOICE_FILES } from '../battle/tutorialGuide.js';
 import { assetUrl } from '../config/env.js';
@@ -71,13 +77,16 @@ const WINDS_TO_PRELOAD: readonly CommonProto.Wind[] = [
 
 const IMAGE_EXT_RE = /\.(webp|png|jpe?g|gif|svg)(\?|#|$)/i;
 const AUDIO_EXT_RE = /\.(m4a|mp3|ogg|wav)(\?|#|$)/i;
+const MAX_WEB_AUDIO_BUFFER_BYTES = 512 * 1024;
 
 const loadedUrls = new Set<string>();
 const inflightPromises = new Map<string, Promise<void>>();
 const retainedImages = new Map<string, HTMLImageElement>();
 const preloadedAudioBlobs = new Map<string, string>();
+const preloadedAudioBuffers = new Map<string, ArrayBuffer>();
 const preloadedVideoBlobs = new Map<string, string>();
 const inflightVideoPrefetch = new Set<string>();
+let silentWarmupStarted = false;
 
 function normalizeUrl(url: string): string {
   try {
@@ -107,6 +116,13 @@ export function getPreloadedAudioUrl(resolvedUrl: string): string | null {
   return preloadedAudioBlobs.get(norm) ?? null;
 }
 
+export function getPreloadedAudioBuffer(resolvedUrl: string): ArrayBuffer | null {
+  const direct = preloadedAudioBuffers.get(resolvedUrl);
+  if (direct) return direct;
+  const norm = normalizeUrl(resolvedUrl);
+  return preloadedAudioBuffers.get(norm) ?? null;
+}
+
 export function getPreloadedVideoUrl(resolvedUrl: string): string | null {
   const direct = preloadedVideoBlobs.get(resolvedUrl);
   if (direct) return direct;
@@ -114,20 +130,12 @@ export function getPreloadedVideoUrl(resolvedUrl: string): string | null {
   return preloadedVideoBlobs.get(norm) ?? null;
 }
 
-/**
- * 进入对局后低并发静默后台缓存本局英雄大招视频（不阻塞开局倒计时）。
- * 若尚未下载完，播放器将直接流式播放 faststart 原始 MP4。
- */
-export function prefetchHeroWinVideos(heroIds: readonly number[]): void {
+function prefetchVideoUrls(rawUrls: readonly string[]): void {
   if (typeof fetch === 'undefined' || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
     return;
   }
-  const uniqueIds = Array.from(new Set(heroIds.filter((id) => id >= 1 && id <= 4)));
-  const urls = uniqueIds
-    .map((id) => {
-      const name = id === 1 ? 'xiaoyao' : id === 2 ? 'xijin' : id === 3 ? 'geda' : 'ling';
-      return normalizeUrl(assetUrl(`/assets/videos/${name}-win.mp4`));
-    })
+  const urls = rawUrls
+    .map((u) => normalizeUrl(u))
     .filter((u) => !preloadedVideoBlobs.has(u) && !inflightVideoPrefetch.has(u));
   if (urls.length === 0) return;
 
@@ -150,9 +158,28 @@ export function prefetchHeroWinVideos(heroIds: readonly number[]): void {
   })();
 }
 
-registerPreloadedAudioResolver(getPreloadedAudioUrl);
+/**
+ * 进入对局后低并发静默后台缓存本局英雄大招视频（不阻塞开局倒计时）。
+ * 若尚未下载完，播放器将直接流式播放 faststart 原始 MP4。
+ */
+export function prefetchHeroWinVideos(heroIds: readonly number[]): void {
+  const uniqueIds = Array.from(new Set(heroIds.filter((id) => id >= 1 && id <= 4)));
+  const urls = uniqueIds.map((id) => {
+    const name = id === 1 ? 'xiaoyao' : id === 2 ? 'xijin' : id === 3 ? 'geda' : 'ling';
+    return assetUrl(`/assets/videos/${name}-win.mp4`);
+  });
+  prefetchVideoUrls(urls);
+}
 
-/** 登录 / 大厅 / 匹配房间核心贴图 */
+/** 低并发静默后台缓存荒牌流局过渡视频 */
+export function prefetchDrawGameVideos(): void {
+  prefetchVideoUrls(DRAW_GAME_VIDEOS);
+}
+
+registerPreloadedAudioResolver(getPreloadedAudioUrl);
+registerPreloadedAudioBufferResolver(getPreloadedAudioBuffer);
+
+/** 登录 / 大厅 / 匹配房间核心贴图（含伙伴档案 12 枚激活态技能图标，点开即刻渲染） */
 export function getLobbyPreloadUrls(): string[] {
   const urls: string[] = [
     BACKGROUNDS.login,
@@ -164,8 +191,89 @@ export function getLobbyPreloadUrls(): string[] {
   for (const heroId of [1, 2, 3, 4]) {
     const art = getHeroArt(heroId);
     urls.push(art.avatar, art.portraitHalf, art.portraitCard);
+    for (const skillId of HERO_SKILL_IDS[heroId] ?? []) {
+      const activeIcon = getHeroSkillIcon(skillId, true);
+      if (activeIcon) urls.push(activeIcon);
+    }
   }
   return dedupeUrls(urls);
+}
+
+/** 大厅次级图鉴资产：暗态技能图标、教官立绘、34 张麻将牌面、雀卡模板与插画 */
+export function getLobbySecondaryPreloadUrls(): string[] {
+  const urls: string[] = [getTileBackArt(), ...Object.values(SKILL_CARD_TEMPLATES)];
+  for (const heroId of [1, 2, 3, 4]) {
+    for (const skillId of HERO_SKILL_IDS[heroId] ?? []) {
+      const inactiveIcon = getHeroSkillIcon(skillId, false);
+      if (inactiveIcon) urls.push(inactiveIcon);
+    }
+  }
+  const npcArt = getHeroArt(5);
+  urls.push(npcArt.avatar, npcArt.portraitHalf);
+  for (const skillId of HERO_SKILL_IDS[5] ?? []) {
+    const activeIcon = getHeroSkillIcon(skillId, true);
+    const inactiveIcon = getHeroSkillIcon(skillId, false);
+    if (activeIcon) urls.push(activeIcon);
+    if (inactiveIcon) urls.push(inactiveIcon);
+  }
+  for (let kind = 0; kind < 34; kind++) {
+    urls.push(getTileArtByKind(kind));
+  }
+  for (let cardId = 1; cardId <= 20; cardId++) {
+    urls.push(getSkillCardIllustrationArt(cardId));
+  }
+  return dedupeUrls(urls);
+}
+
+/** 指定出战英雄的局内表情包贴图（每名英雄 9 枚） */
+export function getHeroEmotePreloadUrls(heroIds: readonly number[]): string[] {
+  const urls: string[] = [];
+  const validIds = Array.from(new Set(heroIds.filter((id) => id >= 1 && id <= 4)));
+  for (const heroId of validIds) {
+    for (let emoteId = 1; emoteId <= 9; emoteId++) {
+      urls.push(getEmoteArt(heroId, emoteId));
+    }
+  }
+  return dedupeUrls(urls);
+}
+
+/**
+ * 首屏就绪后分 4 波低并发静默后台预热全部关键图标、BGM、语音、牌面、表情与视频，
+ * 保证玩家点击图鉴、进入对局或触发 NPC 语音时几乎零感知等待。
+ */
+export function startSilentBackgroundWarmup(): void {
+  if (silentWarmupStarted) return;
+  silentWarmupStarted = true;
+  void (async () => {
+    try {
+      // Wave 1: 大厅次级图鉴（规则手册牌面、雀卡插画、暗态技能图标与教官头像）
+      await preloadAssets(getLobbySecondaryPreloadUrls(), { concurrency: 3 });
+
+      // Wave 2: 首选 BGM + 核心音效 + 全角色/NPC 语音，并触发 Web Audio 预解码
+      const allHeroAudio = [1, 2, 3, 4, 5].flatMap((id) => getHeroAudioUrls(id));
+      const coreSfx = getCoreSfxUrls();
+      await preloadAssets([...getPrimaryBgmUrls(), ...coreSfx, ...allHeroAudio], { concurrency: 3 });
+      sfx.warmDecodeAudioUrls([...coreSfx, ...allHeroAudio]);
+
+      // Wave 3: 全部对局通用素材 + 5 名英雄立绘/切入图 + 表情包
+      await preloadAssets(
+        [
+          ...getBattleCommonPreloadUrls(),
+          ...getHeroBattlePreloadUrls([1, 2, 3, 4, 5]),
+          ...getHeroEmotePreloadUrls([1, 2, 3, 4]),
+        ],
+        { concurrency: 3 },
+      );
+
+      // Wave 4: 其余 BGM + 新手关语音预解码 + 全屏大招与流局视频后台缓存
+      await preloadAssets([...getSecondaryBgmUrls(), ...getTutorialPreloadUrls()], { concurrency: 2 });
+      sfx.warmDecodeAudioUrls(TUTORIAL_VOICE_FILES.map((u) => assetUrl(u)));
+      prefetchHeroWinVideos([1, 2, 3, 4]);
+      prefetchDrawGameVideos();
+    } catch {
+      // 静默预热失败不影响正常游玩，按需播放/加载兜底
+    }
+  })();
 }
 
 /** 所有对局共用的牌面、桌布、UI 边框、技能卡底图/插画、状态图标与基础音效 */
@@ -291,10 +399,15 @@ async function loadAudioBlob(url: string, perFileTimeoutMs: number): Promise<voi
   try {
     const res = await fetch(url, controller ? { signal: controller.signal } : undefined);
     if (!res.ok) return;
-    const blob = await res.blob();
+    const ab = await res.arrayBuffer();
+    if (ab.byteLength > 0 && ab.byteLength <= MAX_WEB_AUDIO_BUFFER_BYTES && !preloadedAudioBuffers.has(url)) {
+      preloadedAudioBuffers.set(url, ab);
+    }
     if (typeof URL !== 'undefined' && typeof URL.createObjectURL === 'function') {
       const prev = preloadedAudioBlobs.get(url);
       if (!prev) {
+        const contentType = res.headers.get('content-type') || 'audio/mp4';
+        const blob = new Blob([ab], { type: contentType });
         preloadedAudioBlobs.set(url, URL.createObjectURL(blob));
       }
     }
@@ -439,6 +552,7 @@ export function resetPreloadCacheForTest(): void {
     }
   }
   preloadedAudioBlobs.clear();
+  preloadedAudioBuffers.clear();
   for (const blobUrl of preloadedVideoBlobs.values()) {
     try {
       URL.revokeObjectURL(blobUrl);
@@ -448,4 +562,5 @@ export function resetPreloadCacheForTest(): void {
   }
   preloadedVideoBlobs.clear();
   inflightVideoPrefetch.clear();
+  silentWarmupStarted = false;
 }

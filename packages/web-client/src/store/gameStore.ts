@@ -31,12 +31,19 @@ import {
   areAssetsPreloaded,
   getBattleCommonPreloadUrls,
   getHeroBattlePreloadUrls,
+  getHeroEmotePreloadUrls,
   getTutorialPreloadUrls,
   prefetchHeroWinVideos,
   preloadAssets,
 } from '../assets/assetPreloader.js';
-import { sfx } from '../audio/sfxManager.js';
-import { CONFIGURED_WS_URL } from '../config/env.js';
+import {
+  getCoreSfxUrls,
+  getHeroAudioUrls,
+  getPrimaryBattleBgmUrls,
+  sfx,
+} from '../audio/sfxManager.js';
+import { TUTORIAL_VOICE_FILES } from '../battle/tutorialGuide.js';
+import { assetUrl, CONFIGURED_WS_URL } from '../config/env.js';
 import {
   apiGuestLogin,
   apiIssueWsTicket,
@@ -388,14 +395,26 @@ export const useGameStore = create<GameStoreState>()(
       isTutorial: boolean,
       opts: { sendReadyRoomId?: string; timeoutMs: number },
     ) => {
-      const targetHeroes = heroIds.length > 0 ? heroIds : [1, 2, 3, 4, 5];
+      const targetHeroes = Array.from(
+        new Set([...(heroIds.length > 0 ? heroIds : [1, 2, 3, 4]), 5]),
+      );
       const urls = [
         ...getBattleCommonPreloadUrls(),
         ...getHeroBattlePreloadUrls(targetHeroes),
+        ...getPrimaryBattleBgmUrls(),
+        ...getHeroEmotePreloadUrls(targetHeroes),
         ...(isTutorial ? getTutorialPreloadUrls() : []),
       ];
+      const warmBattleAudio = () => {
+        sfx.warmDecodeAudioUrls([
+          ...getCoreSfxUrls(),
+          ...targetHeroes.flatMap((id) => getHeroAudioUrls(id)),
+          ...(isTutorial ? TUTORIAL_VOICE_FILES.map((u) => assetUrl(u)) : []),
+        ]);
+      };
       if (areAssetsPreloaded(urls)) {
         battlePreloadSeq++;
+        warmBattleAudio();
         set({
           battlePreload: {
             active: false,
@@ -441,6 +460,7 @@ export const useGameStore = create<GameStoreState>()(
         },
       }).then((p) => {
         if (seq !== battlePreloadSeq) return;
+        warmBattleAudio();
         set({
           battlePreload: {
             active: false,

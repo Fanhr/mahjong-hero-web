@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { RefreshCw } from 'lucide-react';
 import { DRAW_GAME_VIDEOS } from '../assets/assetMap.js';
+import { getPreloadedVideoUrl } from '../assets/assetPreloader.js';
 
 interface DrawGameTransitionProps {
   active: boolean;
@@ -15,7 +16,8 @@ interface DrawGameTransitionProps {
  */
 export function DrawGameTransition({ active, videoIndex }: DrawGameTransitionProps) {
   const [videoError, setVideoError] = useState(false);
-  const videoSrc = DRAW_GAME_VIDEOS[Math.abs(videoIndex) % DRAW_GAME_VIDEOS.length] ?? DRAW_GAME_VIDEOS[0]!;
+  const rawVideoSrc = DRAW_GAME_VIDEOS[Math.abs(videoIndex) % DRAW_GAME_VIDEOS.length] ?? DRAW_GAME_VIDEOS[0]!;
+  const videoSrc = getPreloadedVideoUrl(rawVideoSrc) ?? rawVideoSrc;
 
   return (
     <AnimatePresence>
