@@ -247,8 +247,8 @@ export function InputCollectorModal({
   const [hoverCardPreview, setHoverCardPreview] = useState(false);
 
   return (
-    <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/78 p-4 backdrop-blur-sm">
-      <div className="flex max-h-[820px] w-[1040px] max-w-[90%] flex-col overflow-hidden rounded-3xl border-2 border-emerald-500/45 bg-slate-950 shadow-2xl">
+    <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md">
+      <div className="flex max-h-[820px] w-[1040px] max-w-[90%] flex-col overflow-hidden rounded-3xl border-2 border-emerald-500/45 bg-slate-950/95 shadow-2xl backdrop-blur-xl">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-800 bg-slate-900/85 px-6 py-4">
           <div className="flex items-center gap-4">
@@ -260,7 +260,7 @@ export function InputCollectorModal({
               >
                 <SkillCardView card={request.cardRow} cardId={request.cardId} size="xs" />
                 {hoverCardPreview && (
-                  <div className="pointer-events-none absolute left-full top-0 z-[60] ml-3 rounded-2xl border-2 border-amber-300/80 bg-slate-950/92 p-2 shadow-[0_20px_60px_rgba(0,0,0,0.92)]">
+                  <div className="pointer-events-none absolute left-full top-0 z-[60] ml-3 rounded-2xl border-2 border-amber-300/80 bg-slate-950/95 p-2 shadow-[0_20px_60px_rgba(0,0,0,0.92)] backdrop-blur-md">
                     <SkillCardView card={request.cardRow} cardId={request.cardId} size="lg" />
                   </div>
                 )}
@@ -281,7 +281,7 @@ export function InputCollectorModal({
           {/* 1. Target Opponent Picker (若已通过牌桌直选对手头像，则仅展示目标摘要与重选按钮) */}
           {(mode === 'pick_opponent' || mode === 'card5_target_exchange') &&
             (preselectedTargetSeat !== null && targetSeat !== null ? (
-              <div className="flex items-center justify-between gap-3 rounded-2xl border border-amber-400/50 bg-amber-500/12 px-4 py-3">
+              <div className="flex items-center justify-between gap-3 rounded-2xl border border-amber-400/50 bg-amber-950/75 px-4 py-3 backdrop-blur-sm">
                 <div className="flex items-center gap-3 min-w-0">
                   <img
                     src={getHeroArt(stateSync.opponents.find((o) => o.seat === targetSeat)?.heroId ?? 5).avatar}

@@ -35,7 +35,10 @@ import {
 } from '../assets/assetMap.js';
 import { sfx } from '../audio/sfxManager.js';
 import { calcBattleEdgeInset } from '../battle/battleStageScale.js';
+import { BattleVfxLayer } from '../battle/BattleVfxLayer.js';
 import { CutInBanner } from '../battle/CutInBanner.js';
+import { DrawGameTransition } from '../battle/DrawGameTransition.js';
+import { FullScreenWinVideo } from '../battle/FullScreenWinVideo.js';
 import {
   InputCollectorModal,
   isInstantCast,
@@ -91,15 +94,25 @@ function BattleStageContent() {
     seatNicknames,
     battlePreload,
     bannerText,
+    statusNotice,
     activeCutIns,
     activeDiscardAnim,
     activeWinDamage,
+    activeWinVideo,
+    activeCoinBursts,
+    activeSkillImpacts,
+    activeMeldBursts,
+    activeSkillNotice,
+    activeSeatBubbles,
+    drawGameTransitionActive,
+    drawGameVideoIndex,
     seatHpPulses,
     lastDrawnTileId,
     battleLogs,
     emoteBubbles,
     lastActionAck,
     remainingMs,
+    completeWinVideo,
     setDevDrawerOpen,
     returnToLobby,
     abandonTutorialToLobby,
@@ -353,6 +366,9 @@ function BattleStageContent() {
   const forcedDiscardSet = new Set(pending?.forcedDiscardTileIds ?? []);
 
   const safeSet = new Set(self.safeTileIds);
+  const selfHasJingu = self.activeStatuses.some(
+    (s) => s.type === CommonProto.StatusType.STATUS_JINGU,
+  );
   const goldIdSet = new Set(self.myGoldTiles.map((g) => g.tileId));
   const bodyguardIdSet = new Set(
     self.activeStatuses
@@ -749,7 +765,7 @@ function BattleStageContent() {
               </button>
             </div>
           ) : !tutorialGuide ? (
-            <div className="pointer-events-auto absolute left-1/2 top-3 z-[46] flex -translate-x-1/2 items-center gap-3 rounded-full border border-amber-400/75 bg-slate-950/92 px-5 py-2 shadow-[0_12px_28px_rgba(0,0,0,0.82)] backdrop-blur-md">
+            <div className="pointer-events-auto absolute left-1/2 top-3 z-[46] flex -translate-x-1/2 items-center gap-3 rounded-full border border-amber-400/75 bg-slate-950/90 px-5 py-2 shadow-[0_12px_28px_rgba(0,0,0,0.82)] backdrop-blur-md">
               <img
                 src={BATTLE_UI.npcTeaching}
                 alt="爱麻鹅教官"
@@ -931,7 +947,7 @@ function BattleStageContent() {
         {showLogDrawer && (
           <aside
             style={{ left: `${edgeInset}px` }}
-            className="absolute bottom-2 z-30 flex max-h-[340px] w-[440px] flex-col overflow-hidden rounded-2xl border border-slate-700/90 bg-slate-950/94 shadow-2xl backdrop-blur"
+            className="absolute bottom-2 z-30 flex max-h-[340px] w-[440px] flex-col overflow-hidden rounded-2xl border border-slate-700/90 bg-slate-950/95 shadow-2xl backdrop-blur-xl"
           >
             <div className="flex items-center justify-between border-b border-slate-800 px-4 py-2.5 text-base font-black text-white">
               <span className="flex items-center gap-2">
@@ -968,7 +984,7 @@ function BattleStageContent() {
 
         {/* 《雀魂》悬停听牌浮窗（位于底部浮动操作栏上方，放大便于移动端阅读） */}
         {activeWaitSummary && (
-          <div className="pointer-events-none absolute bottom-[68px] left-1/2 z-30 flex -translate-x-1/2 items-center gap-4 rounded-2xl border-2 border-amber-400/75 bg-slate-950/94 px-5 py-3 shadow-2xl backdrop-blur-md">
+          <div className="pointer-events-none absolute bottom-[68px] left-1/2 z-30 flex -translate-x-1/2 items-center gap-4 rounded-2xl border-2 border-amber-400/75 bg-slate-950/95 px-5 py-3 shadow-2xl backdrop-blur-xl">
             <div>
               <div className="text-base font-black text-amber-300">听牌提示</div>
               <div className="font-mono text-sm font-bold text-emerald-300">共余 {activeWaitSummary.totalRemaining} 张</div>
@@ -994,8 +1010,28 @@ function BattleStageContent() {
           </div>
         )}
 
+        {/* 状态强制提醒横幅（如「你先别急」施加/触发禁锢） */}
+        {statusNotice && (
+          <div
+            key={statusNotice.id}
+            className={`pointer-events-none absolute left-1/2 top-16 z-[58] -translate-x-1/2 rounded-2xl border-2 px-6 py-3 text-center shadow-[0_14px_40px_rgba(0,0,0,0.88)] backdrop-blur-md ${
+              statusNotice.isSelf
+                ? 'border-rose-400 bg-rose-950/95 text-rose-50 ring-2 ring-rose-400/50'
+                : 'border-amber-400/85 bg-slate-950/95 text-amber-100'
+            }`}
+          >
+            <div className="text-lg font-black tracking-wide">{statusNotice.title}</div>
+            <div className="mt-0.5 text-sm font-medium opacity-90">{statusNotice.subtitle}</div>
+          </div>
+        )}
+
         {/* ============ 阶段动作浮动操作栏（固定停靠牌桌下沿绿呢车道，全面放大触控热区） ============ */}
-        <div className="pointer-events-none absolute inset-x-0 bottom-2 z-30 flex justify-center">
+        <div className="pointer-events-none absolute inset-x-0 bottom-2 z-30 flex flex-col items-center gap-2">
+          {isSkillPending && selfHasJingu && (
+            <div className="pointer-events-none flex items-center gap-2 rounded-full border-2 border-rose-400 bg-rose-950/90 px-4 py-1 text-sm font-black text-rose-100 shadow-[0_0_20px_rgba(244,63,94,0.6)] backdrop-blur-md">
+              <span>禁锢生效中：结束技能阶段后将跳过本回合摸牌与切牌（可用「不吃压力」解除）</span>
+            </div>
+          )}
           <div className="pointer-events-auto flex items-center justify-center gap-3">
             {isSkillPending && (
               <>
@@ -1008,7 +1044,7 @@ function BattleStageContent() {
                       disabled={!hs.usable || lockedByTutorial}
                       title={hs.usable ? `消耗 ${hs.apCost} 点雀灵` : friendlyErrorCode(hs.reason)}
                       onClick={() => handleCastSkillRequest({ kind: 'hero', heroSkill: hs })}
-                      className="inline-flex h-[50px] items-center gap-2 rounded-xl border border-sky-400/60 bg-slate-900/92 px-4 text-sm font-black text-sky-100 shadow-lg transition hover:scale-105 hover:border-amber-400 disabled:cursor-not-allowed disabled:opacity-40"
+                      className="inline-flex h-[50px] items-center gap-2 rounded-xl border border-sky-400/60 bg-slate-900/90 px-4 text-sm font-black text-sky-100 shadow-lg backdrop-blur-md transition hover:scale-105 hover:border-amber-400 disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       {icon ? (
                         <img src={icon} alt={hs.name} className="h-10 w-auto object-contain" />
@@ -1046,7 +1082,7 @@ function BattleStageContent() {
             {isDiscardPending && (
               <>
                 {tutorialSafeGateActive && (
-                  <div className="flex h-[50px] items-center gap-3 rounded-full border-2 border-amber-400 bg-slate-950/92 px-5 text-sm font-black text-amber-100 shadow-[0_0_22px_rgba(245,158,11,0.55)] backdrop-blur">
+                  <div className="flex h-[50px] items-center gap-3 rounded-full border-2 border-amber-400 bg-slate-950/90 px-5 text-sm font-black text-amber-100 shadow-[0_0_22px_rgba(245,158,11,0.55)] backdrop-blur-md">
                     <Shield className="h-5 w-5 shrink-0 text-amber-300" />
                     <span>
                       请先标记满 4 张安全牌 ({self.safeTileIds.length}/4) 后再切牌
@@ -1131,7 +1167,7 @@ function BattleStageContent() {
             )}
 
             {!isSkillPending && !isDiscardPending && (
-              <span className="inline-flex h-[40px] items-center rounded-full border border-slate-700/80 bg-slate-950/88 px-5 text-sm font-semibold text-slate-300 backdrop-blur">
+              <span className="inline-flex h-[40px] items-center rounded-full border border-slate-700/80 bg-slate-950/90 px-5 text-sm font-semibold text-slate-200 backdrop-blur-md">
                 {isTributeOfferPending
                   ? '上贡阶段：请在下方手牌点击 1 张牌上贡'
                   : `等待 ${seatNicknames[stateSync.currentSeat] || `座位${stateSync.currentSeat}`} 行动...`}
@@ -1142,7 +1178,7 @@ function BattleStageContent() {
       </main>
 
       {/* ============ 一体化「雀魂式」底栏：左自家名牌 | 中加大手牌 | 右 3 张备用卡（锁定 152px 高度） ============ */}
-      <footer className="relative z-30 h-[152px] shrink-0 overflow-visible border-t border-amber-300/20 bg-gradient-to-t from-slate-950 via-slate-950/94 to-slate-950/78 px-4 pb-[14px] pt-[6px] backdrop-blur-md">
+      <footer className="relative z-30 h-[152px] shrink-0 overflow-visible border-t border-amber-300/20 bg-gradient-to-t from-slate-950 via-slate-950/95 to-slate-950/80 px-4 pb-[14px] pt-[6px] backdrop-blur-md">
         <div className="mx-auto flex h-full w-full max-w-[1720px] items-end justify-between gap-3">
           {/* 左侧：自家名牌 */}
           <div className="shrink-0">
@@ -1302,7 +1338,7 @@ function BattleStageContent() {
 
                     {/* 悬停/点击浮出的完整大卡面预览 */}
                     {hoveredHoldCardIdx === idx && (
-                      <div className="pointer-events-none absolute bottom-full right-0 z-50 mb-3 flex flex-col items-center gap-1.5 rounded-2xl border-2 border-amber-300/75 bg-slate-950/94 p-2 shadow-[0_22px_64px_rgba(0,0,0,0.92)] backdrop-blur-md">
+                      <div className="pointer-events-none absolute bottom-full right-0 z-50 mb-3 flex flex-col items-center gap-1.5 rounded-2xl border-2 border-amber-300/75 bg-slate-950/95 p-2 shadow-[0_22px_64px_rgba(0,0,0,0.92)] backdrop-blur-xl">
                         <SkillCardView card={row} cardId={cid} size="lg" />
                         <span
                           className={`rounded-full px-4 py-1 text-sm font-black ${
@@ -1340,8 +1376,26 @@ function BattleStageContent() {
       {/* 动漫技能 / 鸣牌立绘定向切入层 */}
       <CutInBanner cutIns={activeCutIns} selfSeat={selfSeat} />
 
+      {/* KPL 战斗 VFX 综合层：雀币爆裂 / 技能定向光束 / 鸣牌扩散环 / 名牌短气泡 / 顶部技能播报 */}
+      <BattleVfxLayer
+        selfSeat={selfSeat}
+        coinBursts={activeCoinBursts}
+        skillImpacts={activeSkillImpacts}
+        meldBursts={activeMeldBursts}
+        skillNotice={activeSkillNotice}
+        seatBubbles={activeSeatBubbles}
+      />
+
       {/* 全屏和牌元素光束、冲击波与大号伤害跳字演出层 */}
       <WinDamageOverlay event={activeWinDamage} selfSeat={selfSeat} seatNicknames={seatNicknames} />
+
+      {/* 荒牌流局过渡循环视频浮层 */}
+      <DrawGameTransition active={drawGameTransitionActive} videoIndex={drawGameVideoIndex} />
+
+      {/* 全屏高伤大招 / 第一名胜利视频播放层（不遮挡横屏引导层 z-[100]） */}
+      {activeWinVideo && (
+        <FullScreenWinVideo video={activeWinVideo} onComplete={completeWinVideo} />
+      )}
 
       {/* 各类 Pending 浮空按钮与弹窗 */}
       <PendingOverlays
@@ -1353,8 +1407,8 @@ function BattleStageContent() {
 
       {/* 新手教学开场原版配音浮窗（拉宽加大立绘与字体） */}
       {isTutorialMatch && activeIntroSlide && (
-        <div className="absolute inset-0 z-[58] flex items-center justify-center bg-black/62 backdrop-blur-[2px]">
-          <div className="flex w-[920px] flex-col gap-5 rounded-3xl border-2 border-amber-400/90 bg-slate-950/96 p-7 shadow-[0_24px_72px_rgba(0,0,0,0.92),0_0_40px_rgba(251,191,36,0.28)]">
+        <div className="absolute inset-0 z-[58] flex items-center justify-center bg-black/75 backdrop-blur-md">
+          <div className="flex w-[920px] flex-col gap-5 rounded-3xl border-2 border-amber-400/90 bg-slate-950/95 p-7 shadow-[0_24px_72px_rgba(0,0,0,0.92),0_0_40px_rgba(251,191,36,0.28)] backdrop-blur-xl">
             <div className="flex items-start gap-6">
               <img
                 src={
@@ -1450,11 +1504,11 @@ function BattleStageContent() {
       {/* 返回大厅二次确认弹窗（新手局确认退出时解散当前房间） */}
       {showExitConfirm && (
         <div
-          className="absolute inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm"
+          className="absolute inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md"
           onClick={() => setShowExitConfirm(false)}
         >
           <div
-            className="w-[620px] overflow-hidden rounded-3xl border-2 border-amber-400/75 bg-slate-950 shadow-[0_24px_60px_rgba(0,0,0,0.85)]"
+            className="w-[620px] overflow-hidden rounded-3xl border-2 border-amber-400/75 bg-slate-950/95 shadow-[0_24px_60px_rgba(0,0,0,0.85)] backdrop-blur-xl"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="border-b border-slate-800 bg-gradient-to-r from-rose-950/60 via-slate-900 to-slate-900 px-6 py-4">

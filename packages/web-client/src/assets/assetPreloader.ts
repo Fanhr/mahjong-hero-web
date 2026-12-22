@@ -76,6 +76,8 @@ const loadedUrls = new Set<string>();
 const inflightPromises = new Map<string, Promise<void>>();
 const retainedImages = new Map<string, HTMLImageElement>();
 const preloadedAudioBlobs = new Map<string, string>();
+const preloadedVideoBlobs = new Map<string, string>();
+const inflightVideoPrefetch = new Set<string>();
 
 function normalizeUrl(url: string): string {
   try {
@@ -103,6 +105,49 @@ export function getPreloadedAudioUrl(resolvedUrl: string): string | null {
   if (direct) return direct;
   const norm = normalizeUrl(resolvedUrl);
   return preloadedAudioBlobs.get(norm) ?? null;
+}
+
+export function getPreloadedVideoUrl(resolvedUrl: string): string | null {
+  const direct = preloadedVideoBlobs.get(resolvedUrl);
+  if (direct) return direct;
+  const norm = normalizeUrl(resolvedUrl);
+  return preloadedVideoBlobs.get(norm) ?? null;
+}
+
+/**
+ * 进入对局后低并发静默后台缓存本局英雄大招视频（不阻塞开局倒计时）。
+ * 若尚未下载完，播放器将直接流式播放 faststart 原始 MP4。
+ */
+export function prefetchHeroWinVideos(heroIds: readonly number[]): void {
+  if (typeof fetch === 'undefined' || typeof URL === 'undefined' || typeof URL.createObjectURL !== 'function') {
+    return;
+  }
+  const uniqueIds = Array.from(new Set(heroIds.filter((id) => id >= 1 && id <= 4)));
+  const urls = uniqueIds
+    .map((id) => {
+      const name = id === 1 ? 'xiaoyao' : id === 2 ? 'xijin' : id === 3 ? 'geda' : 'ling';
+      return normalizeUrl(assetUrl(`/assets/videos/${name}-win.mp4`));
+    })
+    .filter((u) => !preloadedVideoBlobs.has(u) && !inflightVideoPrefetch.has(u));
+  if (urls.length === 0) return;
+
+  for (const u of urls) inflightVideoPrefetch.add(u);
+  void (async () => {
+    for (const url of urls) {
+      try {
+        const res = await fetch(url);
+        if (!res.ok) continue;
+        const blob = await res.blob();
+        if (!preloadedVideoBlobs.has(url)) {
+          preloadedVideoBlobs.set(url, URL.createObjectURL(blob));
+        }
+      } catch {
+        // 静默失败，播放时自动降级到原始 URL
+      } finally {
+        inflightVideoPrefetch.delete(url);
+      }
+    }
+  })();
 }
 
 registerPreloadedAudioResolver(getPreloadedAudioUrl);
@@ -394,4 +439,13 @@ export function resetPreloadCacheForTest(): void {
     }
   }
   preloadedAudioBlobs.clear();
+  for (const blobUrl of preloadedVideoBlobs.values()) {
+    try {
+      URL.revokeObjectURL(blobUrl);
+    } catch {
+      // ignore
+    }
+  }
+  preloadedVideoBlobs.clear();
+  inflightVideoPrefetch.clear();
 }

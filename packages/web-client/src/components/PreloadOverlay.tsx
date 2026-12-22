@@ -38,7 +38,7 @@ export function PreloadOverlay({
         }}
       />
 
-      <div className="relative z-10 flex w-[700px] flex-col items-center gap-6 rounded-3xl border-2 border-amber-400/50 bg-slate-950/88 px-12 py-10 shadow-[0_24px_80px_rgba(0,0,0,0.9)] backdrop-blur-md">
+      <div className="relative z-10 flex w-[700px] flex-col items-center gap-6 rounded-3xl border-2 border-amber-400/50 bg-slate-950/90 px-12 py-10 shadow-[0_24px_80px_rgba(0,0,0,0.9)] backdrop-blur-xl">
         <div className="flex items-center gap-3.5">
           <div className="flex h-[52px] w-[52px] items-center justify-center rounded-2xl bg-amber-500/20 p-2.5 text-amber-300 ring-1 ring-amber-400/50">
             <Sparkles className="h-7 w-7" />

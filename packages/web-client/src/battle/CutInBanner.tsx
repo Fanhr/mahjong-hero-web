@@ -89,7 +89,7 @@ export function CutInBanner({ cutIns, selfSeat }: { cutIns: ActiveCutIn[]; selfS
               animate={{ scaleY: 1 }}
               exit={{ scaleY: 0 }}
               transition={{ duration: 0.2 }}
-              className="absolute inset-x-0 h-48 bg-gradient-to-r from-transparent via-slate-950/92 to-transparent"
+              className="absolute inset-x-0 h-48 bg-gradient-to-r from-transparent via-slate-950/90 to-transparent"
               style={{
                 borderTop: `2px solid ${primarySelfAccent}cc`,
                 borderBottom: `2px solid ${primarySelfAccent}cc`,
@@ -146,7 +146,7 @@ export function CutInBanner({ cutIns, selfSeat }: { cutIns: ActiveCutIn[]; selfS
                 className="pointer-events-none absolute right-0 top-[44%] z-40 -translate-y-1/2"
               >
                 <div
-                  className="flex items-center gap-3 rounded-l-2xl bg-gradient-to-l from-slate-950/96 via-slate-950/90 to-transparent py-2 pl-10 pr-6 backdrop-blur-[2px]"
+                  className="flex items-center gap-3 rounded-l-2xl bg-gradient-to-l from-slate-950/95 via-slate-950/90 to-transparent py-2 pl-10 pr-6 backdrop-blur-[2px]"
                   style={{
                     borderTop: `2px solid ${accent}cc`,
                     borderBottom: `2px solid ${accent}cc`,
@@ -189,7 +189,7 @@ export function CutInBanner({ cutIns, selfSeat }: { cutIns: ActiveCutIn[]; selfS
                 className="pointer-events-none absolute left-0 top-[44%] z-40 -translate-y-1/2"
               >
                 <div
-                  className="flex items-center gap-3 rounded-r-2xl bg-gradient-to-r from-slate-950/96 via-slate-950/90 to-transparent py-2 pl-6 pr-10 backdrop-blur-[2px]"
+                  className="flex items-center gap-3 rounded-r-2xl bg-gradient-to-r from-slate-950/95 via-slate-950/90 to-transparent py-2 pl-6 pr-10 backdrop-blur-[2px]"
                   style={{
                     borderTop: `2px solid ${accent}cc`,
                     borderBottom: `2px solid ${accent}cc`,
@@ -233,7 +233,7 @@ export function CutInBanner({ cutIns, selfSeat }: { cutIns: ActiveCutIn[]; selfS
               }`}
             >
               <div
-                className="flex items-center gap-3 rounded-b-2xl bg-gradient-to-b from-slate-950/96 via-slate-950/90 to-slate-950/75 px-8 py-2 backdrop-blur-[2px]"
+                className="flex items-center gap-3 rounded-b-2xl bg-gradient-to-b from-slate-950/95 via-slate-950/90 to-slate-950/75 px-8 py-2 backdrop-blur-[2px]"
                 style={{
                   borderBottom: `2px solid ${accent}cc`,
                   borderLeft: `2px solid ${accent}cc`,

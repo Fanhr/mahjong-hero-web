@@ -196,6 +196,7 @@ class AudioManager {
   private muted = false;
   private bgmVolume = 0.34;
   private sfxVolume = 0.72;
+  private bgmDucked = false;
   private bgmScene: BgmScene = 'none';
   private activeBgm: HTMLAudioElement | null = null;
   private fadeTimer: ReturnType<typeof setInterval> | null = null;
@@ -268,10 +269,22 @@ class AudioManager {
     window.addEventListener('keydown', unlock, true);
   }
 
+  private effectiveBgmVolume(): number {
+    return this.bgmDucked ? clamp01(this.bgmVolume * 0.15) : this.bgmVolume;
+  }
+
+  /** 全屏大招/胜利视频播放期间压低 BGM，避免音轨抢戏 */
+  setBgmDuck(ducked: boolean): void {
+    this.bgmDucked = ducked;
+    if (this.activeBgm && !this.muted) {
+      this.activeBgm.volume = this.effectiveBgmVolume();
+    }
+  }
+
   private resumeActiveBgm(): void {
     if (this.muted || this.bgmScene === 'none') return;
     if (this.activeBgm) {
-      this.activeBgm.volume = this.bgmVolume;
+      this.activeBgm.volume = this.effectiveBgmVolume();
       void this.activeBgm
         .play()
         .then(() => {
@@ -322,7 +335,7 @@ class AudioManager {
       }
     }
     if (this.activeBgm && !this.muted) {
-      this.activeBgm.volume = this.bgmVolume;
+      this.activeBgm.volume = this.effectiveBgmVolume();
     }
     this.emit();
   }
@@ -432,7 +445,7 @@ class AudioManager {
             this.fadeTimer = null;
             return;
           }
-          nextAudio.volume = clamp01(this.bgmVolume * Math.min(1, step / steps));
+          nextAudio.volume = clamp01(this.effectiveBgmVolume() * Math.min(1, step / steps));
           if (step >= steps) {
             if (this.fadeTimer) clearInterval(this.fadeTimer);
             this.fadeTimer = null;

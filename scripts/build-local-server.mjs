@@ -24,6 +24,7 @@ const ASIO_INCLUDE = path.join(DEPS_DIR, 'asio-1.30.2/include');
 const STUB_INCLUDE = path.join(ROOT, 'scripts/local-server-stubs');
 const BUILD_DIR = path.join(ROOT, '.tools/server-build');
 const GEN_DIR = path.join(BUILD_DIR, 'generated');
+const PATCHED_SRC_DIR = path.join(BUILD_DIR, 'patched-src');
 const OBJ_DIR = path.join(BUILD_DIR, 'obj');
 const OUT_BIN = path.join(BUILD_DIR, 'mahjong_hero_server');
 
@@ -102,7 +103,38 @@ async function main() {
   await ensureAsio();
 
   fs.mkdirSync(GEN_DIR, { recursive: true });
+  fs.mkdirSync(PATCHED_SRC_DIR, { recursive: true });
   fs.mkdirSync(OBJ_DIR, { recursive: true });
+
+  // 在 out-of-source 临时目录覆写正式局默认血量为 75（保留教程局 100/36 剧本硬约束）
+  const writePatchedFile = (relPath, replacer) => {
+    const srcPath = path.join(SERVER_SRC_ROOT, 'src', relPath);
+    const dstPath = path.join(PATCHED_SRC_DIR, relPath);
+    fs.mkdirSync(path.dirname(dstPath), { recursive: true });
+    const orig = fs.readFileSync(srcPath, 'utf8');
+    const next = replacer(orig);
+    if (!fs.existsSync(dstPath) || fs.readFileSync(dstPath, 'utf8') !== next) {
+      fs.writeFileSync(dstPath, next, 'utf8');
+    }
+    return dstPath;
+  };
+  const patchedRoomCpp = writePatchedFile('room/Room.cpp', (txt) =>
+    txt.replace(
+      /static constexpr int kDefaultHpMax\s*=\s*\d+;/,
+      'static constexpr int kDefaultHpMax  = 75;',
+    ),
+  );
+  writePatchedFile('skill/HeroRegistry.h', (txt) =>
+    txt.replace(
+      /int\s+hp_max_x10\s*=\s*1000;/,
+      'int         hp_max_x10 = 750;  // 75.0',
+    ),
+  );
+  writePatchedFile('game/GameInstance.h', (txt) =>
+    txt
+      .replace(/int\s+hp_max_x10\s*=\s*1000;/, 'int         hp_max_x10 = 750;  // 75.0')
+      .replace(/int\s+hp_x10\s*=\s*1000;/, 'int         hp_x10     = 750;'),
+  );
 
   // 1. 生成 C++ protobuf 代码到 out-of-source generated/
   const protoDir = path.join(SERVER_SRC_ROOT, 'proto');
@@ -119,7 +151,9 @@ async function main() {
 
   // 2. 收集全部 .pb.cc 和 src/**/*.cpp
   const pbSrcs = protoFiles.map((f) => path.join(GEN_DIR, f.replace(/\.proto$/, '.pb.cc')));
-  const appSrcs = walkCpp(path.join(SERVER_SRC_ROOT, 'src'));
+  const appSrcs = walkCpp(path.join(SERVER_SRC_ROOT, 'src')).map((src) =>
+    src.endsWith(path.join('src', 'room', 'Room.cpp')) ? patchedRoomCpp : src,
+  );
   const allSrcs = [...pbSrcs, ...appSrcs];
 
   const cardsCsvPath = path.join(SERVER_SRC_ROOT, 'config/cards.csv');
@@ -132,6 +166,7 @@ async function main() {
     '-O2',
     '-DASIO_STANDALONE',
     `-DMH_CARD_CONFIG_PATH="${cardsCsvPath}"`,
+    `-I${PATCHED_SRC_DIR}`,
     `-I${path.join(SERVER_SRC_ROOT, 'src')}`,
     `-I${GEN_DIR}`,
     `-I${ASIO_INCLUDE}`,
@@ -146,7 +181,12 @@ async function main() {
     const isPb = src.endsWith('.pb.cc');
     const relName = isPb
       ? `pb_${path.basename(src)}.o`
-      : path.relative(path.join(SERVER_SRC_ROOT, 'src'), src).replace(/[\\/]/g, '_') + '.o';
+      : path
+          .relative(
+            src.startsWith(PATCHED_SRC_DIR) ? PATCHED_SRC_DIR : path.join(SERVER_SRC_ROOT, 'src'),
+            src,
+          )
+          .replace(/[\\/]/g, '_') + '.o';
     const objPath = path.join(OBJ_DIR, relName);
     objs.push(objPath);
 

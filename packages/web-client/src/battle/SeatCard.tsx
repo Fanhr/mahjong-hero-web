@@ -214,11 +214,11 @@ export function SeatCard({
             : isDamagePulse
               ? 'border-rose-400 bg-rose-950/90 shadow-[0_0_28px_rgba(244,63,94,0.75)]'
               : isHealPulse
-                ? 'border-emerald-300 bg-emerald-950/88 shadow-[0_0_24px_rgba(52,211,153,0.65)]'
+                ? 'border-emerald-300 bg-emerald-950/90 shadow-[0_0_24px_rgba(52,211,153,0.65)]'
                 : eliminated
                   ? 'border-slate-700/70 bg-slate-950/80 opacity-75'
                   : isCurrentTurn
-                    ? 'border-amber-400 bg-slate-950/92 shadow-[0_0_24px_rgba(251,191,36,0.45)]'
+                    ? 'border-amber-400 bg-slate-950/90 shadow-[0_0_24px_rgba(251,191,36,0.45)]'
                     : 'border-rose-500/35 bg-slate-950/85 shadow-[0_10px_28px_rgba(0,0,0,0.7)]'
       } ${compact ? 'w-[336px]' : 'w-[324px]'}`}
     >
@@ -301,7 +301,7 @@ export function SeatCard({
       {/* 鼠标悬浮头像：英雄技能详情浮窗 */}
       {showSkillTooltip && heroConfig && (
         <div
-          className={`pointer-events-none absolute z-50 w-[380px] rounded-2xl border-2 border-amber-400/65 bg-slate-950/96 p-4 text-left shadow-[0_18px_40px_rgba(0,0,0,0.9)] backdrop-blur-md ${TOOLTIP_POS_CLASS[tooltipPlacement]}`}
+          className={`pointer-events-none absolute z-[70] w-[380px] rounded-2xl border-2 border-amber-400/65 bg-slate-950/95 p-4 text-left shadow-[0_18px_40px_rgba(0,0,0,0.9)] backdrop-blur-xl ${TOOLTIP_POS_CLASS[tooltipPlacement]}`}
         >
           <div className="mb-2.5 flex items-center gap-3 border-b border-slate-800 pb-2.5">
             <img
@@ -328,7 +328,7 @@ export function SeatCard({
               return (
                 <div
                   key={sk.skillId}
-                  className="rounded-xl border border-slate-800/90 bg-slate-900/85 px-3 py-2.5"
+                  className="rounded-xl border border-slate-700/80 bg-slate-900/95 px-3 py-2.5"
                 >
                   <div className="flex items-center gap-2">
                     {iconUrl ? (
@@ -353,7 +353,7 @@ export function SeatCard({
                       {sk.passive ? '被动' : sk.apCost > 0 ? `主动 · ${sk.apCost}AP` : '主动'}
                     </span>
                   </div>
-                  <p className="mt-1 text-xs leading-relaxed text-slate-300">{sk.desc}</p>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-100">{sk.desc}</p>
                 </div>
               );
             })}
@@ -370,7 +370,7 @@ export function SeatCard({
 
       {/* 点击自家头像弹出的放大版 3×3 快捷表情面板 */}
       {isSelf && emotePickerOpen && onSelectEmote && (
-        <div className="absolute bottom-[calc(100%+28px)] left-0 z-50 w-[410px] rounded-2xl border-2 border-rose-500/75 bg-slate-950/96 p-4 shadow-[0_22px_50px_rgba(0,0,0,0.92)] backdrop-blur-md">
+        <div className="absolute bottom-[calc(100%+28px)] left-0 z-[70] w-[410px] rounded-2xl border-2 border-rose-500/75 bg-slate-950/95 p-4 shadow-[0_22px_50px_rgba(0,0,0,0.92)] backdrop-blur-xl">
           <div className="mb-3 flex items-center justify-between px-0.5 text-base font-black text-amber-200">
             <span className="flex items-center gap-2">
               <Smile className="h-5 w-5 text-amber-300" />
@@ -569,18 +569,22 @@ export function SeatCard({
               : 'mt-2 flex flex-wrap items-center gap-1.5 border-t border-white/10 pt-2'
           }
         >
-          {statuses.map((st, idx) => (
+          {statuses.map((st, idx) => {
+            const isJingu = st.type === CommonProto.StatusType.STATUS_JINGU;
+            return (
             <span
               key={`${st.type}-${idx}`}
               title={`${describeStatus(st)}${st.remainTurns > 0 ? `（余 ${st.remainTurns} 回合）` : ''}`}
               className={`inline-flex items-center gap-1.5 rounded-lg px-2.5 py-1 text-xs font-bold shadow-sm ${
-                st.isNegative
-                  ? isSelf
-                    ? 'border border-rose-400/60 bg-slate-950/92 text-rose-100 backdrop-blur-sm'
-                    : 'border border-rose-400/60 bg-rose-500/20 text-rose-100'
-                  : isSelf
-                    ? 'border border-emerald-400/50 bg-slate-950/92 text-emerald-100 backdrop-blur-sm'
-                    : 'border border-emerald-400/50 bg-emerald-500/20 text-emerald-100'
+                isJingu
+                  ? 'animate-pulse border-2 border-rose-400 bg-rose-950/95 text-rose-50 ring-2 ring-rose-400/55 shadow-[0_0_16px_rgba(244,63,94,0.65)]'
+                  : st.isNegative
+                    ? isSelf
+                      ? 'border border-rose-400/60 bg-slate-950/90 text-rose-100 backdrop-blur-md'
+                      : 'border border-rose-400/60 bg-rose-500/20 text-rose-100'
+                    : isSelf
+                      ? 'border border-emerald-400/50 bg-slate-950/90 text-emerald-100 backdrop-blur-md'
+                      : 'border border-emerald-400/50 bg-emerald-500/20 text-emerald-100'
               }`}
             >
               <img
@@ -595,14 +599,15 @@ export function SeatCard({
                 </span>
               )}
             </span>
-          ))}
+            );
+          })}
 
           {specialMarks.map((mk, idx) => (
             <span
               key={`${mk.markType}-${mk.kindIndex}-${idx}`}
               title={mk.effectDesc}
               className={`inline-flex items-center gap-1.5 rounded-lg border border-amber-400/65 px-2.5 py-1 text-xs font-black text-amber-200 shadow-sm ${
-                isSelf ? 'bg-slate-950/92 backdrop-blur-sm' : 'bg-amber-500/20'
+                isSelf ? 'bg-slate-950/90 backdrop-blur-md' : 'bg-amber-500/20'
               }`}
             >
               <img

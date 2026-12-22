@@ -1,17 +1,27 @@
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
 import { Coins, RotateCcw, Trophy, Volume2 } from 'lucide-react';
 import { CommonProto, formatX10, yakuName } from '@mahjong-web/shared';
 import { BATTLE_UI, getHeroArt } from '../assets/assetMap.js';
 import { sfx } from '../audio/sfxManager.js';
 import { useGameStore } from '../store/gameStore.js';
+import { organizeWinningHand } from './settleHand.js';
 import { TileSprite } from './TileSprite.js';
 import { TUTORIAL_SETTLE_TEXT, TUTORIAL_SETTLE_VOICE } from './tutorialGuide.js';
 
 export function SettleModal() {
-  const { settleDetail, gameOver, stateSync, seatNicknames, matchMode, returnToLobby, joinMatch } =
-    useGameStore();
+  const {
+    settleDetail,
+    gameOver,
+    stateSync,
+    seatNicknames,
+    matchMode,
+    activeWinVideo,
+    settleBlockedByVideo,
+    returnToLobby,
+    joinMatch,
+  } = useGameStore();
 
-  const isVisible = Boolean(settleDetail || gameOver);
+  const isVisible = Boolean((settleDetail || gameOver) && !activeWinVideo && !settleBlockedByVideo);
   const isTutorialMatch = matchMode === CommonProto.MatchMode.MATCH_MODE_TUTORIAL;
   const playedTutorialVoiceRef = useRef(false);
 
@@ -26,7 +36,13 @@ export function SettleModal() {
     }
   }, [isVisible, isTutorialMatch]);
 
-  if (!settleDetail && !gameOver) return null;
+  const bestWin = settleDetail?.bestWinRecord;
+  const organizedBestWin = useMemo(
+    () => (bestWin?.hand ? organizeWinningHand(bestWin.hand) : null),
+    [bestWin],
+  );
+
+  if (!isVisible) return null;
 
   const mySeat = settleDetail?.mySeat ?? stateSync?.self?.seat ?? 0;
   const isWinner = gameOver ? gameOver.winnerSeat === mySeat : false;
@@ -37,7 +53,6 @@ export function SettleModal() {
   const rankedStats = [...(settleDetail?.stats ?? [])].sort((a, b) => b.settleOrder - a.settleOrder);
   const myRankRow = rankedStats.find((r) => r.seat === mySeat);
   const myRank = myRankRow ? Math.max(1, 5 - myRankRow.settleOrder) : null;
-  const bestWin = settleDetail?.bestWinRecord;
 
   const heroIdBySeat = (seat: number): number => {
     if (stateSync?.self?.seat === seat) return stateSync.self.heroId;
@@ -45,8 +60,8 @@ export function SettleModal() {
   };
 
   return (
-    <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/82 p-4 backdrop-blur-md">
-      <div className="flex max-h-[840px] w-[1440px] max-w-[94%] flex-1 overflow-hidden rounded-3xl border-2 border-amber-400/55 bg-slate-950 shadow-[0_28px_90px_rgba(0,0,0,0.95)]">
+    <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md">
+      <div className="flex max-h-[840px] w-[1440px] max-w-[94%] flex-1 overflow-hidden rounded-3xl border-2 border-amber-400/55 bg-slate-950/95 shadow-[0_28px_90px_rgba(0,0,0,0.95)] backdrop-blur-xl">
         {/* 左侧：大图角色立绘展示栏 */}
         <aside className="flex w-[340px] shrink-0 flex-col items-center justify-between border-r border-slate-800 bg-gradient-to-b from-emerald-950/60 via-slate-950 to-slate-950 p-5">
           <div className="w-full rounded-full border border-amber-400/40 bg-slate-900/80 px-4 py-1.5 text-center text-sm font-black tracking-wide text-amber-300">
@@ -195,9 +210,9 @@ export function SettleModal() {
               </div>
             )}
 
-            {/* Best Win Hand */}
-            {bestWin && bestWin.hand && (
-              <div className="rounded-2xl border border-slate-800 bg-slate-900/70 p-5 space-y-3.5">
+            {/* Best Win Hand（已按万/筒/条/字理牌，和牌张独立间隔高亮展示） */}
+            {bestWin && organizedBestWin && (
+              <div className="rounded-2xl border border-slate-700/80 bg-slate-900/80 p-5 space-y-3.5 backdrop-blur-md">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-lg font-black text-emerald-300">
                     你的最高伤害和牌（{bestWin.winType === CommonProto.WinType.WIN_TSUMO ? '自摸' : '荣和'} · 第{' '}
@@ -209,19 +224,43 @@ export function SettleModal() {
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-center gap-1.5 pt-1">
-                  {bestWin.hand.handTiles.map((t) => (
-                    <TileSprite
-                      key={t.tileId}
-                      tile={t}
-                      size="lg"
-                      isLatest={t.tileId === bestWin.hand?.winningTileId}
-                    />
-                  ))}
-                  {bestWin.hand.melds.map((m, mi) => (
-                    <div key={mi} className="ml-3 flex gap-0.5 rounded-lg bg-slate-950/85 p-1.5">
-                      {m.tiles.map((t) => (
-                        <TileSprite key={t.tileId} tile={t} size="md" />
+                <div className="flex flex-wrap items-end pt-4">
+                  <div className="flex items-end">
+                    {organizedBestWin.standingTiles.map((t) => (
+                      <TileSprite
+                        key={t.tileId}
+                        tile={t}
+                        size="lg"
+                        compact
+                      />
+                    ))}
+                  </div>
+                  {organizedBestWin.winningTile && (
+                    <div className="relative ml-4 flex items-end">
+                      <span className="pointer-events-none absolute -top-5 left-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded-full bg-amber-400 px-2 py-0.5 text-[10px] font-black text-slate-950 shadow">
+                        和牌
+                      </span>
+                      <TileSprite
+                        tile={organizedBestWin.winningTile}
+                        size="lg"
+                        compact
+                        isLatest
+                      />
+                    </div>
+                  )}
+                  {organizedBestWin.melds.map(({ meld, tiles }, mi) => (
+                    <div key={mi} className="ml-4 flex items-end rounded-lg bg-slate-950/90 p-1.5 ring-1 ring-slate-700/70">
+                      {tiles.map((t, ti) => (
+                        <TileSprite
+                          key={`${t.tileId}-${ti}`}
+                          tile={t}
+                          size="md"
+                          compact
+                          faceDown={
+                            meld.type === CommonProto.MeldType.MELD_KAN_CLOSED &&
+                            (ti === 0 || ti === tiles.length - 1)
+                          }
+                        />
                       ))}
                     </div>
                   ))}

@@ -193,6 +193,22 @@ export function TileSprite({
         />
       )}
 
+      {/* KPL 原版手牌常驻光效移植（安全牌金盾呼吸 / 金牌鎏金扫光 / 鸡牌烈焰脉动 / 幻化秘术微光） */}
+      {!faceDown && (isSafe || isGold || isJi || disguised) && variant === 'hand' && (
+        <span
+          aria-hidden
+          className={`pointer-events-none absolute inset-x-[6.5%] inset-y-[2.5%] z-[15] rounded-[14%] ${
+            disguised
+              ? 'mh-aura-disguise ring-1 ring-fuchsia-300/80'
+              : isGold
+                ? 'mh-aura-gold ring-1 ring-yellow-200/80'
+                : isJi
+                  ? 'mh-aura-ji ring-1 ring-orange-300/85'
+                  : 'mh-aura-safe ring-1 ring-amber-300/75'
+          }`}
+        />
+      )}
+
       {/* 真实立体瓷面 WebP 麻将牌 */}
       <img
         src={src}

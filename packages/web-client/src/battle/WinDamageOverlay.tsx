@@ -42,7 +42,7 @@ interface WinDamageOverlayProps {
  * - 2: 对家（左上，跟随 edgeInset）
  * - 3: 上家（左中，跟随 edgeInset）
  */
-function calcSeatAnchors(stageWidth: number): Record<0 | 1 | 2 | 3, { x: number; y: number }> {
+export function calcSeatAnchors(stageWidth: number): Record<0 | 1 | 2 | 3, { x: number; y: number }> {
   const safeW = Math.max(1, stageWidth);
   const edgeInset = calcBattleEdgeInset(safeW);
   const sideX = ((edgeInset + 168) / safeW) * 100;
@@ -56,7 +56,7 @@ function calcSeatAnchors(stageWidth: number): Record<0 | 1 | 2 | 3, { x: number;
   };
 }
 
-const HERO_ELEMENT_PALETTE: Record<
+export const HERO_ELEMENT_PALETTE: Record<
   number,
   { core: string; glow: string; label: string; badgeGrad: string }
 > = {

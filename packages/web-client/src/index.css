@@ -16,3 +16,71 @@ body,
   font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei',
     'Noto Sans SC', sans-serif;
 }
+
+@keyframes mh-aura-safe {
+  0%, 100% {
+    box-shadow: 0 0 8px rgba(251, 191, 36, 0.55), inset 0 0 8px rgba(251, 191, 36, 0.25);
+    opacity: 0.78;
+  }
+  50% {
+    box-shadow: 0 0 18px rgba(253, 224, 71, 0.9), inset 0 0 12px rgba(251, 191, 36, 0.45);
+    opacity: 1;
+  }
+}
+
+@keyframes mh-aura-gold {
+  0% {
+    background-position: -140% 0;
+  }
+  100% {
+    background-position: 220% 0;
+  }
+}
+
+@keyframes mh-aura-ji {
+  0%, 100% {
+    box-shadow: 0 0 10px rgba(249, 115, 22, 0.65), inset 0 0 8px rgba(239, 68, 68, 0.3);
+    opacity: 0.85;
+  }
+  50% {
+    box-shadow: 0 0 20px rgba(251, 146, 60, 0.95), inset 0 0 14px rgba(249, 115, 22, 0.5);
+    opacity: 1;
+  }
+}
+
+@keyframes mh-aura-disguise {
+  0%, 100% {
+    box-shadow: 0 0 9px rgba(217, 70, 239, 0.6), inset 0 0 8px rgba(168, 85, 247, 0.25);
+    opacity: 0.8;
+  }
+  50% {
+    box-shadow: 0 0 18px rgba(232, 121, 249, 0.95), inset 0 0 12px rgba(192, 132, 252, 0.45);
+    opacity: 1;
+  }
+}
+
+.mh-aura-safe {
+  animation: mh-aura-safe 2.2s ease-in-out infinite;
+}
+
+.mh-aura-gold {
+  background-image: linear-gradient(
+    115deg,
+    rgba(251, 191, 36, 0.08) 0%,
+    rgba(253, 224, 71, 0.48) 45%,
+    rgba(255, 255, 255, 0.62) 50%,
+    rgba(253, 224, 71, 0.42) 55%,
+    rgba(251, 191, 36, 0.08) 100%
+  );
+  background-size: 220% 100%;
+  animation: mh-aura-gold 2.4s linear infinite;
+  box-shadow: 0 0 12px rgba(251, 191, 36, 0.72);
+}
+
+.mh-aura-ji {
+  animation: mh-aura-ji 1.8s ease-in-out infinite;
+}
+
+.mh-aura-disguise {
+  animation: mh-aura-disguise 2.0s ease-in-out infinite;
+}

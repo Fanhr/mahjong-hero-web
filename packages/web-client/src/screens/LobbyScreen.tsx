@@ -161,7 +161,7 @@ export function LobbyScreen() {
           style={{ filter: 'drop-shadow(6px 6px 0 rgba(0,0,0,0.85))' }}
         >
           <div
-            className="flex h-full w-full items-center gap-3.5 bg-zinc-950/92 px-3.5 py-2"
+            className="flex h-full w-full items-center gap-3.5 bg-zinc-950/90 px-3.5 py-2 backdrop-blur-md"
             style={{ clipPath: 'polygon(0 0, 100% 0, 95% 100%, 0 100%)' }}
           >
             <div className="relative h-[72px] w-[72px] shrink-0 overflow-hidden rounded-lg border-2 border-rose-400/80 bg-zinc-900">
@@ -211,7 +211,7 @@ export function LobbyScreen() {
         </div>
 
         {/* 右上：雀币、在线状态、RTT、音控、诊断、退出 */}
-        <div className="flex shrink-0 items-center gap-2.5 border-2 border-rose-500/75 bg-zinc-950/92 px-4 py-2 shadow-[5px_5px_0_rgba(0,0,0,0.85)]">
+        <div className="flex shrink-0 items-center gap-2.5 border-2 border-rose-500/75 bg-zinc-950/90 px-4 py-2 shadow-[5px_5px_0_rgba(0,0,0,0.85)] backdrop-blur-md">
           <div className="flex items-center gap-1.5 border-r border-zinc-700/80 pr-2.5">
             <img src={BATTLE_UI.quebi} alt="雀币" className="h-7 w-7 object-contain" />
             <span className="font-mono text-base font-black text-amber-300">
@@ -303,13 +303,13 @@ export function LobbyScreen() {
           </div>
         )}
         {lastError && (
-          <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-rose-500/70 bg-rose-950/92 px-4 py-1 text-xs font-bold text-rose-200 shadow-lg">
+          <div className="pointer-events-auto flex items-center gap-2 rounded-full border border-rose-500/70 bg-rose-950/90 px-4 py-1 text-xs font-bold text-rose-200 shadow-lg backdrop-blur-md">
             <ShieldAlert className="h-3.5 w-3.5 shrink-0" />
             <span>{lastError}</span>
           </div>
         )}
         {toastText && (
-          <div className="rounded-full border border-rose-400/70 bg-zinc-950/92 px-4 py-1 text-xs font-bold text-rose-200 shadow-xl">
+          <div className="rounded-full border border-rose-400/70 bg-zinc-950/90 px-4 py-1 text-xs font-bold text-rose-200 shadow-xl backdrop-blur-md">
             {toastText}
           </div>
         )}
@@ -433,7 +433,7 @@ export function LobbyScreen() {
         </button>
 
         {/* 中下：固定宽度的 4 英雄快捷切换条 */}
-        <div className="flex h-[56px] items-center gap-2.5 rounded-full border-2 border-rose-500/60 bg-zinc-950/88 px-3.5 shadow-[0_10px_28px_rgba(0,0,0,0.85)] backdrop-blur-md">
+        <div className="flex h-[56px] items-center gap-2.5 rounded-full border-2 border-rose-500/60 bg-zinc-950/90 px-3.5 shadow-[0_10px_28px_rgba(0,0,0,0.85)] backdrop-blur-md">
           <span className="pl-1 text-xs font-black text-rose-300">出战伙伴</span>
           {playableHeroes.map((h) => {
             const art = getHeroArt(h.heroId);
@@ -484,8 +484,8 @@ export function LobbyScreen() {
 
       {/* ============ 段位赛匹配中浮层（固定尺寸 + 实时计时与 15 秒 AI 补位倒计时） ============ */}
       {matching && (
-        <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/78 p-4 backdrop-blur-sm">
-          <div className="w-[560px] rounded-3xl border-2 border-rose-500 bg-zinc-950/96 p-7 text-center shadow-[0_0_50px_rgba(244,63,94,0.45)] space-y-5">
+        <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md">
+          <div className="w-[560px] rounded-3xl border-2 border-rose-500 bg-zinc-950/95 p-7 text-center shadow-[0_0_50px_rgba(244,63,94,0.45)] space-y-5 backdrop-blur-xl">
             <div className="mx-auto flex h-[72px] w-[72px] items-center justify-center rounded-full border-2 border-amber-400 bg-rose-500/20">
               <Swords className="h-9 w-9 animate-pulse text-amber-300" />
             </div>
@@ -518,8 +518,8 @@ export function LobbyScreen() {
 
       {/* ============ 伙伴档案弹窗（拉宽 1120×640px 标准尺寸，放大立绘与技能字号） ============ */}
       {activeModal === 'archives' && (
-        <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
-          <div className="flex h-[640px] w-[1120px] flex-col overflow-hidden rounded-3xl border-2 border-rose-500 bg-zinc-950/96 shadow-2xl">
+        <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md">
+          <div className="flex h-[640px] w-[1120px] flex-col overflow-hidden rounded-3xl border-2 border-rose-500 bg-zinc-950/95 shadow-2xl backdrop-blur-xl">
             <div className="flex shrink-0 items-center justify-between border-b border-zinc-800 bg-gradient-to-r from-rose-950/70 via-zinc-950 to-zinc-950 px-6 py-3.5">
               <span className="flex items-center gap-2 text-lg font-black text-white">
                 <Sparkles className="h-5 w-5 text-rose-400" />
@@ -644,8 +644,8 @@ export function LobbyScreen() {
           zoomedCodexCardId !== null ? serverCards.find((c) => c.id === zoomedCodexCardId) ?? null : null;
 
         return (
-          <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/82 p-4 backdrop-blur-sm">
-            <div className="flex h-[660px] w-[1180px] flex-col overflow-hidden rounded-3xl border-2 border-rose-500 bg-zinc-950/96 shadow-2xl">
+          <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md">
+            <div className="flex h-[660px] w-[1180px] flex-col overflow-hidden rounded-3xl border-2 border-rose-500 bg-zinc-950/95 shadow-2xl backdrop-blur-xl">
               {/* 顶部标题 + 图例 */}
               <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-zinc-800 bg-gradient-to-r from-rose-950/70 via-zinc-950 to-zinc-950 px-6 py-3.5">
                 <div className="flex flex-wrap items-center gap-3">
@@ -742,7 +742,7 @@ export function LobbyScreen() {
             {/* 点击放大检视浮层 */}
             {zoomedCard && (
               <div
-                className="absolute inset-0 z-[60] flex items-center justify-center bg-black/78 p-4 backdrop-blur-sm"
+                className="absolute inset-0 z-[60] flex items-center justify-center bg-black/80 p-4 backdrop-blur-md"
                 onClick={() => setZoomedCodexCardId(null)}
               >
                 <div

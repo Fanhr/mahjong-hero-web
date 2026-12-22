@@ -299,3 +299,23 @@ export function getHitCutInArt(heroId: number, kind: CutInEventKind, heroSkillId
   }
   return null;
 }
+
+/** KPL 原版英雄高伤害 / 第一名全屏胜利视频（Web H.264 Main Profile + faststart） */
+export const HERO_WIN_VIDEOS: Record<number, string> = {
+  1: assetUrl('/assets/videos/xiaoyao-win.mp4'),
+  2: assetUrl('/assets/videos/xijin-win.mp4'),
+  3: assetUrl('/assets/videos/geda-win.mp4'),
+  4: assetUrl('/assets/videos/ling-win.mp4'),
+};
+
+export function getHeroWinVideoUrl(heroId: number): string | null {
+  return HERO_WIN_VIDEOS[heroId] ?? null;
+}
+
+/** KPL 原版荒牌流局过渡循环视频（静音轻量 H.264） */
+export const DRAW_GAME_VIDEOS: readonly string[] = [
+  assetUrl('/assets/videos/draw-0.mp4'),
+  assetUrl('/assets/videos/draw-1.mp4'),
+  assetUrl('/assets/videos/draw-2.mp4'),
+  assetUrl('/assets/videos/draw-3.mp4'),
+];

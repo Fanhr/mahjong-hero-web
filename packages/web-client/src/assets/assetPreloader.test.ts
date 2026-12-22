@@ -3,6 +3,7 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { describe, it } from 'node:test';
 import { fileURLToPath } from 'node:url';
+import { DRAW_GAME_VIDEOS, HERO_WIN_VIDEOS } from './assetMap.js';
 import {
   areAssetsPreloaded,
   getBattleCommonPreloadUrls,
@@ -35,6 +36,8 @@ describe('Asset preloader manifests and runtime caching', () => {
     assertAllExistOnDisk('battleCommon', getBattleCommonPreloadUrls());
     assertAllExistOnDisk('heroes(1..5)', getHeroBattlePreloadUrls([1, 2, 3, 4, 5]));
     assertAllExistOnDisk('tutorial', getTutorialPreloadUrls());
+    assertAllExistOnDisk('heroWinVideos', Object.values(HERO_WIN_VIDEOS));
+    assertAllExistOnDisk('drawGameVideos', DRAW_GAME_VIDEOS);
   });
 
   it('deduplicates URLs, respects concurrency, reports monotonic progress, and caches results', async () => {

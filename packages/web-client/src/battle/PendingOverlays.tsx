@@ -85,8 +85,8 @@ export function PendingOverlays({
   // 1. InspectHandResult Modal (卡8 我要验牌)
   if (inspectResult) {
     return (
-      <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/78 p-4 backdrop-blur-sm">
-        <div className="w-[1040px] max-w-[90%] rounded-3xl border-2 border-sky-400/55 bg-slate-950 p-6 shadow-2xl space-y-5">
+      <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md">
+        <div className="w-[1040px] max-w-[90%] rounded-3xl border-2 border-sky-400/55 bg-slate-950/95 p-6 shadow-2xl space-y-5 backdrop-blur-xl">
           <div className="flex items-center justify-between">
             <h3 className="text-xl font-black text-sky-300">
               验牌结果：{seatNicknames[inspectResult.targetSeat] || `座位${inspectResult.targetSeat}`} 的非安全手牌
@@ -128,8 +128,8 @@ export function PendingOverlays({
       hoveredReserveCardIdx !== null ? self.holdCards[hoveredReserveCardIdx] ?? null : null;
     const hoveredOldInfo = hoveredOldCid !== null ? cardMap.get(hoveredOldCid) : undefined;
     return (
-      <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/78 p-4 backdrop-blur-sm">
-        <div className="flex max-h-[840px] w-[1260px] max-w-[92%] flex-col gap-5 overflow-y-auto rounded-3xl border-2 border-amber-400/55 bg-slate-950/96 p-6 shadow-[0_24px_70px_rgba(0,0,0,0.92)]">
+      <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md">
+        <div className="flex max-h-[840px] w-[1260px] max-w-[92%] flex-col gap-5 overflow-y-auto rounded-3xl border-2 border-amber-400/55 bg-slate-950/95 p-6 shadow-[0_24px_70px_rgba(0,0,0,0.92)] backdrop-blur-xl">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/80 pb-4">
             <div>
               <h3 className="flex items-center gap-2 text-xl font-black text-amber-300">
@@ -315,7 +315,7 @@ export function PendingOverlays({
 
         {/* 悬停浮出的完整阅读卡面（直接挂载在 1600×900 舞台遮罩层，绝不被滚动容器裁剪） */}
         {hoveredOldCid !== null && (
-          <div className="pointer-events-none absolute left-1/2 top-1/2 z-[60] -translate-x-1/2 -translate-y-1/2 rounded-2xl border-2 border-amber-300/80 bg-slate-950/92 p-2.5 shadow-[0_24px_80px_rgba(0,0,0,0.95)] backdrop-blur-md">
+          <div className="pointer-events-none absolute left-1/2 top-1/2 z-[60] -translate-x-1/2 -translate-y-1/2 rounded-2xl border-2 border-amber-300/80 bg-slate-950/95 p-2.5 shadow-[0_24px_80px_rgba(0,0,0,0.95)] backdrop-blur-md">
             <div className="mb-1.5 text-center text-[11px] font-black text-amber-200">
               当前备用卡预览 · {hoveredOldInfo?.name ?? '技能雀卡'}
             </div>
@@ -343,7 +343,7 @@ export function PendingOverlays({
         <button
           disabled={guideTsumo}
           onClick={() => declareTsumo(false)}
-          className="flex h-[76px] w-[76px] items-center justify-center rounded-full border-2 border-slate-400/70 bg-slate-950/92 text-lg font-black text-slate-200 shadow-xl hover:bg-slate-800 hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
+          className="flex h-[76px] w-[76px] items-center justify-center rounded-full border-2 border-slate-400/70 bg-slate-950/90 text-lg font-black text-slate-200 shadow-xl backdrop-blur-md hover:bg-slate-800 hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
         >
           跳过
         </button>
@@ -360,7 +360,7 @@ export function PendingOverlays({
     return (
       <div className="absolute bottom-[168px] right-8 z-30 flex flex-col items-end gap-3">
         {/* 被响应弃牌提示徽章 */}
-        <div className="flex items-center gap-3 rounded-full border-2 border-amber-400/65 bg-slate-950/94 px-5 py-2.5 shadow-xl backdrop-blur">
+        <div className="flex items-center gap-3 rounded-full border-2 border-amber-400/65 bg-slate-950/95 px-5 py-2.5 shadow-xl backdrop-blur-md">
           <TileSprite tile={opt.discardedTile} size="md" variant="flat" />
           <span className="text-base font-black text-amber-200">
             {seatNicknames[opt.fromSeat] || `座位${opt.fromSeat}`} 打出【{tileName(opt.discardedTile)}】
@@ -434,7 +434,7 @@ export function PendingOverlays({
           <button
             disabled={guideRon}
             onClick={() => respondMeld(RT.RESPOND_PASS)}
-            className={`relative flex h-[76px] w-[76px] items-center justify-center rounded-full border-2 bg-slate-950/92 text-lg font-black shadow-xl transition hover:bg-slate-800 hover:text-white disabled:cursor-not-allowed disabled:opacity-35 ${
+            className={`relative flex h-[76px] w-[76px] items-center justify-center rounded-full border-2 bg-slate-950/90 text-lg font-black shadow-xl backdrop-blur-md transition hover:bg-slate-800 hover:text-white disabled:cursor-not-allowed disabled:opacity-35 ${
               guidePass
                 ? 'border-amber-300 text-amber-200 ring-4 ring-amber-300 shadow-[0_0_24px_rgba(251,191,36,0.85)]'
                 : 'border-slate-400/70 text-slate-200'
@@ -471,7 +471,7 @@ export function PendingOverlays({
         <button
           disabled={guideActivate}
           onClick={endSkillPhase}
-          className={`relative flex h-[76px] w-[76px] items-center justify-center rounded-full border-2 bg-slate-950/92 text-lg font-black shadow-xl transition disabled:cursor-not-allowed disabled:opacity-35 ${
+          className={`relative flex h-[76px] w-[76px] items-center justify-center rounded-full border-2 bg-slate-950/90 text-lg font-black shadow-xl backdrop-blur-md transition disabled:cursor-not-allowed disabled:opacity-35 ${
             guideSkip
               ? 'border-amber-300 text-amber-200 ring-4 ring-amber-300'
               : 'border-slate-400/70 text-slate-200 hover:bg-slate-800 hover:text-white'
@@ -500,8 +500,8 @@ export function PendingOverlays({
           : null);
 
     return (
-      <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/78 p-4 backdrop-blur-sm">
-        <div className="w-[1040px] max-w-[90%] rounded-3xl border-2 border-amber-400/60 bg-slate-950 p-6 shadow-2xl space-y-5">
+      <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md">
+        <div className="w-[1040px] max-w-[90%] rounded-3xl border-2 border-amber-400/60 bg-slate-950/95 p-6 shadow-2xl space-y-5 backdrop-blur-xl">
           <h3 className="text-xl font-black text-amber-300">
             上贡换牌：{guideSwap ? tutorialGuide?.coachText : '可选择 1 张上贡牌与自己的手牌交换'}
           </h3>
@@ -596,8 +596,8 @@ export function PendingOverlays({
   // 8. PENDING_CHOOSE_QUE (小幺定缺第 2 步：选定缺门 万/筒/条)
   if (kind === GameStateProto.PendingAction_Kind.PENDING_CHOOSE_QUE) {
     return (
-      <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/78 p-4 backdrop-blur-sm">
-        <div className="w-[680px] rounded-3xl border-2 border-rose-400/55 bg-slate-950 p-6 shadow-2xl space-y-5 text-center">
+      <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md">
+        <div className="w-[680px] rounded-3xl border-2 border-rose-400/55 bg-slate-950/95 p-6 shadow-2xl space-y-5 text-center backdrop-blur-xl">
           <h3 className="text-xl font-black text-rose-300">定缺 · 选择本局定缺花色</h3>
           <p className="text-base text-slate-300">持有定缺花色期间无法和牌</p>
           <div className="grid grid-cols-3 gap-4">
@@ -645,8 +645,8 @@ export function PendingOverlays({
         : `响应技能「懂你意思」· 请选择 ${needCount} 张手牌用于交换`;
 
     return (
-      <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/78 p-4 backdrop-blur-sm">
-        <div className="w-[1040px] max-w-[90%] rounded-3xl border-2 border-amber-400/60 bg-slate-950 p-6 shadow-2xl space-y-5">
+      <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md">
+        <div className="w-[1040px] max-w-[90%] rounded-3xl border-2 border-amber-400/60 bg-slate-950/95 p-6 shadow-2xl space-y-5 backdrop-blur-xl">
           <div className="flex items-center justify-between">
             <h3 className="text-xl font-black text-amber-300">{heading}</h3>
             <span className="font-mono text-base font-bold text-slate-300">

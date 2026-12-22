@@ -22,6 +22,8 @@ export function DevDiagnosticModal() {
     previewFullMelds,
     previewWinDamage,
     previewReserveSwap,
+    previewGreatWinVideo,
+    previewBattleVfx,
     stateSync,
     transportState,
     configReport,
@@ -108,6 +110,18 @@ export function DevDiagnosticModal() {
                         className="rounded bg-purple-600 px-2.5 py-1 text-white hover:bg-purple-500"
                       >
                         模拟满槽换卡
+                      </button>
+                      <button
+                        onClick={previewGreatWinVideo}
+                        className="rounded bg-amber-600 px-2.5 py-1 text-white hover:bg-amber-500"
+                      >
+                        预览高伤大招视频
+                      </button>
+                      <button
+                        onClick={previewBattleVfx}
+                        className="rounded bg-teal-600 px-2.5 py-1 text-white hover:bg-teal-500"
+                      >
+                        预览金币/技能/荒牌 VFX
                       </button>
                     </>
                   )}

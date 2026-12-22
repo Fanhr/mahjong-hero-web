@@ -15,14 +15,24 @@ import {
   type ServerCardRow,
   type ServerPacket,
 } from '@mahjong-web/shared';
+import type {
+  CoinBurstVfxEvent,
+  MeldBurstVfxEvent,
+  SeatBubbleEvent,
+  SkillImpactVfxEvent,
+  SkillNoticePopupEvent,
+} from '../battle/BattleVfxLayer.js';
 import type { ActiveCutIn } from '../battle/CutInBanner.js';
+import type { ActiveWinVideoEvent } from '../battle/FullScreenWinVideo.js';
 import type { SeatHpPulse, WinDamageAnimEvent } from '../battle/WinDamageOverlay.js';
-import type { CutInEventKind } from '../assets/assetMap.js';
+import { shouldPlayGreatWinVideo } from '../battle/winVideoRule.js';
+import { getHeroWinVideoUrl, type CutInEventKind } from '../assets/assetMap.js';
 import {
   areAssetsPreloaded,
   getBattleCommonPreloadUrls,
   getHeroBattlePreloadUrls,
   getTutorialPreloadUrls,
+  prefetchHeroWinVideos,
   preloadAssets,
 } from '../assets/assetPreloader.js';
 import { sfx } from '../audio/sfxManager.js';
@@ -220,9 +230,19 @@ export interface GameStoreState {
   settleDetail: GameStateProto.SettleDetail | null;
   gameOver: GameStateProto.GameOverEvent | null;
   bannerText: string | null;
+  statusNotice: { id: number; title: string; subtitle: string; isSelf: boolean } | null;
   activeCutIns: ActiveCutIn[];
   activeDiscardAnim: DiscardAnimEvent | null;
   activeWinDamage: WinDamageAnimEvent | null;
+  activeWinVideo: ActiveWinVideoEvent | null;
+  settleBlockedByVideo: boolean;
+  activeCoinBursts: CoinBurstVfxEvent[];
+  activeSkillImpacts: SkillImpactVfxEvent[];
+  activeMeldBursts: MeldBurstVfxEvent[];
+  activeSkillNotice: SkillNoticePopupEvent | null;
+  activeSeatBubbles: SeatBubbleEvent[];
+  drawGameTransitionActive: boolean;
+  drawGameVideoIndex: number;
   seatHpPulses: Record<number, SeatHpPulse>;
   lastDrawnTileId: number | null;
   battleLogs: BattleLogEntry[];
@@ -239,6 +259,9 @@ export interface GameStoreState {
   previewFullMelds: () => void;
   previewWinDamage: () => void;
   previewReserveSwap: () => void;
+  previewGreatWinVideo: () => void;
+  previewBattleVfx: () => void;
+  completeWinVideo: (videoId: number) => void;
   setStaticData: (
     configReport: ConfigSyncReport | null,
     serverCards: ServerCardRow[],
@@ -287,6 +310,8 @@ export interface GameStoreState {
 
 let clientSingleton: SessionClient | null = null;
 let battleLogSeq = 1;
+let statusNoticeSeq = 1;
+let statusNoticeTimer: ReturnType<typeof setTimeout> | null = null;
 let cutInSeq = 1;
 let cutInTimer: ReturnType<typeof setTimeout> | null = null;
 let discardAnimSeq = 1;
@@ -294,6 +319,15 @@ let discardAnimTimer: ReturnType<typeof setTimeout> | null = null;
 let winDamageSeq = 1;
 let winDamageTimer: ReturnType<typeof setTimeout> | null = null;
 let winDamageImpactTimers: Array<ReturnType<typeof setTimeout>> = [];
+let winVideoSeq = 1;
+let winVideoStartTimer: ReturnType<typeof setTimeout> | null = null;
+let settleUnblockTimer: ReturnType<typeof setTimeout> | null = null;
+let pendingAfterWinVideo: (() => void) | null = null;
+let lastGreatWinAt = 0;
+let vfxSeq = 1;
+let skillNoticeTimer: ReturnType<typeof setTimeout> | null = null;
+let drawTransitionTimer: ReturnType<typeof setTimeout> | null = null;
+const vfxCleanupTimers = new Set<ReturnType<typeof setTimeout>>();
 let battleSfxTimers = new Set<ReturnType<typeof setTimeout>>();
 let battlePreloadSeq = 0;
 let leftBattleToLobby = false;
@@ -486,6 +520,7 @@ export const useGameStore = create<GameStoreState>()(
               get().matchMode === CommonProto.MatchMode.MATCH_MODE_TUTORIAL,
               { timeoutMs: 8000 },
             );
+            prefetchHeroWinVideos([1, 2, 3, 4]);
             set({
               resumableRoomId: '',
               screen: 'battle',
@@ -619,9 +654,18 @@ export const useGameStore = create<GameStoreState>()(
             inspectResult: null,
             settleDetail: null,
             gameOver: null,
+            statusNotice: null,
             activeCutIns: [],
             activeDiscardAnim: null,
             activeWinDamage: null,
+            activeWinVideo: null,
+            settleBlockedByVideo: false,
+            activeCoinBursts: [],
+            activeSkillImpacts: [],
+            activeMeldBursts: [],
+            activeSkillNotice: null,
+            activeSeatBubbles: [],
+            drawGameTransitionActive: false,
             seatHpPulses: {},
             lastDrawnTileId: null,
             battleLogs: [],
@@ -631,6 +675,7 @@ export const useGameStore = create<GameStoreState>()(
           const roomHeroIds = (get().roomState?.seats ?? [])
             .map((seat) => seat.heroId)
             .filter((id) => id > 0);
+          prefetchHeroWinVideos(roomHeroIds.length > 0 ? roomHeroIds : [1, 2, 3, 4]);
           if (!get().battlePreload.active && !areAssetsPreloaded(getBattleCommonPreloadUrls())) {
             startBattlePreload(
               roomHeroIds.length > 0 ? roomHeroIds : [1, 2, 3, 4, 5],
@@ -688,12 +733,132 @@ export const useGameStore = create<GameStoreState>()(
         clearTimeout(winDamageTimer);
         winDamageTimer = null;
       }
+      if (winVideoStartTimer) {
+        clearTimeout(winVideoStartTimer);
+        winVideoStartTimer = null;
+      }
+      if (settleUnblockTimer) {
+        clearTimeout(settleUnblockTimer);
+        settleUnblockTimer = null;
+      }
+      if (skillNoticeTimer) {
+        clearTimeout(skillNoticeTimer);
+        skillNoticeTimer = null;
+      }
+      if (drawTransitionTimer) {
+        clearTimeout(drawTransitionTimer);
+        drawTransitionTimer = null;
+      }
+      for (const t of vfxCleanupTimers) clearTimeout(t);
+      vfxCleanupTimers.clear();
+      pendingAfterWinVideo = null;
+      lastGreatWinAt = 0;
       for (const t of winDamageImpactTimers) clearTimeout(t);
       winDamageImpactTimers = [];
       for (const t of battleSfxTimers) clearTimeout(t);
       battleSfxTimers.clear();
       recentWinDamageAt.clear();
+      sfx.setBgmDuck(false);
       sfx.stopAllSfx();
+      set({
+        activeWinVideo: null,
+        settleBlockedByVideo: false,
+        activeCoinBursts: [],
+        activeSkillImpacts: [],
+        activeMeldBursts: [],
+        activeSkillNotice: null,
+        activeSeatBubbles: [],
+        drawGameTransitionActive: false,
+      });
+    };
+
+    const scheduleVfxCleanup = (fn: () => void, delayMs: number) => {
+      const id = setTimeout(() => {
+        vfxCleanupTimers.delete(id);
+        fn();
+      }, delayMs);
+      vfxCleanupTimers.add(id);
+    };
+
+    const pushCoinBurstVfx = (seat: number, amount: bigint) => {
+      if (amount <= 0n) return;
+      const ev: CoinBurstVfxEvent = { id: vfxSeq++, seat, amount, createdAt: Date.now() };
+      set((s) => ({ activeCoinBursts: [...s.activeCoinBursts.slice(-4), ev] }));
+      scheduleVfxCleanup(() => {
+        set((s) => ({ activeCoinBursts: s.activeCoinBursts.filter((x) => x.id !== ev.id) }));
+      }, 1750);
+    };
+
+    const pushSkillImpactVfx = (actorSeat: number, actorHeroId: number, targetSeats: number[]) => {
+      if (targetSeats.length === 0) return;
+      const ev: SkillImpactVfxEvent = {
+        id: vfxSeq++,
+        actorSeat,
+        actorHeroId,
+        targetSeats: Array.from(new Set(targetSeats)),
+        createdAt: Date.now(),
+      };
+      set((s) => ({ activeSkillImpacts: [...s.activeSkillImpacts.slice(-3), ev] }));
+      scheduleVfxCleanup(() => {
+        set((s) => ({ activeSkillImpacts: s.activeSkillImpacts.filter((x) => x.id !== ev.id) }));
+      }, 1150);
+    };
+
+    const pushMeldBurstVfx = (seat: number, heroId: number, meldLabel: string) => {
+      const ev: MeldBurstVfxEvent = { id: vfxSeq++, seat, heroId, meldLabel, createdAt: Date.now() };
+      set((s) => ({ activeMeldBursts: [...s.activeMeldBursts.slice(-3), ev] }));
+      scheduleVfxCleanup(() => {
+        set((s) => ({ activeMeldBursts: s.activeMeldBursts.filter((x) => x.id !== ev.id) }));
+      }, 900);
+    };
+
+    const pushSeatBubble = (seat: number, text: string) => {
+      const id = vfxSeq++;
+      const expiresAt = Date.now() + 2600;
+      set((s) => ({
+        activeSeatBubbles: [
+          ...s.activeSeatBubbles.filter((b) => b.seat !== seat && b.expiresAt > Date.now()),
+          { id, seat, text, expiresAt },
+        ],
+      }));
+      scheduleVfxCleanup(() => {
+        set((s) => ({ activeSeatBubbles: s.activeSeatBubbles.filter((b) => b.id !== id) }));
+      }, 2700);
+    };
+
+    const pushSkillNotice = (
+      actorSeat: number,
+      actorHeroId: number,
+      message: string,
+      tone: 'targeted' | 'observer',
+    ) => {
+      if (skillNoticeTimer) clearTimeout(skillNoticeTimer);
+      const ev: SkillNoticePopupEvent = { id: vfxSeq++, actorSeat, actorHeroId, message, tone, createdAt: Date.now() };
+      set({ activeSkillNotice: ev });
+      skillNoticeTimer = setTimeout(() => {
+        set((s) => (s.activeSkillNotice?.id === ev.id ? { activeSkillNotice: null } : {}));
+        skillNoticeTimer = null;
+      }, 3000);
+    };
+
+    const openDrawGameTransition = () => {
+      if (drawTransitionTimer) clearTimeout(drawTransitionTimer);
+      const videoIndex = Math.floor(Math.random() * 4);
+      set({ drawGameTransitionActive: true, drawGameVideoIndex: videoIndex });
+      drawTransitionTimer = setTimeout(() => {
+        set({ drawGameTransitionActive: false });
+        drawTransitionTimer = null;
+      }, 6500);
+    };
+
+    const closeDrawGameTransition = () => {
+      if (drawTransitionTimer) {
+        clearTimeout(drawTransitionTimer);
+        drawTransitionTimer = null;
+      }
+      if (get().drawGameTransitionActive) {
+        set({ drawGameTransitionActive: false });
+      }
     };
 
     const resolveSeatNicknamesForSync = (next: GameStateProto.StateSync): { names: Record<number, string>; changed: boolean } => {
@@ -875,8 +1040,9 @@ export const useGameStore = create<GameStoreState>()(
       winnerSeat: number,
       winnerHeroId: number,
       winType: CommonProto.WinType,
-      damages: Array<{ targetSeat: number; damageX10: number; hpAfterX10: number }>,
+      damages: Array<{ targetSeat: number; damageX10: number; hpAfterX10: number; baseAfterSplitX10?: number }>,
       coinReward: bigint,
+      opts?: { skipGreatVideo?: boolean },
     ) => {
       const isTsumo = winType === CommonProto.WinType.WIN_TSUMO;
       const wType = isTsumo ? '自摸' : '荣和';
@@ -895,53 +1061,92 @@ export const useGameStore = create<GameStoreState>()(
       }
 
       if (winDamageTimer) clearTimeout(winDamageTimer);
+      if (winVideoStartTimer) {
+        clearTimeout(winVideoStartTimer);
+        winVideoStartTimer = null;
+      }
       for (const t of winDamageImpactTimers) clearTimeout(t);
       winDamageImpactTimers = [];
 
-      // t=0ms: 英雄胡牌语音 + 立绘切入 + 全屏和牌伤害事件启动
+      const runDamageOverlay = () => {
+        const animEvent: WinDamageAnimEvent = {
+          id: winDamageSeq++,
+          winnerSeat,
+          winnerHeroId,
+          winType,
+          targets,
+          coinReward,
+          createdAt: Date.now(),
+        };
+        set({ activeWinDamage: animEvent });
+
+        // t=280ms: 英雄专属元素蓄力/发射冲击音（烈焰/观澜/炮击/雷电/剑气）
+        scheduleBattleSfx(() => {
+          sfx.playHeroWinSfx(winnerHeroId, 0.95);
+        }, 280);
+
+        // t=740ms (+110ms stagger per target): 命中爆裂音 + 各受害者 SeatCard 受击抖动与掉血反馈
+        targets.forEach((t, idx) => {
+          const delayMs = 740 + idx * 110;
+          scheduleBattleSfx(() => {
+            sfx.playWinDamageImpact({ damageX10: t.damageX10, isKo: t.isKo });
+          }, delayMs);
+          winDamageImpactTimers.push(
+            setTimeout(() => {
+              if (!isBattleScreenActive()) return;
+              pushSeatHpPulse(t.seat, -t.damageX10, t.isKo);
+            }, delayMs),
+          );
+        });
+
+        // t=1180ms: 雀币到账音效 + 金币爆裂特效
+        scheduleBattleSfx(() => {
+          sfx.play('goldGet', 0.8);
+          if (coinReward > 0n) pushCoinBurstVfx(winnerSeat, coinReward);
+        }, 1180);
+
+        winDamageTimer = setTimeout(() => {
+          set((s) => (s.activeWinDamage?.id === animEvent.id ? { activeWinDamage: null } : {}));
+        }, 2550);
+      };
+
+      // t=0ms: 英雄胡牌语音 + 立绘切入
       if (isBattleScreenActive()) {
         sfx.playHeroActionVoice(winnerHeroId, isTsumo ? 'tsumo' : 'ron');
       }
       triggerCutIn(winnerSeat, isTsumo ? 'tsumo' : 'ron', `${wType}和牌！`);
 
-      const animEvent: WinDamageAnimEvent = {
-        id: winDamageSeq++,
-        winnerSeat,
-        winnerHeroId,
-        winType,
-        targets,
-        coinReward,
-        createdAt: now,
-      };
-      set({ activeWinDamage: animEvent });
+      const videoDecision = opts?.skipGreatVideo
+        ? { play: false, videoUrl: null, reconstructedBaseX10: 0, maxTargetDamageX10: 0 }
+        : shouldPlayGreatWinVideo({
+            winnerHeroId,
+            winType,
+            damages,
+          });
 
-      // t=280ms: 英雄专属元素蓄力/发射冲击音（烈焰/观澜/炮击/雷电/剑气）
-      scheduleBattleSfx(() => {
-        sfx.playHeroWinSfx(winnerHeroId, 0.95);
-      }, 280);
+      if (videoDecision.play && videoDecision.videoUrl && isBattleScreenActive()) {
+        lastGreatWinAt = Date.now();
+        pendingAfterWinVideo = runDamageOverlay;
+        const heroName = get().heroes.find((h) => h.heroId === winnerHeroId)?.name ?? '麻神学员';
+        const maxDmg = videoDecision.maxTargetDamageX10;
+        const totalDmg = targets.reduce((acc, t) => acc + t.damageX10, 0);
+        const videoEvent: ActiveWinVideoEvent = {
+          id: winVideoSeq++,
+          heroId: winnerHeroId,
+          videoUrl: videoDecision.videoUrl,
+          title: `${heroName} · ${wType}高伤奥义！`,
+          subtitle: `单段最高 ${formatX10(maxDmg)} · 总伤害 ${formatX10(totalDmg)}`,
+          reason: 'great_win',
+        };
+        winVideoStartTimer = setTimeout(() => {
+          winVideoStartTimer = null;
+          if (!isBattleScreenActive()) return;
+          set({ activeWinVideo: videoEvent });
+        }, 320);
+        return;
+      }
 
-      // t=740ms (+110ms stagger per target): 命中爆裂音 + 各受害者 SeatCard 受击抖动与掉血反馈
-      targets.forEach((t, idx) => {
-        const delayMs = 740 + idx * 110;
-        scheduleBattleSfx(() => {
-          sfx.playWinDamageImpact({ damageX10: t.damageX10, isKo: t.isKo });
-        }, delayMs);
-        winDamageImpactTimers.push(
-          setTimeout(() => {
-            if (!isBattleScreenActive()) return;
-            pushSeatHpPulse(t.seat, -t.damageX10, t.isKo);
-          }, delayMs),
-        );
-      });
-
-      // t=1180ms: 雀币到账音效
-      scheduleBattleSfx(() => {
-        sfx.play('goldGet', 0.8);
-      }, 1180);
-
-      winDamageTimer = setTimeout(() => {
-        set((s) => (s.activeWinDamage?.id === animEvent.id ? { activeWinDamage: null } : {}));
-      }, 2550);
+      runDamageOverlay();
     };
 
     const triggerDiscardAnim = (seat: number, tile: CommonProto.Tile, discardIndex: number, isOpponent: boolean) => {
@@ -1024,6 +1229,9 @@ export const useGameStore = create<GameStoreState>()(
           }
 
           const nickPatch = resolveSeatNicknamesForSync(next);
+          if (prevSync && next.roundIndex > prevSync.roundIndex) {
+            closeDrawGameTransition();
+          }
           const inferredTutorial =
             get().matchMode !== CommonProto.MatchMode.MATCH_MODE_TUTORIAL &&
             next.self?.hpMaxX10 === 1000 &&
@@ -1097,24 +1305,92 @@ export const useGameStore = create<GameStoreState>()(
               ? 'pon'
               : 'kan';
         sfx.play('knock', 0.85);
-        sfx.playHeroActionVoice(heroIdForSeat(m.seat), cutKind);
+        const meldHeroId = heroIdForSeat(m.seat);
+        sfx.playHeroActionVoice(meldHeroId, cutKind);
         triggerCutIn(m.seat, cutKind, meldTypeName(mType));
+        pushMeldBurstVfx(m.seat, meldHeroId, meldTypeName(mType));
         pushLog('meld', `${seatLabel(m.seat)} 触发【${meldTypeName(mType)}】`, true);
         return;
       }
 
       if (msg.cardActivated) {
         const c = msg.cardActivated;
+        const selfSeat = get().stateSync?.self?.seat;
+        let actorSeat = c.seat;
+        let targetSeats = [...c.targetSeats];
+        // 对齐 KPL EventPerformer.cs: 生效类状态由 sourceSeat 施加
+        if (c.appliedStatuses.length > 0) {
+          const srcSeat = c.appliedStatuses[0]!.sourceSeat;
+          if (srcSeat >= 0 && srcSeat !== c.seat) {
+            actorSeat = srcSeat;
+            if (targetSeats.length === 0) targetSeats = [c.seat];
+          }
+        }
+        const actorHeroId = heroIdForSeat(actorSeat);
+        const shortTitle = c.effectDesc.split(/[：:]/)[0] || (c.heroSkillId > 0 ? '英雄技能' : '技能雀卡');
+
         if (c.heroSkillId > 0) {
           const isFail = c.heroSkillId === 1201 && c.targetSeats.includes(c.seat);
           const playedVoice = sfx.playHeroSkillVoice(c.heroSkillId, { isFail });
           sfx.play('whoosh', playedVoice ? 0.45 : 0.85);
-          const shortTitle = c.effectDesc.split(/[：:]/)[0] || '英雄技能';
           triggerCutIn(c.seat, 'skill', shortTitle, c.heroSkillId);
         } else {
           sfx.play('whoosh', 0.85);
+          if (c.cardId === CommonProto.CardId.CARD_NI_XIAN_BIEJI) {
+            const isSkipTrigger = c.effectDesc.includes('跳过');
+            const targetSeat = isSkipTrigger ? c.seat : c.targetSeats[0];
+            const targetIsSelf = selfSeat !== undefined && targetSeat === selfSeat;
+            const title = isSkipTrigger
+              ? targetIsSelf
+                ? '【禁锢】跳过本回合摸牌与切牌'
+                : `${seatLabel(c.seat)} 被【禁锢】跳过摸切`
+              : targetIsSelf
+                ? '你已被施加【禁锢】'
+                : `${seatLabel(c.seat)} 对 ${targetSeat !== undefined ? seatLabel(targetSeat) : '对手'} 施加【禁锢】`;
+            const subtitle = isSkipTrigger
+              ? '来源：你先别急（技能阶段未解除）'
+              : '你先别急：下回合将跳过摸牌和切牌，可用「不吃压力」解除';
+            if (statusNoticeTimer) clearTimeout(statusNoticeTimer);
+            set({
+              statusNotice: {
+                id: statusNoticeSeq++,
+                title,
+                subtitle,
+                isSelf: targetIsSelf,
+              },
+            });
+            statusNoticeTimer = setTimeout(() => set({ statusNotice: null }), 3400);
+          }
         }
-        pushLog('skill', `✨ ${seatLabel(c.seat)} 触发效果：${c.effectDesc}`, true);
+
+        // KPL 技能定向元素光束 / 冲击环（含冲锋鸡反噬自己）
+        if (targetSeats.length > 0) {
+          pushSkillImpactVfx(actorSeat, actorHeroId, targetSeats);
+        }
+
+        // KPL 名牌短气泡 + 他人施法顶部毛玻璃播报弹窗
+        pushSeatBubble(
+          actorSeat,
+          actorSeat === selfSeat ? `发动了「${shortTitle}」` : `使用了「${shortTitle}」`,
+        );
+        if (actorSeat !== selfSeat) {
+          const actorName = seatLabel(actorSeat);
+          if (selfSeat !== undefined && targetSeats.includes(selfSeat)) {
+            pushSkillNotice(actorSeat, actorHeroId, `哎呀，你被 ${actorName} 使用了「${shortTitle}」`, 'targeted');
+          } else if (targetSeats.length > 0) {
+            const targetNames = targetSeats.map((s) => seatLabel(s)).join('、');
+            pushSkillNotice(
+              actorSeat,
+              actorHeroId,
+              `${actorName} 对 ${targetNames} 使用了「${shortTitle}」`,
+              'observer',
+            );
+          } else {
+            pushSkillNotice(actorSeat, actorHeroId, `${actorName} 发动了「${shortTitle}」`, 'observer');
+          }
+        }
+
+        pushLog('skill', `✨ ${seatLabel(actorSeat)} 触发效果：${c.effectDesc}`, true);
         return;
       }
 
@@ -1169,6 +1445,7 @@ export const useGameStore = create<GameStoreState>()(
       }
 
       if (msg.newRound) {
+        closeDrawGameTransition();
         sfx.play('tileWash', 0.82);
         scheduleBattleSfx(() => sfx.play('diceRoll', 0.78), 240);
         pushLog('info', `进入第 ${msg.newRound.roundIndex} 局（余 ${msg.newRound.aliveSeats.length} 名存活者）`, true);
@@ -1176,6 +1453,7 @@ export const useGameStore = create<GameStoreState>()(
       }
 
       if (msg.drawGameNotify) {
+        openDrawGameTransition();
         pushLog('warn', '牌山已摸空，本局荒牌！', true);
         return;
       }
@@ -1199,6 +1477,9 @@ export const useGameStore = create<GameStoreState>()(
       if (msg.coinReward) {
         const cr = msg.coinReward;
         const selfSeat = get().stateSync?.self?.seat;
+        if (cr.amount > 0n) {
+          pushCoinBurstVfx(cr.seat, cr.amount);
+        }
         if (cr.seat === selfSeat && cr.balance > 0n && get().account) {
           set((s) => ({
             account: s.account ? { ...s.account, coins: cr.balance } : null,
@@ -1227,7 +1508,33 @@ export const useGameStore = create<GameStoreState>()(
       }
 
       if (msg.settleDetail) {
-        set({ settleDetail: msg.settleDetail });
+        const detail = msg.settleDetail;
+        const myRow = detail.stats.find((r) => r.seat === detail.mySeat);
+        const isFirstPlace = myRow?.settleOrder === 4;
+        const myHeroId = heroIdForSeat(detail.mySeat);
+        const firstPlaceVideoUrl = isFirstPlace ? getHeroWinVideoUrl(myHeroId) : null;
+        const currentVideo = get().activeWinVideo;
+
+        if (currentVideo || winVideoStartTimer) {
+          // 正在等待/播放大招高伤视频：先拦住结算窗，播完不重复连播第一名视频
+          set({ settleDetail: detail, settleBlockedByVideo: true });
+        } else if (firstPlaceVideoUrl && Date.now() - lastGreatWinAt > 8000 && isBattleScreenActive()) {
+          const heroName = get().heroes.find((h) => h.heroId === myHeroId)?.name ?? '麻神学员';
+          set({
+            settleDetail: detail,
+            settleBlockedByVideo: true,
+            activeWinVideo: {
+              id: winVideoSeq++,
+              heroId: myHeroId,
+              videoUrl: firstPlaceVideoUrl,
+              title: `${heroName} · 麻神登顶！`,
+              subtitle: '恭喜斩获本场第 1 名',
+              reason: 'first_place',
+            },
+          });
+        } else {
+          set({ settleDetail: detail });
+        }
         pushLog('win', '本场对局已结算', true);
         return;
       }
@@ -1286,9 +1593,19 @@ export const useGameStore = create<GameStoreState>()(
       settleDetail: null,
       gameOver: null,
       bannerText: null,
+      statusNotice: null,
       activeCutIns: [],
       activeDiscardAnim: null,
       activeWinDamage: null,
+      activeWinVideo: null,
+      settleBlockedByVideo: false,
+      activeCoinBursts: [],
+      activeSkillImpacts: [],
+      activeMeldBursts: [],
+      activeSkillNotice: null,
+      activeSeatBubbles: [],
+      drawGameTransitionActive: false,
+      drawGameVideoIndex: 0,
       seatHpPulses: {},
       lastDrawnTileId: null,
       battleLogs: [],
@@ -1447,6 +1764,56 @@ export const useGameStore = create<GameStoreState>()(
           devDrawerOpen: false,
         });
       },
+      previewGreatWinVideo: () => {
+        const cur = get().stateSync;
+        if (!cur || !cur.self) return;
+        const selfSeat = cur.self.seat;
+        const heroId = heroIdForSeat(selfSeat);
+        const targetHero = heroId >= 1 && heroId <= 4 ? heroId : 3;
+        const targets = cur.opponents.slice(0, 3).map((opp) => ({
+          targetSeat: opp.seat,
+          damageX10: 360,
+          hpAfterX10: 0,
+          baseAfterSplitX10: 180,
+        }));
+        set({ devDrawerOpen: false });
+        launchWinDamageChoreography(selfSeat, targetHero, CommonProto.WinType.WIN_TSUMO, targets, 108n);
+      },
+      previewBattleVfx: () => {
+        const cur = get().stateSync;
+        if (!cur || !cur.self) return;
+        const selfSeat = cur.self.seat;
+        const heroId = heroIdForSeat(selfSeat);
+        const opps = cur.opponents.map((o) => o.seat);
+        set({ devDrawerOpen: false });
+        pushCoinBurstVfx(selfSeat, 128n);
+        pushMeldBurstVfx(selfSeat, heroId, '杠');
+        if (opps.length > 0) {
+          pushSkillImpactVfx(selfSeat, heroId, opps);
+          const actorSeat = opps[0]!;
+          pushSeatBubble(actorSeat, '使用了「冲锋鸡」');
+          pushSkillNotice(actorSeat, heroIdForSeat(actorSeat), '哎呀，你被 对手 使用了「冲锋鸡」', 'targeted');
+        }
+        openDrawGameTransition();
+      },
+      completeWinVideo: (videoId) => {
+        const cur = get().activeWinVideo;
+        if (cur && cur.id !== videoId) return;
+        const reason = cur?.reason;
+        const afterFn = pendingAfterWinVideo;
+        pendingAfterWinVideo = null;
+        sfx.setBgmDuck(false);
+        set({ activeWinVideo: null });
+        if (afterFn) afterFn();
+        if (get().settleBlockedByVideo) {
+          if (settleUnblockTimer) clearTimeout(settleUnblockTimer);
+          const waitMs = reason === 'great_win' ? 650 : 150;
+          settleUnblockTimer = setTimeout(() => {
+            settleUnblockTimer = null;
+            set({ settleBlockedByVideo: false });
+          }, waitMs);
+        }
+      },
       setStaticData: (configReport, serverCards, assetsManifest) =>
         set({ configReport, serverCards, assetsManifest }),
 
@@ -1499,6 +1866,14 @@ export const useGameStore = create<GameStoreState>()(
           activeCutIns: [],
           activeDiscardAnim: null,
           activeWinDamage: null,
+          activeWinVideo: null,
+          settleBlockedByVideo: false,
+          activeCoinBursts: [],
+          activeSkillImpacts: [],
+          activeMeldBursts: [],
+          activeSkillNotice: null,
+          activeSeatBubbles: [],
+          drawGameTransitionActive: false,
           seatHpPulses: {},
           battlePreload: { active: false, ready: true, loaded: 0, total: 0, label: '' },
           screen: 'login',
@@ -1676,6 +2051,14 @@ export const useGameStore = create<GameStoreState>()(
           activeCutIns: [],
           activeDiscardAnim: null,
           activeWinDamage: null,
+          activeWinVideo: null,
+          settleBlockedByVideo: false,
+          activeCoinBursts: [],
+          activeSkillImpacts: [],
+          activeMeldBursts: [],
+          activeSkillNotice: null,
+          activeSeatBubbles: [],
+          drawGameTransitionActive: false,
           seatHpPulses: {},
           matching: isQueued,
           matchQueueSize: isQueued ? 1 : 0,
@@ -1750,6 +2133,14 @@ export const useGameStore = create<GameStoreState>()(
           activeCutIns: [],
           activeDiscardAnim: null,
           activeWinDamage: null,
+          activeWinVideo: null,
+          settleBlockedByVideo: false,
+          activeCoinBursts: [],
+          activeSkillImpacts: [],
+          activeMeldBursts: [],
+          activeSkillNotice: null,
+          activeSeatBubbles: [],
+          drawGameTransitionActive: false,
           seatHpPulses: {},
           lastDrawnTileId: null,
           battlePreload: { active: false, ready: true, loaded: 0, total: 0, label: '' },

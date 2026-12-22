@@ -90,7 +90,7 @@ function TableMeldZone({
       {layout.melds.map((m, mi) => (
         <div
           key={mi}
-          className={`flex ${meldFlexClass} rounded-[4px] bg-black/22 p-[2px] ring-1 ring-amber-200/25`}
+          className={`flex ${meldFlexClass} rounded-[4px] bg-black/25 p-[2px] ring-1 ring-amber-200/25`}
         >
           {m.tiles.map((mt, ti) => {
             const boxW = isVertical

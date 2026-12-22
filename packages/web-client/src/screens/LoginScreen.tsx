@@ -94,7 +94,7 @@ export function LoginScreen() {
 
         {/* Right Login Card */}
         <div className="col-span-6">
-          <div className="rounded-3xl border border-emerald-500/30 bg-slate-950/88 p-7 shadow-2xl backdrop-blur-md">
+          <div className="rounded-3xl border border-emerald-500/30 bg-slate-950/90 p-7 shadow-2xl backdrop-blur-xl">
             <div className="mb-4 flex items-center gap-3.5">
               <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-400 ring-1 ring-emerald-500/40">
                 <Sparkles className="h-6 w-6" />

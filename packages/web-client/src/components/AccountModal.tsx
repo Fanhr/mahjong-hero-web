@@ -79,8 +79,8 @@ export function AccountModal({ onClose }: AccountModalProps) {
   };
 
   return (
-    <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/82 p-4 backdrop-blur-sm">
-      <div className="flex max-h-[660px] w-[580px] flex-col overflow-hidden rounded-3xl border-2 border-rose-500/80 bg-zinc-950/96 shadow-2xl">
+    <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md">
+      <div className="flex max-h-[660px] w-[580px] flex-col overflow-hidden rounded-3xl border-2 border-rose-500/80 bg-zinc-950/95 shadow-2xl backdrop-blur-xl">
         <div className="flex shrink-0 items-center justify-between border-b border-zinc-800 bg-gradient-to-r from-rose-950/60 via-zinc-950 to-zinc-950 px-6 py-4">
           <div className="flex items-center gap-2 text-lg font-black text-white">
             {isGuest ? <KeyRound className="h-5 w-5 text-amber-300" /> : <ShieldCheck className="h-5 w-5 text-emerald-400" />}
@@ -115,7 +115,7 @@ export function AccountModal({ onClose }: AccountModalProps) {
 
           {isGuest ? (
             <form onSubmit={handleUpgrade} className="space-y-3">
-              <p className="rounded-xl border border-amber-500/30 bg-amber-500/10 px-4 py-2.5 text-sm leading-relaxed text-amber-200">
+              <p className="rounded-xl border border-amber-500/30 bg-amber-950/70 px-4 py-2.5 text-sm leading-relaxed text-amber-200 backdrop-blur-sm">
                 绑定用户名和密码后，你的当前游戏存档将完整保留，<strong>全部雀币、段位分与英雄进度 100% 保留</strong>，以后换电脑或手机也能直接登录。
               </p>
               <div>
