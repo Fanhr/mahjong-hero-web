@@ -390,11 +390,11 @@ export function MahjongTable25D({ stateSync, countdownSec, activeDiscardAnim = n
       className="relative flex h-full w-full items-center justify-center overflow-visible"
       style={{ perspective: '1250px' }}
     >
-      {/* 2.5D 倾斜实木翡翠麻将桌盘面（扩大至 820×590px × scale(1.10)，充实舞台并严守左右名牌安全间距） */}
+      {/* 2.5D 倾斜实木翡翠麻将桌盘面（扩大至 820×590px × scale(1.10)，上移留出底部浮动操作栏安全车道） */}
       <div
         className="relative h-[590px] w-[820px] shrink-0 rounded-2xl shadow-[0_32px_64px_rgba(0,0,0,0.85)]"
         style={{
-          transform: 'rotateX(17deg) scale(1.10) translateY(-14px)',
+          transform: 'rotateX(17deg) scale(1.10) translateY(-24px)',
           transformStyle: 'preserve-3d',
         }}
       >

@@ -58,7 +58,7 @@ export function RoomReadyScreen() {
                 type="button"
                 disabled={preloadPending}
                 onClick={() => sendReady(true)}
-                className="rounded-xl bg-emerald-600 px-5 py-2 text-sm font-bold text-white hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-50"
+                className="inline-flex h-[44px] items-center justify-center rounded-xl bg-emerald-600 px-6 text-sm font-bold text-white hover:bg-emerald-500 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {preloadPending ? '加载资源中...' : '点击准备'}
               </button>
@@ -66,7 +66,7 @@ export function RoomReadyScreen() {
             <button
               type="button"
               onClick={returnToLobby}
-              className="rounded-xl border border-slate-700 px-3 py-2 text-xs text-slate-300 hover:text-white"
+              className="inline-flex h-[44px] items-center justify-center rounded-xl border border-slate-700 px-6 text-sm font-bold text-slate-300 hover:text-white"
             >
               返回大厅
             </button>

@@ -1024,11 +1024,17 @@ export const useGameStore = create<GameStoreState>()(
           }
 
           const nickPatch = resolveSeatNicknamesForSync(next);
+          const inferredTutorial =
+            get().matchMode !== CommonProto.MatchMode.MATCH_MODE_TUTORIAL &&
+            next.self?.hpMaxX10 === 1000 &&
+            next.opponents.length === 3 &&
+            next.opponents.every((o) => o.hpMaxX10 === 360);
           set({
             stateSync: next,
             lastStateVersion: next.stateVersion,
             lastDrawnTileId: nextLastDrawn,
             screen: 'battle',
+            ...(inferredTutorial ? { matchMode: CommonProto.MatchMode.MATCH_MODE_TUTORIAL } : {}),
             ...(nickPatch.changed ? { seatNicknames: nickPatch.names } : {}),
             // 离开上贡决策阶段后自动清掉上贡揭示缓存
             tributeReveal:

@@ -91,21 +91,21 @@ export function PendingOverlays({
             <h3 className="text-base font-bold text-sky-300">
               验牌结果：{seatNicknames[inspectResult.targetSeat] || `座位${inspectResult.targetSeat}`} 的非安全手牌
             </h3>
-            <button onClick={dismissInspectResult} className="rounded p-1 text-slate-400 hover:text-white">
-              <X className="h-4 w-4" />
+            <button onClick={dismissInspectResult} className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white">
+              <X className="h-5 w-5" />
             </button>
           </div>
           <div className="flex flex-wrap gap-1.5 rounded-xl bg-slate-900 p-3">
             {inspectResult.tiles.length === 0 ? (
-              <span className="text-xs text-slate-400">对方无可查看的非安全手牌</span>
+              <span className="text-sm text-slate-400">对方无可查看的非安全手牌</span>
             ) : (
-              sortHandTiles(inspectResult.tiles).map((t) => <TileSprite key={t.tileId} tile={t} size="md" />)
+              sortHandTiles(inspectResult.tiles).map((t) => <TileSprite key={t.tileId} tile={t} size="lg" />)
             )}
           </div>
           <div className="flex justify-end">
             <button
               onClick={dismissInspectResult}
-              className="rounded-lg bg-sky-600 px-4 py-2 text-xs font-bold text-white hover:bg-sky-500"
+              className="inline-flex h-[46px] items-center justify-center rounded-xl bg-sky-600 px-6 text-sm font-black text-white hover:bg-sky-500"
             >
               关闭
             </button>
@@ -144,7 +144,7 @@ export function PendingOverlays({
                     : '直接阅读卡面完整效果，点击任意候选卡收入备用区，或消耗 1 AP 重抽'}
               </p>
             </div>
-            <div className="flex items-center gap-2">
+            <div className="flex items-center gap-2.5">
               <button
                 disabled={self.ap < 1 || Boolean(tutorialGuide)}
                 onClick={() => {
@@ -152,9 +152,9 @@ export function PendingOverlays({
                   setSelectedReplaceTarget(null);
                   redrawCard();
                 }}
-                className="inline-flex items-center gap-1 rounded-lg border border-amber-400/50 bg-amber-500/15 px-3 py-1.5 text-xs font-bold text-amber-200 hover:bg-amber-500/25 disabled:cursor-not-allowed disabled:opacity-35"
+                className="inline-flex h-[46px] items-center gap-1.5 rounded-xl border border-amber-400/50 bg-amber-500/15 px-5 text-sm font-black text-amber-200 hover:bg-amber-500/25 disabled:cursor-not-allowed disabled:opacity-35"
               >
-                <RefreshCw className="h-3.5 w-3.5" />
+                <RefreshCw className="h-4 w-4" />
                 重抽 (1 AP)
               </button>
               <button
@@ -164,7 +164,7 @@ export function PendingOverlays({
                   setSelectedReplaceTarget(null);
                   chooseDrawCard(CommonProto.CardId.CARD_NONE);
                 }}
-                className={`relative rounded-lg border px-3 py-1.5 text-xs font-bold transition disabled:cursor-not-allowed disabled:opacity-35 ${
+                className={`relative inline-flex h-[46px] items-center justify-center rounded-xl border px-5 text-sm font-black transition disabled:cursor-not-allowed disabled:opacity-35 ${
                   guideMustSkip
                     ? 'border-amber-300 bg-amber-500 text-slate-950 ring-2 ring-amber-300 shadow-[0_0_20px_rgba(251,191,36,0.85)]'
                     : 'border-slate-700 text-slate-300 hover:text-white'
@@ -286,11 +286,11 @@ export function PendingOverlays({
                     </span>
                     】？
                   </div>
-                  <div className="flex items-center gap-2">
+                  <div className="flex items-center gap-2.5">
                     <button
                       type="button"
                       onClick={() => setSelectedReplaceTarget(null)}
-                      className="rounded-lg border border-slate-600 bg-slate-900 px-3 py-1.5 text-xs font-bold text-slate-300 hover:text-white"
+                      className="inline-flex h-[44px] items-center justify-center rounded-xl border border-slate-600 bg-slate-900 px-5 text-sm font-black text-slate-300 hover:text-white"
                     >
                       取消重选
                     </button>
@@ -302,7 +302,7 @@ export function PendingOverlays({
                         setSelectedReplaceTarget(null);
                         setHoveredReserveCardIdx(null);
                       }}
-                      className="rounded-lg bg-gradient-to-r from-amber-400 to-orange-500 px-4 py-1.5 text-xs font-black text-slate-950 shadow-[0_0_16px_rgba(251,191,36,0.65)] hover:brightness-110"
+                      className="inline-flex h-[44px] items-center justify-center rounded-xl bg-gradient-to-r from-amber-400 to-orange-500 px-5 text-sm font-black text-slate-950 shadow-[0_0_16px_rgba(251,191,36,0.65)] hover:brightness-110"
                     >
                       确认替换
                     </button>
@@ -330,10 +330,10 @@ export function PendingOverlays({
   if (kind === GameStateProto.PendingAction_Kind.PENDING_DRAW_TILE) {
     const guideTsumo = tutorialGuide?.actionKind === 'declare_tsumo';
     return (
-      <div className="absolute bottom-40 right-8 z-30 flex items-center gap-3">
+      <div className="absolute bottom-[168px] right-8 z-30 flex items-center gap-4">
         <button
           onClick={() => declareTsumo(true)}
-          className={`relative flex h-20 w-20 flex-col items-center justify-center rounded-full border-2 border-amber-200 bg-gradient-to-br from-rose-600 via-orange-500 to-amber-500 text-xl font-black text-white shadow-[0_0_32px_rgba(245,158,11,0.85)] transition hover:scale-105 ${
+          className={`relative flex h-[104px] w-[104px] flex-col items-center justify-center rounded-full border-2 border-amber-200 bg-gradient-to-br from-rose-600 via-orange-500 to-amber-500 text-3xl font-black text-white shadow-[0_0_36px_rgba(245,158,11,0.85)] transition hover:scale-105 ${
             guideTsumo ? 'ring-4 ring-amber-300' : ''
           }`}
         >
@@ -343,7 +343,7 @@ export function PendingOverlays({
         <button
           disabled={guideTsumo}
           onClick={() => declareTsumo(false)}
-          className="flex h-14 w-14 items-center justify-center rounded-full border border-slate-400/60 bg-slate-950/90 text-sm font-bold text-slate-200 shadow-xl hover:bg-slate-800 hover:text-white disabled:opacity-35 disabled:cursor-not-allowed"
+          className="flex h-[76px] w-[76px] items-center justify-center rounded-full border-2 border-slate-400/70 bg-slate-950/92 text-lg font-black text-slate-200 shadow-xl hover:bg-slate-800 hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
         >
           跳过
         </button>
@@ -356,22 +356,24 @@ export function PendingOverlays({
     const opt = pending.meldOptions;
     const RT = GameActionProto.RespondMeldAction_RespondType;
     const guideRon = tutorialGuide?.actionKind === 'respond_ron';
+    const guidePass = tutorialGuide?.actionKind === 'respond_pass';
     return (
-      <div className="absolute bottom-36 right-6 z-30 flex flex-col items-end gap-2.5">
+      <div className="absolute bottom-[168px] right-8 z-30 flex flex-col items-end gap-3">
         {/* 被响应弃牌提示徽章 */}
-        <div className="flex items-center gap-2 rounded-full border border-amber-400/50 bg-slate-950/90 px-3 py-1.5 shadow-xl backdrop-blur">
-          <TileSprite tile={opt.discardedTile} size="xs" variant="flat" />
-          <span className="text-xs font-bold text-amber-200">
+        <div className="flex items-center gap-2.5 rounded-full border border-amber-400/60 bg-slate-950/92 px-4 py-2 shadow-xl backdrop-blur">
+          <TileSprite tile={opt.discardedTile} size="sm" variant="flat" />
+          <span className="text-sm font-black text-amber-200">
             {seatNicknames[opt.fromSeat] || `座位${opt.fromSeat}`} 打出【{tileName(opt.discardedTile)}】
             {opt.sourceKind === GameStateProto.MeldOptions_SourceKind.SOURCE_ADDED_KAN ? ' · 可抢杠！' : ''}
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center justify-end gap-2.5">
+        <div className="flex flex-wrap items-center justify-end gap-3.5">
           {opt.canRon && (
             <button
+              disabled={guidePass}
               onClick={() => respondMeld(RT.RESPOND_RON)}
-              className={`relative flex h-20 w-20 items-center justify-center rounded-full border-2 border-amber-200 bg-gradient-to-br from-rose-600 via-red-600 to-amber-500 text-2xl font-black text-white shadow-[0_0_30px_rgba(244,63,94,0.85)] transition hover:scale-105 ${
+              className={`relative flex h-[104px] w-[104px] items-center justify-center rounded-full border-2 border-amber-200 bg-gradient-to-br from-rose-600 via-red-600 to-amber-500 text-3xl font-black text-white shadow-[0_0_34px_rgba(244,63,94,0.85)] transition hover:scale-105 disabled:cursor-not-allowed disabled:opacity-35 ${
                 guideRon ? 'ring-4 ring-amber-300' : ''
               }`}
             >
@@ -385,20 +387,20 @@ export function PendingOverlays({
             .map((hs) => (
               <button
                 key={hs.skillId}
-                disabled={guideRon}
+                disabled={guideRon || guidePass}
                 onClick={() => onOpenSkillModal({ kind: 'hero', heroSkill: hs })}
-                className="flex h-16 flex-col items-center justify-center rounded-full border-2 border-sky-200/80 bg-gradient-to-br from-sky-500 to-blue-700 px-5 text-sm font-black text-white shadow-[0_0_20px_rgba(56,189,248,0.65)] transition hover:scale-105 disabled:opacity-35"
+                className="flex h-[88px] flex-col items-center justify-center rounded-full border-2 border-sky-200/80 bg-gradient-to-br from-sky-500 to-blue-700 px-7 text-base font-black text-white shadow-[0_0_24px_rgba(56,189,248,0.65)] transition hover:scale-105 disabled:cursor-not-allowed disabled:opacity-35"
               >
                 <span>{hs.name}</span>
-                <span className="font-mono text-[10px] text-sky-100">{hs.apCost} AP</span>
+                <span className="font-mono text-xs text-sky-100">{hs.apCost} AP</span>
               </button>
             ))}
 
           {opt.canKan && (
             <button
-              disabled={guideRon}
+              disabled={guideRon || guidePass}
               onClick={() => respondMeld(RT.RESPOND_KAN)}
-              className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-indigo-200/80 bg-gradient-to-br from-indigo-500 to-violet-700 text-xl font-black text-white shadow-[0_0_20px_rgba(129,140,248,0.65)] transition hover:scale-105 disabled:opacity-35"
+              className="flex h-[88px] w-[88px] items-center justify-center rounded-full border-2 border-indigo-200/80 bg-gradient-to-br from-indigo-500 to-violet-700 text-2xl font-black text-white shadow-[0_0_24px_rgba(129,140,248,0.65)] transition hover:scale-105 disabled:cursor-not-allowed disabled:opacity-35"
             >
               杠
             </button>
@@ -406,9 +408,9 @@ export function PendingOverlays({
 
           {opt.canPon && (
             <button
-              disabled={guideRon}
+              disabled={guideRon || guidePass}
               onClick={() => respondMeld(RT.RESPOND_PON)}
-              className="flex h-16 w-16 items-center justify-center rounded-full border-2 border-emerald-200/80 bg-gradient-to-br from-emerald-500 to-teal-700 text-xl font-black text-white shadow-[0_0_20px_rgba(16,185,129,0.65)] transition hover:scale-105 disabled:opacity-35"
+              className="flex h-[88px] w-[88px] items-center justify-center rounded-full border-2 border-emerald-200/80 bg-gradient-to-br from-emerald-500 to-teal-700 text-2xl font-black text-white shadow-[0_0_24px_rgba(16,185,129,0.65)] transition hover:scale-105 disabled:cursor-not-allowed disabled:opacity-35"
             >
               碰
             </button>
@@ -419,12 +421,12 @@ export function PendingOverlays({
             return (
               <button
                 key={idx}
-                disabled={guideRon}
+                disabled={guideRon || guidePass}
                 onClick={() => respondMeld(RT.RESPOND_CHI, chi.tileIds)}
-                className="flex h-16 flex-col items-center justify-center rounded-full border-2 border-teal-200/80 bg-gradient-to-br from-teal-500 to-cyan-700 px-4 text-white shadow-[0_0_18px_rgba(20,184,166,0.6)] transition hover:scale-105 disabled:opacity-35"
+                className="flex h-[88px] flex-col items-center justify-center rounded-full border-2 border-teal-200/80 bg-gradient-to-br from-teal-500 to-cyan-700 px-6 text-white shadow-[0_0_22px_rgba(20,184,166,0.6)] transition hover:scale-105 disabled:cursor-not-allowed disabled:opacity-35"
               >
-                <span className="text-lg font-black leading-none">吃</span>
-                <span className="mt-0.5 text-[10px] text-teal-100">{names}</span>
+                <span className="text-2xl font-black leading-none">吃</span>
+                <span className="mt-1 text-xs font-bold text-teal-100">{names}</span>
               </button>
             );
           })}
@@ -432,9 +434,14 @@ export function PendingOverlays({
           <button
             disabled={guideRon}
             onClick={() => respondMeld(RT.RESPOND_PASS)}
-            className="flex h-14 w-14 items-center justify-center rounded-full border border-slate-400/70 bg-slate-950/90 text-sm font-bold text-slate-200 shadow-xl transition hover:bg-slate-800 hover:text-white disabled:opacity-35 disabled:cursor-not-allowed"
+            className={`relative flex h-[76px] w-[76px] items-center justify-center rounded-full border-2 bg-slate-950/92 text-lg font-black shadow-xl transition hover:bg-slate-800 hover:text-white disabled:cursor-not-allowed disabled:opacity-35 ${
+              guidePass
+                ? 'border-amber-300 text-amber-200 ring-4 ring-amber-300 shadow-[0_0_24px_rgba(251,191,36,0.85)]'
+                : 'border-slate-400/70 text-slate-200'
+            }`}
           >
             过
+            {guidePass && <GuidePointerBadge className="-bottom-7 left-1/2 -translate-x-1/2" />}
           </button>
         </div>
       </div>
@@ -446,25 +453,25 @@ export function PendingOverlays({
     const guideActivate = tutorialGuide?.actionKind === 'hero_skill_activate';
     const guideSkip = tutorialGuide?.actionKind === 'hero_skill_skip';
     return (
-      <div className="absolute bottom-40 right-8 z-30 flex items-center gap-3">
+      <div className="absolute bottom-[168px] right-8 z-30 flex items-center gap-4">
         {pending.usableHeroSkills.map((hs) => (
           <button
             key={hs.skillId}
             disabled={!hs.usable || guideSkip}
             onClick={() => playHeroSkill(hs.skillId)}
-            className={`relative flex h-16 flex-col items-center justify-center rounded-full border-2 border-amber-200/90 bg-gradient-to-br from-sky-500 to-indigo-600 px-6 text-white shadow-[0_0_24px_rgba(56,189,248,0.75)] transition hover:scale-105 disabled:opacity-35 disabled:cursor-not-allowed ${
+            className={`relative flex h-[84px] flex-col items-center justify-center rounded-full border-2 border-amber-200/90 bg-gradient-to-br from-sky-500 to-indigo-600 px-8 text-white shadow-[0_0_28px_rgba(56,189,248,0.75)] transition hover:scale-105 disabled:cursor-not-allowed disabled:opacity-35 ${
               guideActivate ? 'ring-4 ring-amber-300' : ''
             }`}
           >
-            <span className="text-sm font-black">发动【{hs.name}】</span>
-            <span className="font-mono text-[10px] text-amber-200">{hs.apCost} AP</span>
+            <span className="text-lg font-black">发动【{hs.name}】</span>
+            <span className="font-mono text-xs text-amber-200">{hs.apCost} AP</span>
             {guideActivate && <GuidePointerBadge className="-bottom-7 left-1/2 -translate-x-1/2" />}
           </button>
         ))}
         <button
           disabled={guideActivate}
           onClick={endSkillPhase}
-          className={`relative flex h-14 w-14 items-center justify-center rounded-full border bg-slate-950/90 text-sm font-bold shadow-xl transition disabled:opacity-35 disabled:cursor-not-allowed ${
+          className={`relative flex h-[76px] w-[76px] items-center justify-center rounded-full border-2 bg-slate-950/92 text-lg font-black shadow-xl transition disabled:cursor-not-allowed disabled:opacity-35 ${
             guideSkip
               ? 'border-amber-300 text-amber-200 ring-4 ring-amber-300'
               : 'border-slate-400/70 text-slate-200 hover:bg-slate-800 hover:text-white'
@@ -512,7 +519,7 @@ export function PendingOverlays({
                   ) : (
                     <TileSprite
                       tile={o.tile}
-                      size="md"
+                      size="lg"
                       selected={activeOfferId === o.tile.tileId}
                       onClick={() => setSelectedOfferTileId(o.tile!.tileId)}
                     />
@@ -532,7 +539,7 @@ export function PendingOverlays({
                   <div key={t.tileId} className="relative">
                     <TileSprite
                       tile={t}
-                      size="md"
+                      size="lg"
                       isSafe={safeSet.has(t.tileId)}
                       isForced={isGuideSwapTile && selectedMySwapTileId !== t.tileId}
                       disabled={lockedOther}
@@ -548,7 +555,7 @@ export function PendingOverlays({
             </div>
           </div>
 
-          <div className="flex justify-end gap-2">
+          <div className="flex justify-end gap-2.5">
             <button
               disabled={guideSwap}
               onClick={() => {
@@ -556,7 +563,7 @@ export function PendingOverlays({
                 setSelectedMySwapTileId(null);
                 tributeDecide(false);
               }}
-              className="rounded-xl border border-slate-700 px-4 py-2 text-xs text-slate-300 hover:text-white disabled:opacity-35 disabled:cursor-not-allowed"
+              className="inline-flex h-[46px] items-center justify-center rounded-xl border border-slate-700 px-6 text-sm font-black text-slate-300 hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
             >
               不交换（放弃）
             </button>
@@ -568,7 +575,7 @@ export function PendingOverlays({
                 setSelectedOfferTileId(null);
                 setSelectedMySwapTileId(null);
               }}
-              className="relative rounded-xl bg-amber-500 px-5 py-2 text-xs font-bold text-slate-950 hover:bg-amber-400 disabled:opacity-40"
+              className="relative inline-flex h-[46px] items-center justify-center rounded-xl bg-amber-500 px-6 text-sm font-black text-slate-950 hover:bg-amber-400 disabled:opacity-40"
             >
               确认交换
               {guideSwap && activeOfferId !== null && selectedMySwapTileId !== null && (
@@ -657,7 +664,7 @@ export function PendingOverlays({
                 <TileSprite
                   key={t.tileId}
                   tile={t}
-                  size="md"
+                  size="lg"
                   isSafe={safeSet.has(t.tileId)}
                   isForced={isForced && forcedSet.has(t.tileId)}
                   disabled={disabled && !selected}
@@ -684,7 +691,7 @@ export function PendingOverlays({
                 });
                 setPickedResponseTiles([]);
               }}
-              className="rounded-xl bg-amber-500 px-5 py-2 text-xs font-bold text-slate-950 hover:bg-amber-400 disabled:opacity-40"
+              className="inline-flex h-[46px] items-center justify-center rounded-xl bg-amber-500 px-6 text-sm font-black text-slate-950 hover:bg-amber-400 disabled:opacity-40"
             >
               确认选择
             </button>
@@ -697,9 +704,9 @@ export function PendingOverlays({
   // 10. PENDING_TRIBUTE_OFFER 轻量提示条（直接在主手牌点击 1 张上贡）
   if (kind === GameStateProto.PendingAction_Kind.PENDING_TRIBUTE_OFFER) {
     return (
-      <div className="absolute bottom-44 left-1/2 z-30 -translate-x-1/2 rounded-2xl border border-amber-400 bg-slate-950/95 px-5 py-3 shadow-2xl backdrop-blur">
-        <div className="flex items-center gap-2 text-sm font-bold text-amber-300">
-          <Shield className="h-4 w-4" />
+      <div className="absolute bottom-[168px] left-1/2 z-30 -translate-x-1/2 rounded-2xl border-2 border-amber-400 bg-slate-950/95 px-6 py-3.5 shadow-2xl backdrop-blur">
+        <div className="flex items-center gap-2 text-base font-black text-amber-300">
+          <Shield className="h-5 w-5" />
           上贡出牌：请在下方手牌中点击 1 张牌作为上贡牌
         </div>
       </div>

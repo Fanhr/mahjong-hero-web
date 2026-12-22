@@ -176,10 +176,10 @@ export function SeatCard({
   const showSkillTooltip =
     targetingState === 'none' && avatarHovered && !emotePickerOpen && Boolean(heroConfig);
   const avatarBoxSize = isSelf
-    ? 'h-[78px] w-[78px]'
+    ? 'h-[82px] w-[82px]'
     : compact
-      ? 'h-[82px] w-[82px]'
-      : 'h-[86px] w-[86px]';
+      ? 'h-[88px] w-[88px]'
+      : 'h-[88px] w-[88px]';
 
   const isDamagePulse = hpPulse !== null && hpPulse.deltaX10 < 0;
   const isHealPulse = hpPulse !== null && hpPulse.deltaX10 > 0;
@@ -208,7 +208,7 @@ export function SeatCard({
             }
           : undefined
       }
-      className={`relative rounded-2xl border-2 px-3 ${isSelf ? 'py-2' : 'py-2.5'} backdrop-blur-md transition-all duration-200 ${
+      className={`relative rounded-2xl border-2 px-3.5 py-2.5 backdrop-blur-md transition-all duration-200 ${
         isTargetSelectable
           ? 'cursor-pointer border-amber-200 bg-amber-950/90 ring-4 ring-amber-300 shadow-[0_0_32px_rgba(251,191,36,0.85)] hover:scale-[1.04]'
           : isTargetLocked
@@ -222,12 +222,12 @@ export function SeatCard({
                   : isCurrentTurn
                     ? 'border-amber-400 bg-slate-950/92 shadow-[0_0_24px_rgba(251,191,36,0.45)]'
                     : 'border-rose-500/35 bg-slate-950/85 shadow-[0_10px_28px_rgba(0,0,0,0.7)]'
-      } ${compact ? 'w-[256px]' : 'w-[310px]'}`}
+      } ${compact ? 'w-[286px]' : 'w-[304px]'}`}
     >
       {/* 技能目标直选高亮准星提示胶囊 */}
       {isTargetSelectable && (
-        <div className="pointer-events-none absolute -top-3.5 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full border border-amber-200 bg-gradient-to-r from-amber-500 to-orange-500 px-2.5 py-0.5 text-[10px] font-black text-slate-950 shadow-[0_0_16px_rgba(251,191,36,0.9)] animate-pulse">
-          <Crosshair className="h-3 w-3" />
+        <div className="pointer-events-none absolute -top-4 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full border border-amber-200 bg-gradient-to-r from-amber-500 to-orange-500 px-3 py-1 text-xs font-black text-slate-950 shadow-[0_0_16px_rgba(251,191,36,0.9)] animate-pulse">
+          <Crosshair className="h-3.5 w-3.5" />
           {isTargetGuided ? '引导目标' : '点击选定目标'}
         </div>
       )}
@@ -372,32 +372,32 @@ export function SeatCard({
 
       {/* 点击自家头像弹出的 3×3 快捷表情面板 */}
       {isSelf && emotePickerOpen && onSelectEmote && (
-        <div className="absolute bottom-full left-0 z-50 mb-2.5 w-[240px] rounded-2xl border-2 border-rose-500/70 bg-slate-950/96 p-2.5 shadow-[0_18px_40px_rgba(0,0,0,0.9)] backdrop-blur-md">
-          <div className="mb-2 flex items-center justify-between px-0.5 text-[11px] font-bold text-amber-200">
-            <span className="flex items-center gap-1">
-              <Smile className="h-3.5 w-3.5 text-amber-300" />
+        <div className="absolute bottom-full left-0 z-50 mb-3 w-[276px] rounded-2xl border-2 border-rose-500/70 bg-slate-950/96 p-3 shadow-[0_18px_40px_rgba(0,0,0,0.9)] backdrop-blur-md">
+          <div className="mb-2 flex items-center justify-between px-0.5 text-xs font-bold text-amber-200">
+            <span className="flex items-center gap-1.5">
+              <Smile className="h-4 w-4 text-amber-300" />
               角色表情
             </span>
             <button
               type="button"
               onClick={onCloseEmotePicker}
-              className="text-[10px] text-slate-400 hover:text-white"
+              className="rounded px-2 py-1 text-xs font-bold text-slate-400 hover:bg-slate-800 hover:text-white"
             >
               关闭
             </button>
           </div>
-          <div className="grid grid-cols-3 gap-1.5">
+          <div className="grid grid-cols-3 gap-2">
             {[1, 2, 3, 4, 5, 6, 7, 8, 9].map((eid) => (
               <button
                 key={eid}
                 type="button"
                 onClick={() => onSelectEmote(eid)}
-                className="flex items-center justify-center rounded-xl border border-slate-700/90 bg-slate-900/90 p-1.5 transition hover:scale-105 hover:border-amber-400 hover:bg-slate-800"
+                className="flex items-center justify-center rounded-xl border border-slate-700/90 bg-slate-900/90 p-2 transition hover:scale-105 hover:border-amber-400 hover:bg-slate-800"
               >
                 <img
                   src={getEmoteArt(heroId, eid)}
                   alt={`表情${eid}`}
-                  className="h-12 w-12 object-contain"
+                  className="h-14 w-14 object-contain"
                 />
               </button>
             ))}
@@ -481,7 +481,7 @@ export function SeatCard({
           )}
 
           {isDealer && (
-            <span className="pointer-events-none absolute -left-1 -top-1 z-20 rounded bg-gradient-to-r from-rose-600 to-red-500 px-1.5 py-[1px] text-[10px] font-black text-white shadow ring-1 ring-white/70">
+            <span className="pointer-events-none absolute -left-1 -top-1 z-20 rounded bg-gradient-to-r from-rose-600 to-red-500 px-1.5 py-[1px] text-xs font-black text-white shadow ring-1 ring-white/70">
               庄
             </span>
           )}
@@ -490,19 +490,19 @@ export function SeatCard({
         {/* 名字 + 原版笔触血条 + 烈焰 AP 珠 / 对手概况 */}
         <div className="min-w-0 flex-1 space-y-1.5">
           <div className="flex items-center justify-between gap-1">
-            <span className="truncate text-sm font-black tracking-wide text-white">
+            <span className="truncate text-base font-black tracking-wide text-white">
               {nickname}
-              {isSelf && <span className="ml-1 text-[11px] font-bold text-emerald-400">(你)</span>}
+              {isSelf && <span className="ml-1 text-xs font-bold text-emerald-400">(你)</span>}
             </span>
             {winRecords && winRecords.tsumoCount + winRecords.ronTiles.length > 0 && (
-              <span className="shrink-0 rounded-md border border-amber-400/50 bg-amber-500/20 px-1.5 py-[1px] font-mono text-[10px] font-black text-amber-300">
+              <span className="shrink-0 rounded-md border border-amber-400/50 bg-amber-500/20 px-1.5 py-[1px] font-mono text-[11px] font-black text-amber-300">
                 和 {winRecords.tsumoCount + winRecords.ronTiles.length}
               </span>
             )}
           </div>
 
           {/* 高对比全宽满格 HP 条（无透明边溢出，仅掉血瞬间显现白金拖尾） */}
-          <div className="relative h-5 w-full overflow-hidden rounded-md border border-slate-700/90 bg-slate-900/95 shadow-inner">
+          <div className="relative h-6 w-full overflow-hidden rounded-md border border-slate-700/90 bg-slate-900/95 shadow-inner">
             {trailPct > hpPct + 0.1 && (
               <div
                 className="absolute inset-y-0 left-0 bg-gradient-to-r from-amber-200 via-yellow-100 to-white/95 transition-all duration-500 ease-out"
@@ -519,8 +519,8 @@ export function SeatCard({
               }`}
               style={{ width: `${hpPct}%` }}
             />
-            <span className="absolute inset-0 z-20 flex items-center justify-between px-2 font-mono text-[11px] font-black text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
-              <span className="text-[9px] tracking-wider text-amber-200/90">HP</span>
+            <span className="absolute inset-0 z-20 flex items-center justify-between px-2 font-mono text-[13px] font-black text-white drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
+              <span className="text-[10px] tracking-wider text-amber-200/90">HP</span>
               <span>
                 {formatX10(hpX10)} / {formatX10(hpMaxX10)}
               </span>
@@ -528,10 +528,10 @@ export function SeatCard({
           </div>
 
           {/* 烈焰 AP 珠（原版 AP.png） / 对手手牌与备卡 */}
-          <div className="flex items-center justify-between text-[11px]">
+          <div className="flex items-center justify-between text-xs">
             {ap !== undefined && apMax !== undefined ? (
               <div className="flex items-center gap-1">
-                <span className="font-mono text-[10px] font-black text-amber-300">AP</span>
+                <span className="font-mono text-xs font-black text-amber-300">AP</span>
                 <div className="flex items-center gap-0.5">
                   {Array.from({ length: apMax }).map((_, i) => (
                     <img
@@ -539,7 +539,7 @@ export function SeatCard({
                       src={BATTLE_UI.apFlame}
                       alt="AP"
                       draggable={false}
-                      className={`h-5 w-5 object-contain transition duration-200 ${
+                      className={`h-[22px] w-[22px] object-contain transition duration-200 ${
                         i < ap
                           ? 'scale-105 drop-shadow-[0_0_6px_rgba(251,146,60,0.95)]'
                           : 'scale-90 opacity-25 grayscale'
@@ -547,12 +547,12 @@ export function SeatCard({
                     />
                   ))}
                 </div>
-                <span className="ml-0.5 font-mono text-xs font-extrabold text-amber-200">
+                <span className="ml-0.5 font-mono text-sm font-black text-amber-200">
                   {ap}/{apMax}
                 </span>
               </div>
             ) : (
-              <span className="font-mono text-xs text-slate-300">
+              <span className="font-mono text-[13px] text-slate-300">
                 手牌 <b className="text-white">{handCount ?? 0}</b> · 备卡{' '}
                 <b className="text-amber-300">{holdCardCount ?? 0}</b>
                 {!connected && <span className="ml-1.5 font-bold text-rose-400">离线</span>}

@@ -17,7 +17,7 @@ export interface SkillCardViewProps {
 }
 
 const SIZE_WIDTH_CLASS: Record<SkillCardSize, string> = {
-  xs: 'w-[70px]',
+  xs: 'w-[76px]',
   sm: 'w-[128px]',
   md: 'w-[224px]',
   lg: 'w-[268px]',
@@ -132,7 +132,7 @@ export function SkillCardView({
           style={{ border: `1px solid ${theme.frameOuter}cc` }}
         >
           <span
-            className="truncate text-[9px] font-black italic text-white"
+            className="truncate text-[10px] font-black italic text-white"
             style={{ textShadow: `0 1px 0 ${theme.strokeColor}` }}
           >
             {display.name}
@@ -164,17 +164,17 @@ export function SkillCardView({
           className="flex h-[17%] items-center justify-between gap-0.5 rounded-[4px] bg-[#06090f]/92 px-1"
           style={{ border: `1px solid ${theme.frameOuter}aa` }}
         >
-          <span className="inline-flex items-center gap-[1px] font-mono text-[8.5px] font-black text-white">
-            <Crosshair className="h-2.5 w-2.5" style={{ color: theme.accentColor }} />
+          <span className="inline-flex items-center gap-[1px] font-mono text-[10px] font-black text-white">
+            <Crosshair className="h-3 w-3" style={{ color: theme.accentColor }} />
             {display.apCost}
           </span>
           <span
             title={display.durationTooltip}
-            className="inline-flex items-center gap-[1px] font-mono text-[8.5px] font-black text-amber-200"
+            className="inline-flex items-center gap-[1px] font-mono text-[10px] font-black text-amber-200"
           >
-            <Clock className="h-2.5 w-2.5" style={{ color: theme.accentColor }} />
+            <Clock className="h-3 w-3" style={{ color: theme.accentColor }} />
             {display.durationKind === 'instant' ? (
-              <Zap className="h-2.5 w-2.5 fill-amber-300 text-amber-300" />
+              <Zap className="h-3 w-3 fill-amber-300 text-amber-300" />
             ) : (
               display.durationTurns
             )}

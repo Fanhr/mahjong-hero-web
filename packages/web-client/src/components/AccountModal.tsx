@@ -32,7 +32,7 @@ export function AccountModal({ onClose }: AccountModalProps) {
               <UserCog className="h-5 w-5 text-amber-300" />
               临时体验模式
             </h3>
-            <button onClick={onClose} className="rounded-lg p-1 text-slate-400 hover:bg-zinc-800 hover:text-white">
+            <button onClick={onClose} className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-400 hover:bg-zinc-800 hover:text-white">
               <X className="h-5 w-5" />
             </button>
           </div>
@@ -86,7 +86,7 @@ export function AccountModal({ onClose }: AccountModalProps) {
             {isGuest ? <KeyRound className="h-5 w-5 text-amber-300" /> : <ShieldCheck className="h-5 w-5 text-emerald-400" />}
             {isGuest ? '升级绑定正式账号' : '账号安全与资料'}
           </div>
-          <button onClick={onClose} className="rounded-lg p-1 text-slate-400 hover:bg-zinc-800 hover:text-white">
+          <button onClick={onClose} className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-400 hover:bg-zinc-800 hover:text-white">
             <X className="h-5 w-5" />
           </button>
         </div>
@@ -175,7 +175,7 @@ export function AccountModal({ onClose }: AccountModalProps) {
               <button
                 type="submit"
                 disabled={busy}
-                className="w-full rounded-xl bg-gradient-to-r from-amber-500 to-rose-500 py-2.5 text-sm font-black text-white shadow-lg transition hover:brightness-110 disabled:opacity-50"
+                className="w-full rounded-xl bg-gradient-to-r from-amber-500 to-rose-500 py-3 text-base font-black text-white shadow-lg transition hover:brightness-110 disabled:opacity-50"
               >
                 {busy ? '正在绑定...' : '确认绑定并升级为正式账号'}
               </button>
@@ -202,7 +202,7 @@ export function AccountModal({ onClose }: AccountModalProps) {
               <button
                 type="submit"
                 disabled={busy}
-                className="w-full rounded-xl bg-emerald-600 py-2.5 text-sm font-bold text-white transition hover:bg-emerald-500 disabled:opacity-50"
+                className="w-full rounded-xl bg-emerald-600 py-3 text-base font-bold text-white transition hover:bg-emerald-500 disabled:opacity-50"
               >
                 {busy ? '保存中...' : '保存昵称'}
               </button>

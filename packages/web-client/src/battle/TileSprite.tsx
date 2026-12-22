@@ -38,7 +38,7 @@ const SIZE_CLASSES: Record<NonNullable<TileSpriteProps['size']>, string> = {
   sm: 'h-[44px] w-[33px]',
   md: 'h-[56px] w-[42px]',
   lg: 'h-[72px] w-[54px]',
-  hand: 'h-[92px] w-[70px]',
+  hand: 'h-[104px] w-[78px]',
 };
 
 /**
@@ -51,7 +51,7 @@ const COMPACT_MARGIN_CLASSES: Record<NonNullable<TileSpriteProps['size']>, strin
   sm: '-mx-[2.3px] -my-[1.4px]',
   md: '-mx-[2.8px] -my-[1.8px]',
   lg: '-mx-[3.6px] -my-[2.2px]',
-  hand: '-mx-[5.2px]',
+  hand: '-mx-[6px]',
 };
 
 const SEPARATED_MARGIN_CLASSES: Record<NonNullable<TileSpriteProps['size']>, string> = {
@@ -60,7 +60,7 @@ const SEPARATED_MARGIN_CLASSES: Record<NonNullable<TileSpriteProps['size']>, str
   sm: 'ml-3 -mr-[2.3px] -my-[1.4px]',
   md: 'ml-3.5 -mr-[2.8px] -my-[1.8px]',
   lg: 'ml-4 -mr-[3.6px] -my-[2.2px]',
-  hand: 'ml-7 -mr-[5.2px]',
+  hand: 'ml-6 -mr-[6px]',
 };
 
 /**
@@ -154,7 +154,7 @@ export function TileSprite({
       {isTenpaiDrop && !disabled && (
         <span
           title="打出此牌可听牌"
-          className="pointer-events-none absolute -top-3.5 left-1/2 z-30 flex -translate-x-1/2 items-center justify-center rounded-full bg-amber-400 px-1.5 py-[1px] text-[9px] font-black text-slate-950 shadow-[0_0_8px_rgba(251,191,36,0.9)]"
+          className="pointer-events-none absolute -top-4 left-1/2 z-30 flex -translate-x-1/2 items-center justify-center rounded-full bg-amber-400 px-2 py-[1px] text-[11px] font-black text-slate-950 shadow-[0_0_8px_rgba(251,191,36,0.9)]"
         >
           听
         </span>
@@ -205,7 +205,7 @@ export function TileSprite({
       {isSafe && (
         <span
           title="安全牌（免疫换牌与验牌）"
-          className="absolute right-[4%] top-[1%] z-20 flex h-4 w-4 items-center justify-center rounded-full bg-gradient-to-br from-amber-300 to-amber-600 text-[9px] font-black text-slate-950 shadow ring-1 ring-white/90"
+          className="absolute right-[4%] top-[1%] z-20 flex h-5 w-5 items-center justify-center rounded-full bg-gradient-to-br from-amber-300 to-amber-600 text-[11px] font-black text-slate-950 shadow ring-1 ring-white/90"
         >
           安
         </span>
@@ -215,7 +215,7 @@ export function TileSprite({
       {isBodyguard && !isSafe && (
         <span
           title="私人保镖保护"
-          className="absolute right-[4%] top-[1%] z-20 flex h-4 w-4 items-center justify-center rounded-full bg-gradient-to-br from-sky-300 to-blue-600 text-[9px] font-black text-white shadow ring-1 ring-white/90"
+          className="absolute right-[4%] top-[1%] z-20 flex h-5 w-5 items-center justify-center rounded-full bg-gradient-to-br from-sky-300 to-blue-600 text-[11px] font-black text-white shadow ring-1 ring-white/90"
         >
           保
         </span>
@@ -224,7 +224,7 @@ export function TileSprite({
       {/* 金 / 鸡 / 幻化角标 */}
       {(isGold || isJi || disguised) && (
         <span
-          className={`absolute left-[4%] top-[1%] z-20 rounded px-1 py-[1px] text-[9px] font-black shadow ring-1 ring-white/70 ${
+          className={`absolute left-[4%] top-[1%] z-20 rounded px-1.5 py-[1px] text-[11px] font-black shadow ring-1 ring-white/70 ${
             disguised
               ? 'bg-fuchsia-600 text-white'
               : isGold

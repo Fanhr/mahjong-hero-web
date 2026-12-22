@@ -244,7 +244,7 @@ export function LobbyScreen() {
           <button
             type="button"
             onClick={() => setActiveModal('account')}
-            className={`inline-flex items-center gap-1 rounded-full border px-2.5 py-1 text-xs font-bold transition ${
+            className={`inline-flex h-[38px] items-center gap-1.5 rounded-full border px-3.5 text-sm font-bold transition ${
               authProfile?.accountType === 'guest'
                 ? 'border-amber-400/80 bg-amber-500/20 text-amber-200 hover:bg-amber-500/30'
                 : 'border-zinc-700 bg-zinc-900 text-slate-300 hover:border-emerald-400 hover:text-white'
@@ -252,12 +252,12 @@ export function LobbyScreen() {
           >
             {authProfile?.accountType === 'guest' ? (
               <>
-                <KeyRound className="h-3.5 w-3.5 text-amber-300" />
+                <KeyRound className="h-4 w-4 text-amber-300" />
                 绑定账号
               </>
             ) : (
               <>
-                <UserCog className="h-3.5 w-3.5 text-emerald-400" />
+                <UserCog className="h-4 w-4 text-emerald-400" />
                 账号
               </>
             )}
@@ -267,9 +267,9 @@ export function LobbyScreen() {
             <button
               type="button"
               onClick={() => setDevDrawerOpen(true)}
-              className="inline-flex items-center gap-1 rounded-full border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-xs text-slate-300 hover:border-emerald-400 hover:text-white"
+              className="inline-flex h-[38px] items-center gap-1.5 rounded-full border border-zinc-700 bg-zinc-900 px-3.5 text-sm font-bold text-slate-300 hover:border-emerald-400 hover:text-white"
             >
-              <Wrench className="h-3.5 w-3.5 text-emerald-400" />
+              <Wrench className="h-4 w-4 text-emerald-400" />
               诊断
             </button>
           )}
@@ -277,9 +277,9 @@ export function LobbyScreen() {
           <button
             type="button"
             onClick={disconnect}
-            className="inline-flex items-center gap-1 rounded-full border border-zinc-700 bg-zinc-900 px-2.5 py-1 text-xs text-slate-300 hover:border-rose-500 hover:text-rose-200"
+            className="inline-flex h-[38px] items-center gap-1.5 rounded-full border border-zinc-700 bg-zinc-900 px-3.5 text-sm font-bold text-slate-300 hover:border-rose-500 hover:text-rose-200"
           >
-            <LogOut className="h-3.5 w-3.5" />
+            <LogOut className="h-4 w-4" />
             退出
           </button>
         </div>
@@ -433,8 +433,8 @@ export function LobbyScreen() {
         </button>
 
         {/* 中下：固定宽度的 4 英雄快捷切换条 */}
-        <div className="flex h-[46px] items-center gap-2 rounded-full border-2 border-rose-500/60 bg-zinc-950/88 px-3 shadow-[0_10px_28px_rgba(0,0,0,0.85)] backdrop-blur-md">
-          <span className="pl-1 text-[11px] font-bold text-rose-300">出战伙伴</span>
+        <div className="flex h-[56px] items-center gap-2.5 rounded-full border-2 border-rose-500/60 bg-zinc-950/88 px-3.5 shadow-[0_10px_28px_rgba(0,0,0,0.85)] backdrop-blur-md">
+          <span className="pl-1 text-xs font-black text-rose-300">出战伙伴</span>
           {playableHeroes.map((h) => {
             const art = getHeroArt(h.heroId);
             const active = h.heroId === activeHero?.heroId;
@@ -446,7 +446,7 @@ export function LobbyScreen() {
                   sfx.play('click', 0.75);
                   selectHero(h.heroId);
                 }}
-                className={`flex h-8 w-[84px] items-center justify-center gap-1.5 rounded-full border text-xs font-bold transition ${
+                className={`flex h-[42px] w-[98px] items-center justify-center gap-1.5 rounded-full border text-sm font-black transition ${
                   active
                     ? 'border-amber-400 bg-rose-600/35 text-white shadow-[0_0_12px_rgba(251,191,36,0.5)]'
                     : 'border-zinc-700 bg-zinc-900/90 text-slate-300 hover:border-rose-400'
@@ -455,7 +455,7 @@ export function LobbyScreen() {
                 <img
                   src={art.avatar}
                   alt={h.name}
-                  className="h-6 w-6 shrink-0 rounded-full object-cover"
+                  className="h-7 w-7 shrink-0 rounded-full object-cover"
                 />
                 <span className="truncate">{h.name}</span>
               </button>
@@ -506,7 +506,7 @@ export function LobbyScreen() {
               <button
                 type="button"
                 onClick={cancelMatch}
-                className="inline-flex items-center gap-1.5 rounded-xl border border-rose-400/70 bg-rose-600/25 px-5 py-2 text-xs font-bold text-rose-100 hover:bg-rose-600/40"
+                className="inline-flex h-[44px] items-center gap-1.5 rounded-xl border border-rose-400/70 bg-rose-600/25 px-6 text-sm font-bold text-rose-100 hover:bg-rose-600/40"
               >
                 <X className="h-4 w-4" />
                 取消匹配
@@ -528,7 +528,7 @@ export function LobbyScreen() {
               <button
                 type="button"
                 onClick={() => setActiveModal(null)}
-                className="rounded-lg p-1 text-slate-400 hover:bg-zinc-800 hover:text-white"
+                className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-400 hover:bg-zinc-800 hover:text-white"
               >
                 <X className="h-5 w-5" />
               </button>
@@ -677,7 +677,7 @@ export function LobbyScreen() {
                     setZoomedCodexCardId(null);
                     setActiveModal(null);
                   }}
-                  className="rounded-lg p-1 text-slate-400 hover:bg-zinc-800 hover:text-white"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-400 hover:bg-zinc-800 hover:text-white"
                 >
                   <X className="h-5 w-5" />
                 </button>
@@ -688,7 +688,7 @@ export function LobbyScreen() {
                 <button
                   type="button"
                   onClick={() => setCodexSchoolFilter('all')}
-                  className={`rounded-full border px-3 py-1 text-xs font-black transition ${
+                  className={`rounded-full border px-4 py-1.5 text-sm font-black transition ${
                     codexSchoolFilter === 'all'
                       ? 'border-amber-300 bg-amber-500/20 text-amber-100'
                       : 'border-zinc-700 bg-zinc-900 text-slate-400 hover:border-zinc-500 hover:text-white'
@@ -705,7 +705,7 @@ export function LobbyScreen() {
                       key={schoolKey}
                       type="button"
                       onClick={() => setCodexSchoolFilter(schoolKey)}
-                      className={`inline-flex items-center gap-1.5 rounded-full border px-3 py-1 text-xs font-black transition ${
+                      className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-1.5 text-sm font-black transition ${
                         active
                           ? theme.chipActiveClass
                           : 'border-zinc-700 bg-zinc-900 text-slate-400 hover:border-zinc-500 hover:text-white'
@@ -752,7 +752,7 @@ export function LobbyScreen() {
                   <button
                     type="button"
                     onClick={() => setZoomedCodexCardId(null)}
-                    className="absolute right-3 top-3 rounded-lg p-1 text-slate-400 hover:bg-slate-800 hover:text-white"
+                    className="absolute right-3 top-3 inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white"
                   >
                     <X className="h-5 w-5" />
                   </button>

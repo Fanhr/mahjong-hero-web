@@ -77,6 +77,7 @@ export interface TutorialStepGuide {
     | 'hero_skill_activate'
     | 'hero_skill_skip'
     | 'respond_ron'
+    | 'respond_pass'
     | 'tribute_decide_swap'
     | 'declare_tsumo';
   /** 允许的卡牌 ID（抽卡或施放备用卡） */
@@ -456,6 +457,17 @@ export function resolveTutorialGuide(
         actionKind: 'declare_tsumo',
       };
     }
+  }
+
+  // 防御兜底：教程局若因异常偏离剧本出现非预期的吃/碰/杠响应窗口，强制引导点击【过】
+  if (pk === PK.PENDING_RESPOND_MELD) {
+    return {
+      stepKey: `unexpected_meld_pass_${stateSync.turnIndex}_${discards}`,
+      speaker: '爱麻鹅教官',
+      roundLabel: '保持门清牌型',
+      coachText: '先不要吃碰杠，点击【过】保持手牌结构继续推进！',
+      actionKind: 'respond_pass',
+    };
   }
 
   return null;

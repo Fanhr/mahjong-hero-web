@@ -36,7 +36,8 @@ interface WinDamageOverlayProps {
 
 /**
  * 按当前弹性舞台宽度（1600~1800）动态计算 4 家 SeatCard 的归一化锚点（0..100 SVG viewBox）
- * - 0: 自家（左下，跟随 footer max-w-[1620px] 居中容器）
+ * 适配 52px header + 696px main + 152px footer 一体化底栏布局：
+ * - 0: 自家（左下，跟随 footer max-w-[1720px] 居中容器）
  * - 1: 下家（右中，跟随 edgeInset）
  * - 2: 对家（左上，跟随 edgeInset）
  * - 3: 上家（左中，跟随 edgeInset）
@@ -44,14 +45,14 @@ interface WinDamageOverlayProps {
 function calcSeatAnchors(stageWidth: number): Record<0 | 1 | 2 | 3, { x: number; y: number }> {
   const safeW = Math.max(1, stageWidth);
   const edgeInset = calcBattleEdgeInset(safeW);
-  const sideX = ((edgeInset + 130) / safeW) * 100;
-  const footerInnerLeft = Math.max(20, (safeW - 1620) / 2);
-  const selfX = ((footerInnerLeft + 155) / safeW) * 100;
+  const sideX = ((edgeInset + 143) / safeW) * 100;
+  const footerInnerLeft = Math.max(16, (safeW - 1720) / 2);
+  const selfX = ((footerInnerLeft + 152) / safeW) * 100;
   return {
-    0: { x: selfX, y: 80 },
-    1: { x: 100 - sideX, y: 39 },
-    2: { x: sideX, y: 12 },
-    3: { x: sideX, y: 39 },
+    0: { x: selfX, y: 91.5 },
+    1: { x: 100 - sideX, y: 44.4 },
+    2: { x: sideX, y: 13.5 },
+    3: { x: sideX, y: 44.4 },
   };
 }
 
@@ -317,7 +318,7 @@ export function WinDamageOverlay({ event, selfSeat, seatNicknames }: WinDamageOv
             initial={{ y: -28, opacity: 0, scale: 0.9 }}
             animate={{ y: 0, opacity: [0, 1, 1, 0], scale: [0.9, 1, 1, 0.96] }}
             transition={{ duration: 2.35, times: [0, 0.12, 0.82, 1], ease: 'easeOut' }}
-            className="absolute left-1/2 top-[48px] flex -translate-x-1/2 items-center gap-2.5 rounded-full border-2 border-amber-300/85 bg-slate-950/95 px-5 py-1.5 shadow-[0_12px_36px_rgba(0,0,0,0.9)] backdrop-blur-md"
+            className="absolute left-1/2 top-[60px] flex -translate-x-1/2 items-center gap-2.5 rounded-full border-2 border-amber-300/85 bg-slate-950/95 px-5 py-1.5 shadow-[0_12px_36px_rgba(0,0,0,0.9)] backdrop-blur-md"
           >
             <span
               className={`rounded-full bg-gradient-to-r px-2.5 py-0.5 text-[11px] font-black text-white shadow ${palette.badgeGrad}`}

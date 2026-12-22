@@ -119,7 +119,7 @@ export function LoginScreen() {
                 clearError();
                 void authGuestLogin();
               }}
-              className="mb-4 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 py-3 text-sm font-black text-white shadow-lg shadow-rose-950/60 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+              className="mb-4 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 py-3.5 text-base font-black text-white shadow-lg shadow-rose-950/60 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
             >
               <Zap className="h-4 w-4 fill-white" />
               {busy ? '正在进入学院...' : '快速体验（免注册立即开玩）'}
@@ -139,7 +139,7 @@ export function LoginScreen() {
                   setMode('login');
                   clearError();
                 }}
-                className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition ${
+                className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2.5 text-sm font-bold transition ${
                   mode === 'login'
                     ? 'bg-emerald-600 text-white shadow'
                     : 'text-slate-400 hover:text-slate-200'
@@ -154,7 +154,7 @@ export function LoginScreen() {
                   setMode('register');
                   clearError();
                 }}
-                className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2 text-xs font-bold transition ${
+                className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2.5 text-sm font-bold transition ${
                   mode === 'register'
                     ? 'bg-emerald-600 text-white shadow'
                     : 'text-slate-400 hover:text-slate-200'
@@ -175,7 +175,7 @@ export function LoginScreen() {
                   value={username}
                   onChange={(e) => setUsername(e.target.value)}
                   placeholder="3~24 位字母、数字、下划线或点号"
-                  className="w-full rounded-xl border border-slate-700 bg-slate-900/90 px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+                  className="w-full rounded-xl border border-slate-700 bg-slate-900/90 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
                 />
               </div>
 
@@ -190,7 +190,7 @@ export function LoginScreen() {
                     value={password}
                     onChange={(e) => setPassword(e.target.value)}
                     placeholder={mode === 'register' ? '请设置 8~64 位密码' : '请输入密码'}
-                    className="w-full rounded-xl border border-slate-700 bg-slate-900/90 px-3.5 py-2 pr-10 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+                    className="w-full rounded-xl border border-slate-700 bg-slate-900/90 px-3.5 py-2.5 pr-10 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
                   />
                   <button
                     type="button"
@@ -213,7 +213,7 @@ export function LoginScreen() {
                     value={nickname}
                     onChange={(e) => setNickname(e.target.value)}
                     placeholder="对外显示，2~16 字符，之后可随时修改"
-                    className="w-full rounded-xl border border-slate-700 bg-slate-900/90 px-3.5 py-2 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
+                    className="w-full rounded-xl border border-slate-700 bg-slate-900/90 px-3.5 py-2.5 text-sm text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
                   />
                 </div>
               )}
@@ -228,7 +228,7 @@ export function LoginScreen() {
               <button
                 type="submit"
                 disabled={busy || !username.trim() || !password}
-                className="w-full rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 py-2.5 text-sm font-bold text-white shadow-lg shadow-emerald-950/60 transition hover:from-emerald-500 hover:to-teal-400 disabled:cursor-not-allowed disabled:opacity-50"
+                className="w-full rounded-xl bg-gradient-to-r from-emerald-600 to-teal-500 py-3.5 text-base font-bold text-white shadow-lg shadow-emerald-950/60 transition hover:from-emerald-500 hover:to-teal-400 disabled:cursor-not-allowed disabled:opacity-50"
               >
                 {busy ? '正在验证...' : mode === 'register' ? '注册并进入大厅' : '登录学院大厅'}
               </button>

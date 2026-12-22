@@ -144,13 +144,13 @@ export function BattleRulesModal({ onClose }: BattleRulesModalProps) {
               学院实战指南
             </span>
           </div>
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-lg p-1 text-slate-400 hover:bg-zinc-800 hover:text-white"
-          >
-            <X className="h-5 w-5" />
-          </button>
+            <button
+              type="button"
+              onClick={onClose}
+              className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-400 hover:bg-zinc-800 hover:text-white"
+            >
+              <X className="h-5 w-5" />
+            </button>
         </div>
 
         {/* Tab Bar */}
@@ -160,7 +160,7 @@ export function BattleRulesModal({ onClose }: BattleRulesModalProps) {
               key={id}
               type="button"
               onClick={() => setTab(id)}
-              className={`inline-flex items-center gap-1.5 rounded-xl border px-3.5 py-1.5 text-xs font-bold transition ${
+              className={`inline-flex items-center gap-1.5 rounded-xl border px-4 py-2 text-sm font-bold transition ${
                 tab === id
                   ? 'border-rose-400 bg-rose-600/25 text-white shadow-[0_0_14px_rgba(244,63,94,0.35)]'
                   : 'border-zinc-800 bg-zinc-900 text-slate-400 hover:border-zinc-700 hover:text-slate-200'

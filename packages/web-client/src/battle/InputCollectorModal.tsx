@@ -271,8 +271,8 @@ export function InputCollectorModal({
               <p className="text-xs leading-relaxed text-slate-300">{desc}</p>
             </div>
           </div>
-          <button onClick={onCancel} className="rounded-lg p-1.5 text-slate-400 hover:bg-slate-800 hover:text-white">
-            <X className="h-4 w-4" />
+          <button onClick={onCancel} className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white">
+            <X className="h-5 w-5" />
           </button>
         </div>
 
@@ -299,7 +299,7 @@ export function InputCollectorModal({
                   <button
                     type="button"
                     onClick={onChangeTargetOpponent}
-                    className="shrink-0 rounded-lg border border-amber-400/60 bg-slate-900/90 px-3 py-1 text-xs font-bold text-amber-200 hover:bg-amber-500/20"
+                    className="inline-flex h-[38px] shrink-0 items-center justify-center rounded-lg border border-amber-400/60 bg-slate-900/90 px-4 text-sm font-bold text-amber-200 hover:bg-amber-500/20"
                   >
                     重选对手
                   </button>
@@ -361,7 +361,7 @@ export function InputCollectorModal({
                   <button
                     key={s}
                     onClick={() => setSuit(s)}
-                    className={`rounded-xl border py-3 text-sm font-bold transition ${
+                    className={`rounded-xl border py-3.5 text-base font-black transition ${
                       suit === s
                         ? 'border-amber-400 bg-amber-500/20 text-amber-200'
                         : 'border-slate-800 bg-slate-900 text-slate-300 hover:border-slate-600'
@@ -385,7 +385,7 @@ export function InputCollectorModal({
                     <button
                       key={`${st.type}-${i}`}
                       onClick={() => setRemoveStatus(st.type)}
-                      className={`rounded-xl border px-3 py-2 text-xs font-bold ${
+                      className={`rounded-xl border px-4 py-3 text-base font-bold ${
                         removeStatus === st.type
                           ? 'border-amber-400 bg-amber-500/20 text-amber-200'
                           : 'border-slate-800 bg-slate-900 text-slate-300'
@@ -433,7 +433,7 @@ export function InputCollectorModal({
                     <TileSprite
                       key={t.tileId}
                       tile={t}
-                      size="md"
+                      size="lg"
                       isGold={goldIdSet.has(t.tileId)}
                       disabled={disabled}
                       selected={selectedTileIds.includes(t.tileId)}
@@ -549,7 +549,7 @@ export function InputCollectorModal({
                     <div key={t.tileId} className="relative">
                       <TileSprite
                         tile={t}
-                        size="md"
+                        size="lg"
                         isSafe={isSafe}
                         isGold={goldIdSet.has(t.tileId) || tileKindFromId(t.tileId) === -2}
                         isForced={isGuidedTile && !chosen}
@@ -580,17 +580,17 @@ export function InputCollectorModal({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-end gap-2 border-t border-slate-800 bg-slate-900/80 px-4 py-3">
+        <div className="flex items-center justify-end gap-3 border-t border-slate-800 bg-slate-900/80 px-5 py-3.5">
           <button
             onClick={onCancel}
-            className="rounded-lg border border-slate-700 px-4 py-2 text-xs text-slate-300 hover:text-white"
+            className="inline-flex h-[48px] items-center justify-center rounded-xl border border-slate-700 px-7 text-base font-black text-slate-300 hover:text-white"
           >
             取消
           </button>
           <button
             disabled={!canSubmit}
             onClick={handleConfirm}
-            className={`relative rounded-lg px-5 py-2 text-xs font-bold text-white transition disabled:cursor-not-allowed disabled:opacity-40 ${
+            className={`relative inline-flex h-[48px] items-center justify-center rounded-xl px-7 text-base font-black text-white transition disabled:cursor-not-allowed disabled:opacity-40 ${
               isGuidedCard && canSubmit
                 ? 'bg-emerald-500 ring-2 ring-amber-300 shadow-[0_0_20px_rgba(251,191,36,0.75)] hover:bg-emerald-400'
                 : 'bg-emerald-600 hover:bg-emerald-500'
