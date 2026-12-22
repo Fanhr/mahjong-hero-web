@@ -12,6 +12,8 @@ import {
 } from 'lucide-react';
 import { BACKGROUNDS, getHeroArt } from '../assets/assetMap.js';
 import { IS_DEV_TOOLS_ENABLED } from '../config/env.js';
+import { MENU_STAGE_PROFILE } from '../layout/stageLayout.js';
+import { StageViewport } from '../layout/StageViewport.js';
 import { useGameStore } from '../store/gameStore.js';
 
 export function LoginScreen() {
@@ -53,7 +55,11 @@ export function LoginScreen() {
   };
 
   return (
-    <div className="relative flex min-h-screen w-full items-center justify-center overflow-hidden bg-slate-950">
+    <StageViewport
+      profile={MENU_STAGE_PROFILE}
+      stageClassName="bg-slate-950 text-slate-100 select-none"
+    >
+    <div className="relative flex h-full w-full items-center justify-center overflow-hidden bg-slate-950">
       {/* Reused KPL Academy School Gate Background */}
       <img
         src={BACKGROUNDS.login}
@@ -73,13 +79,13 @@ export function LoginScreen() {
         </button>
       )}
 
-      <div className="relative z-10 mx-4 grid w-full max-w-4xl items-center gap-6 md:grid-cols-12">
+      <div className="relative z-10 mx-auto grid w-[980px] grid-cols-12 items-center gap-8">
         {/* Left Character Showcase */}
-        <div className="hidden md:col-span-6 md:flex md:flex-col md:items-center">
+        <div className="col-span-6 flex flex-col items-center">
           <img
             src={gedaArt.portraitHalf}
             alt="咯哒立绘"
-            className="max-h-[430px] w-auto object-contain drop-shadow-[0_18px_35px_rgba(0,0,0,0.75)]"
+            className="max-h-[480px] w-auto object-contain drop-shadow-[0_18px_35px_rgba(0,0,0,0.75)]"
           />
           <div className="mt-2 rounded-full border border-amber-400/40 bg-slate-950/80 px-4 py-1 text-xs text-amber-300 backdrop-blur">
             开战！麻神力攻学院 · 麻神竞技场
@@ -87,7 +93,7 @@ export function LoginScreen() {
         </div>
 
         {/* Right Login Card */}
-        <div className="md:col-span-6">
+        <div className="col-span-6">
           <div className="rounded-2xl border border-emerald-500/30 bg-slate-950/88 p-6 shadow-2xl backdrop-blur-md">
             <div className="mb-4 flex items-center gap-3">
               <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-400 ring-1 ring-emerald-500/40">
@@ -280,5 +286,6 @@ export function LoginScreen() {
         </div>
       </div>
     </div>
+    </StageViewport>
   );
 }

@@ -1,0 +1,11 @@
+{
+  "name": "开战！麻神力攻学院",
+  "short_name": "麻神力攻学院",
+  "description": "4 人英雄技能与策略卡牌血战麻将",
+  "start_url": "./",
+  "scope": "./",
+  "display": "fullscreen",
+  "orientation": "landscape",
+  "background_color": "#000000",
+  "theme_color": "#0a1311"
+}

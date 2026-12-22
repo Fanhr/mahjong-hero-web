@@ -1,5 +1,7 @@
 import { AnimatePresence, motion } from 'framer-motion';
 import { CommonProto, formatX10 } from '@mahjong-web/shared';
+import { useStageLayout } from '../layout/StageViewport.js';
+import { calcBattleEdgeInset } from './battleStageScale.js';
 
 export interface WinDamageTarget {
   seat: number;
@@ -33,18 +35,25 @@ interface WinDamageOverlayProps {
 }
 
 /**
- * 对应 BattleScreen 中 4 家 SeatCard 的归一化视口锚点（0..100 SVG viewBox）
- * - 0: 自家（左下）
- * - 1: 下家（右中）
- * - 2: 对家（左上）
- * - 3: 上家（左中）
+ * 按当前弹性舞台宽度（1600~1800）动态计算 4 家 SeatCard 的归一化锚点（0..100 SVG viewBox）
+ * - 0: 自家（左下，跟随 footer max-w-[1620px] 居中容器）
+ * - 1: 下家（右中，跟随 edgeInset）
+ * - 2: 对家（左上，跟随 edgeInset）
+ * - 3: 上家（左中，跟随 edgeInset）
  */
-const REL_SEAT_ANCHOR: Record<0 | 1 | 2 | 3, { x: number; y: number }> = {
-  0: { x: 11, y: 80 },
-  1: { x: 90.5, y: 39 },
-  2: { x: 9.5, y: 12 },
-  3: { x: 9.5, y: 39 },
-};
+function calcSeatAnchors(stageWidth: number): Record<0 | 1 | 2 | 3, { x: number; y: number }> {
+  const safeW = Math.max(1, stageWidth);
+  const edgeInset = calcBattleEdgeInset(safeW);
+  const sideX = ((edgeInset + 130) / safeW) * 100;
+  const footerInnerLeft = Math.max(20, (safeW - 1620) / 2);
+  const selfX = ((footerInnerLeft + 155) / safeW) * 100;
+  return {
+    0: { x: selfX, y: 80 },
+    1: { x: 100 - sideX, y: 39 },
+    2: { x: sideX, y: 12 },
+    3: { x: sideX, y: 39 },
+  };
+}
 
 const HERO_ELEMENT_PALETTE: Record<
   number,
@@ -103,6 +112,8 @@ function makeArcPath(from: { x: number; y: number }, to: { x: number; y: number 
  * - 顶部轻盈横幅实时汇总本次和牌总伤与雀币奖励
  */
 export function WinDamageOverlay({ event, selfSeat, seatNicknames }: WinDamageOverlayProps) {
+  const { width: stageWidth } = useStageLayout();
+  const seatAnchors = calcSeatAnchors(stageWidth);
   const palette = HERO_ELEMENT_PALETTE[event?.winnerHeroId ?? 5] ?? HERO_ELEMENT_PALETTE[5]!;
   const relSeatOf = (seat: number): 0 | 1 | 2 | 3 => (((seat - selfSeat) % 4 + 4) % 4) as 0 | 1 | 2 | 3;
 
@@ -151,8 +162,8 @@ export function WinDamageOverlay({ event, selfSeat, seatNicknames }: WinDamageOv
             </defs>
 
             {event.targets.map((target, idx) => {
-              const from = REL_SEAT_ANCHOR[relSeatOf(event.winnerSeat)];
-              const to = REL_SEAT_ANCHOR[relSeatOf(target.seat)];
+              const from = seatAnchors[relSeatOf(event.winnerSeat)];
+              const to = seatAnchors[relSeatOf(target.seat)];
               const d = makeArcPath(from, to);
               const delay = 0.26 + idx * 0.1;
 
@@ -209,7 +220,7 @@ export function WinDamageOverlay({ event, selfSeat, seatNicknames }: WinDamageOv
 
           {/* 3. 每名受害者处的冲击波 + 火花 + 浮动大号伤害数字 + KO 印章 */}
           {event.targets.map((target, idx) => {
-            const anchor = REL_SEAT_ANCHOR[relSeatOf(target.seat)];
+            const anchor = seatAnchors[relSeatOf(target.seat)];
             const impactDelay = 0.72 + idx * 0.11;
             const heavy = target.damageX10 >= 100 || target.isKo;
 

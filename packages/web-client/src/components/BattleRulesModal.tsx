@@ -133,8 +133,8 @@ export function BattleRulesModal({ onClose }: BattleRulesModalProps) {
   ];
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
-      <div className="flex h-[620px] w-[880px] max-h-[88vh] max-w-[94vw] flex-col overflow-hidden rounded-2xl border-2 border-rose-500 bg-zinc-950/96 shadow-[0_0_50px_rgba(244,63,94,0.35)]">
+    <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+      <div className="flex h-[620px] w-[880px] flex-col overflow-hidden rounded-2xl border-2 border-rose-500 bg-zinc-950/96 shadow-[0_0_50px_rgba(244,63,94,0.35)]">
         {/* Header */}
         <div className="flex shrink-0 items-center justify-between border-b border-zinc-800 bg-gradient-to-r from-rose-950/70 via-zinc-950 to-zinc-950 px-5 py-3.5">
           <div className="flex items-center gap-2.5">
@@ -175,7 +175,7 @@ export function BattleRulesModal({ onClose }: BattleRulesModalProps) {
         {/* Fixed-Height Scrollable Content */}
         <div className="flex-1 overflow-y-auto p-5">
           {tab === 'basics' && (
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-2 gap-4">
               <div className="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-4 space-y-2">
                 <h4 className="text-sm font-black text-amber-300">1. 血战到底 · 扣血淘汰制</h4>
                 <p className="text-xs leading-relaxed text-slate-300">
@@ -214,7 +214,7 @@ export function BattleRulesModal({ onClose }: BattleRulesModalProps) {
             <div className="space-y-4">
               <div className="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-4">
                 <h4 className="mb-3 text-sm font-black text-amber-300">标准回合流程（5 步走）</h4>
-                <div className="grid gap-2.5 sm:grid-cols-5">
+                <div className="grid grid-cols-5 gap-2.5">
                   {[
                     { step: '01', title: '回合回复', desc: '自动回复 1 点 AP（上限 5 点）' },
                     { step: '02', title: '雀卡三选一', desc: '从 3 张候选雀卡选 1 张入备用区，或 1 AP 重抽' },
@@ -234,7 +234,7 @@ export function BattleRulesModal({ onClose }: BattleRulesModalProps) {
                 </div>
               </div>
 
-              <div className="grid gap-4 sm:grid-cols-2">
+              <div className="grid grid-cols-2 gap-4">
                 <div className="rounded-2xl border border-amber-500/35 bg-amber-500/10 p-4 space-y-1.5">
                   <h4 className="text-sm font-black text-amber-200">什么是「安全牌」？</h4>
                   <p className="text-xs leading-relaxed text-slate-200">
@@ -255,7 +255,7 @@ export function BattleRulesModal({ onClose }: BattleRulesModalProps) {
           )}
 
           {tab === 'skills' && (
-            <div className="grid gap-4 sm:grid-cols-2">
+            <div className="grid grid-cols-2 gap-4">
               <div className="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-4 space-y-2">
                 <h4 className="text-sm font-black text-amber-300">AP 能量机制</h4>
                 <p className="text-xs leading-relaxed text-slate-300">
@@ -273,9 +273,9 @@ export function BattleRulesModal({ onClose }: BattleRulesModalProps) {
                 </ul>
               </div>
 
-              <div className="rounded-2xl border border-zinc-800 bg-zinc-900/80 p-4 space-y-2 sm:col-span-2">
+              <div className="col-span-2 rounded-2xl border border-zinc-800 bg-zinc-900/80 p-4 space-y-2">
                 <h4 className="text-sm font-black text-sky-300">五大系别技能雀卡（备用区上限 3 张）</h4>
-                <div className="grid gap-2.5 sm:grid-cols-5 text-[11px]">
+                <div className="grid grid-cols-5 gap-2.5 text-[11px]">
                   {[
                     { name: '谋系', color: 'text-violet-300', desc: '换牌、重开、控牌山，主动重塑手牌结构' },
                     { name: '战系', color: 'text-rose-300', desc: '增伤、易伤、破防，让和牌一击必杀' },

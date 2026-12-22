@@ -31,6 +31,8 @@ import { AccountModal } from '../components/AccountModal.js';
 import { AudioControlButton } from '../components/AudioControlButton.js';
 import { BattleRulesModal } from '../components/BattleRulesModal.js';
 import { IS_DEV_TOOLS_ENABLED } from '../config/env.js';
+import { MENU_STAGE_PROFILE } from '../layout/stageLayout.js';
+import { StageViewport } from '../layout/StageViewport.js';
 import { useGameStore } from '../store/gameStore.js';
 
 type LobbyModal = null | 'archives' | 'cards' | 'rules' | 'account';
@@ -100,7 +102,11 @@ export function LobbyScreen() {
   const aiFillRemain = Math.max(0, 15 - matchElapsedSec);
 
   return (
-    <div className="relative flex h-screen w-screen flex-col overflow-hidden bg-[#0c080c] text-slate-100 select-none">
+    <StageViewport
+      profile={MENU_STAGE_PROFILE}
+      stageClassName="bg-[#0c080c] text-slate-100 select-none"
+    >
+    <div className="relative flex h-full w-full flex-col overflow-hidden bg-[#0c080c] text-slate-100 select-none">
       {/* 原 KPL 客户端暗红漫画网点背景 + Màhjong 涂鸦 */}
       <img
         src={LOBBY_UI.bg}
@@ -122,10 +128,10 @@ export function LobbyScreen() {
           src={LOBBY_UI.mascotAimae}
           alt="爱麻鹅"
           draggable={false}
-          className="relative -mr-14 mb-4 hidden h-[300px] w-[260px] shrink-0 object-contain object-bottom drop-shadow-[0_14px_24px_rgba(0,0,0,0.85)] md:block"
+          className="relative -mr-12 mb-3 block h-[240px] w-[210px] shrink-0 object-contain object-bottom drop-shadow-[0_14px_24px_rgba(0,0,0,0.85)]"
         />
 
-        <div className="relative flex h-[84vh] max-h-[760px] w-[680px] shrink-0 items-end justify-center">
+        <div className="relative flex h-[610px] w-[580px] shrink-0 items-end justify-center">
           <AnimatePresence mode="wait">
             <motion.img
               key={activeHero?.heroId ?? 3}
@@ -143,7 +149,7 @@ export function LobbyScreen() {
       </div>
 
       {/* ============ 顶部固定尺寸玩家档案牌 & 右上资源栏 ============ */}
-      <header className="relative z-30 flex items-start justify-between gap-3 px-4 pt-3 sm:px-6 sm:pt-4">
+      <header className="relative z-30 flex items-start justify-between gap-3 px-7 pt-3.5">
         {/* 左上：严格固定宽高的斜切玩家档案框（SVG 完整描边防 clipPath 裁掉右侧斜线） */}
         <div
           onClick={() => {
@@ -310,7 +316,7 @@ export function LobbyScreen() {
       </div>
 
       {/* ============ 中部左右漫画功能按钮列（严格按原图 0.60× 等比缩放，左右中文字体像素完全一致！） ============ */}
-      <main className="relative z-20 flex flex-1 items-center justify-between px-4 pb-2 sm:px-8">
+      <main className="relative z-20 flex flex-1 items-center justify-between px-7 pb-1">
         {/* 左侧主功能条：原图尺寸 324×119 / 317×97 / 330×96 / 343×112 -> 统一 ×0.60 */}
         <nav className="flex flex-col items-start gap-2.5">
           <button
@@ -385,7 +391,7 @@ export function LobbyScreen() {
         </nav>
 
         {/* 右侧学院菜单：原图尺寸 255×127 / 242×123 / 248×117 / 249×115 -> 同样统一 ×0.60，字号与左侧 1:1 完全对齐 */}
-        <nav className="hidden flex-col items-end gap-2.5 md:flex">
+        <nav className="flex flex-col items-end gap-2.5">
           {[
             { src: LOBBY_UI.btnShop, label: '商城', w: 153, h: 76 },
             { src: LOBBY_UI.btnBag, label: '背包', w: 145, h: 74 },
@@ -411,7 +417,7 @@ export function LobbyScreen() {
       </main>
 
       {/* ============ 底部：左下友人赛（敬请期待） | 中间 4 英雄快捷切换 | 右下开始游戏·段位赛 ============ */}
-      <footer className="relative z-20 flex items-end justify-between gap-4 px-4 pb-4 sm:px-8 sm:pb-5">
+      <footer className="relative z-20 flex items-end justify-between gap-4 px-7 pb-4">
         {/* 左下：原版友人赛（暂未开放） */}
         <button
           type="button"
@@ -422,12 +428,12 @@ export function LobbyScreen() {
             src={LOBBY_UI.btnFriend}
             alt="友人赛（暂未开放）"
             draggable={false}
-            className="h-24 w-auto sm:h-28 object-contain drop-shadow-[0_10px_20px_rgba(0,0,0,0.85)]"
+            className="h-[104px] w-auto object-contain drop-shadow-[0_10px_20px_rgba(0,0,0,0.85)]"
           />
         </button>
 
         {/* 中下：固定宽度的 4 英雄快捷切换条 */}
-        <div className="hidden h-[46px] items-center gap-2 rounded-full border-2 border-rose-500/60 bg-zinc-950/88 px-3 shadow-[0_10px_28px_rgba(0,0,0,0.85)] backdrop-blur-md lg:flex">
+        <div className="flex h-[46px] items-center gap-2 rounded-full border-2 border-rose-500/60 bg-zinc-950/88 px-3 shadow-[0_10px_28px_rgba(0,0,0,0.85)] backdrop-blur-md">
           <span className="pl-1 text-[11px] font-bold text-rose-300">出战伙伴</span>
           {playableHeroes.map((h) => {
             const art = getHeroArt(h.heroId);
@@ -471,15 +477,15 @@ export function LobbyScreen() {
             src={LOBBY_UI.btnStart}
             alt="开始游戏 段位赛"
             draggable={false}
-            className="h-28 w-auto sm:h-36 object-contain drop-shadow-[0_12px_28px_rgba(0,0,0,0.9)]"
+            className="h-[126px] w-auto object-contain drop-shadow-[0_12px_28px_rgba(0,0,0,0.9)]"
           />
         </button>
       </footer>
 
       {/* ============ 段位赛匹配中浮层（固定尺寸 + 实时计时与 15 秒 AI 补位倒计时） ============ */}
       {matching && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-          <div className="w-[440px] max-w-[92vw] rounded-2xl border-2 border-rose-500 bg-zinc-950/96 p-6 text-center shadow-[0_0_50px_rgba(244,63,94,0.45)] space-y-4">
+        <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+          <div className="w-[440px] rounded-2xl border-2 border-rose-500 bg-zinc-950/96 p-6 text-center shadow-[0_0_50px_rgba(244,63,94,0.45)] space-y-4">
             <div className="mx-auto flex h-16 w-16 items-center justify-center rounded-full border-2 border-amber-400 bg-rose-500/20">
               <Swords className="h-8 w-8 animate-pulse text-amber-300" />
             </div>
@@ -512,8 +518,8 @@ export function LobbyScreen() {
 
       {/* ============ 伙伴档案弹窗（严格固定 880×620px 标准尺寸，切换伙伴零高度/宽度抖动！） ============ */}
       {activeModal === 'archives' && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
-          <div className="flex h-[620px] w-[880px] max-h-[88vh] max-w-[94vw] flex-col overflow-hidden rounded-2xl border-2 border-rose-500 bg-zinc-950/96 shadow-2xl">
+        <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+          <div className="flex h-[620px] w-[880px] flex-col overflow-hidden rounded-2xl border-2 border-rose-500 bg-zinc-950/96 shadow-2xl">
             <div className="flex shrink-0 items-center justify-between border-b border-zinc-800 bg-gradient-to-r from-rose-950/70 via-zinc-950 to-zinc-950 px-5 py-3.5">
               <span className="flex items-center gap-2 text-base font-black text-white">
                 <Sparkles className="h-4 w-4 text-rose-400" />
@@ -638,8 +644,8 @@ export function LobbyScreen() {
           zoomedCodexCardId !== null ? serverCards.find((c) => c.id === zoomedCodexCardId) ?? null : null;
 
         return (
-          <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/82 p-4 backdrop-blur-sm">
-            <div className="flex h-[720px] w-[1060px] max-h-[90vh] max-w-[95vw] flex-col overflow-hidden rounded-2xl border-2 border-rose-500 bg-zinc-950/96 shadow-2xl">
+          <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/82 p-4 backdrop-blur-sm">
+            <div className="flex h-[650px] w-[1080px] flex-col overflow-hidden rounded-2xl border-2 border-rose-500 bg-zinc-950/96 shadow-2xl">
               {/* 顶部标题 + 图例 */}
               <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-zinc-800 bg-gradient-to-r from-rose-950/70 via-zinc-950 to-zinc-950 px-5 py-3">
                 <div className="flex flex-wrap items-center gap-3">
@@ -716,7 +722,7 @@ export function LobbyScreen() {
               </div>
 
               {/* 统一规范卡面网格 */}
-              <div className="grid flex-1 grid-cols-2 place-items-center content-start gap-4 overflow-y-auto p-5 md:grid-cols-3 lg:grid-cols-4">
+              <div className="grid flex-1 grid-cols-4 place-items-center content-start gap-4 overflow-y-auto p-5">
                 {filteredCards.map((c) => (
                   <button
                     key={c.id}
@@ -736,7 +742,7 @@ export function LobbyScreen() {
             {/* 点击放大检视浮层 */}
             {zoomedCard && (
               <div
-                className="fixed inset-0 z-[60] flex items-center justify-center bg-black/78 p-4 backdrop-blur-sm"
+                className="absolute inset-0 z-[60] flex items-center justify-center bg-black/78 p-4 backdrop-blur-sm"
                 onClick={() => setZoomedCodexCardId(null)}
               >
                 <div
@@ -770,5 +776,6 @@ export function LobbyScreen() {
       {/* ============ 账号中心弹窗（游客升级绑定 / 改昵称） ============ */}
       {activeModal === 'account' && <AccountModal onClose={() => setActiveModal(null)} />}
     </div>
+    </StageViewport>
   );
 }

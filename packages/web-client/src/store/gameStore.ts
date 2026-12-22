@@ -18,6 +18,13 @@ import {
 import type { ActiveCutIn } from '../battle/CutInBanner.js';
 import type { SeatHpPulse, WinDamageAnimEvent } from '../battle/WinDamageOverlay.js';
 import type { CutInEventKind } from '../assets/assetMap.js';
+import {
+  areAssetsPreloaded,
+  getBattleCommonPreloadUrls,
+  getHeroBattlePreloadUrls,
+  getTutorialPreloadUrls,
+  preloadAssets,
+} from '../assets/assetPreloader.js';
 import { sfx } from '../audio/sfxManager.js';
 import { CONFIGURED_WS_URL } from '../config/env.js';
 import {
@@ -159,6 +166,14 @@ function getDefaultWsUrl(): string {
   return `${proto}//${window.location.host}/ws`;
 }
 
+export interface BattlePreloadState {
+  active: boolean;
+  ready: boolean;
+  loaded: number;
+  total: number;
+  label: string;
+}
+
 export interface GameStoreState {
   // Navigation & dev drawer
   screen: AppScreen;
@@ -212,6 +227,7 @@ export interface GameStoreState {
   lastDrawnTileId: number | null;
   battleLogs: BattleLogEntry[];
   emoteBubbles: EmoteBubble[];
+  battlePreload: BattlePreloadState;
 
   // UI/System actions
   setScreen: (screen: AppScreen) => void;
@@ -278,7 +294,8 @@ let discardAnimTimer: ReturnType<typeof setTimeout> | null = null;
 let winDamageSeq = 1;
 let winDamageTimer: ReturnType<typeof setTimeout> | null = null;
 let winDamageImpactTimers: Array<ReturnType<typeof setTimeout>> = [];
-const battleSfxTimers = new Set<ReturnType<typeof setTimeout>>();
+let battleSfxTimers = new Set<ReturnType<typeof setTimeout>>();
+let battlePreloadSeq = 0;
 let leftBattleToLobby = false;
 const attemptedNicknameLookupIds = new Set<string>();
 let hpPulseSeq = 1;
@@ -330,6 +347,84 @@ export const useGameStore = create<GameStoreState>()(
         },
       });
       return clientSingleton;
+    };
+
+    const startBattlePreload = (
+      heroIds: number[],
+      isTutorial: boolean,
+      opts: { sendReadyRoomId?: string; timeoutMs: number },
+    ) => {
+      const targetHeroes = heroIds.length > 0 ? heroIds : [1, 2, 3, 4, 5];
+      const urls = [
+        ...getBattleCommonPreloadUrls(),
+        ...getHeroBattlePreloadUrls(targetHeroes),
+        ...(isTutorial ? getTutorialPreloadUrls() : []),
+      ];
+      if (areAssetsPreloaded(urls)) {
+        battlePreloadSeq++;
+        set({
+          battlePreload: {
+            active: false,
+            ready: true,
+            loaded: urls.length,
+            total: urls.length,
+            label: '资源已就绪',
+          },
+        });
+        if (opts.sendReadyRoomId) {
+          ensureClient().ready(true);
+        }
+        return;
+      }
+
+      const seq = ++battlePreloadSeq;
+      const label = isTutorial
+        ? '正在加载牌面、雀卡与教官语音...'
+        : '正在加载对局牌面与角色语音...';
+      set({
+        battlePreload: {
+          active: true,
+          ready: false,
+          loaded: 0,
+          total: urls.length,
+          label,
+        },
+      });
+      void preloadAssets(urls, {
+        concurrency: 8,
+        timeoutMs: opts.timeoutMs,
+        onProgress: (p) => {
+          if (seq !== battlePreloadSeq) return;
+          set({
+            battlePreload: {
+              active: !p.done,
+              ready: p.done,
+              loaded: p.loaded,
+              total: p.total,
+              label: p.done ? '资源已就绪' : label,
+            },
+          });
+        },
+      }).then((p) => {
+        if (seq !== battlePreloadSeq) return;
+        set({
+          battlePreload: {
+            active: false,
+            ready: true,
+            loaded: p.loaded,
+            total: p.total,
+            label: '资源已就绪',
+          },
+        });
+        if (
+          opts.sendReadyRoomId &&
+          get().screen === 'room' &&
+          (get().matchFound?.roomId === opts.sendReadyRoomId ||
+            get().roomState?.roomId === opts.sendReadyRoomId)
+        ) {
+          ensureClient().ready(true);
+        }
+      });
     };
 
     const handleServerPacket = (packet: ServerPacket) => {
@@ -386,6 +481,11 @@ export const useGameStore = create<GameStoreState>()(
           const resp = packet.body;
           if (resp.code === CommonProto.ErrorCode.ERR_OK) {
             leftBattleToLobby = false;
+            startBattlePreload(
+              [1, 2, 3, 4, 5],
+              get().matchMode === CommonProto.MatchMode.MATCH_MODE_TUTORIAL,
+              { timeoutMs: 8000 },
+            );
             set({
               resumableRoomId: '',
               screen: 'battle',
@@ -472,8 +572,13 @@ export const useGameStore = create<GameStoreState>()(
             screen: 'room',
             lastError: null,
           });
-          // 匹配成功后自动发送一次准备，提升体验（玩家也可在房间页查看座位）
-          ensureClient().ready(true);
+          // 先预加载本局核心牌面、技能卡、角色立绘与语音，就绪后再发送准备（教程局无超时上限，完整等待）
+          const heroIds = mf.players.map((p) => p.heroId).filter((id) => id > 0);
+          const isTutorial = get().matchMode === CommonProto.MatchMode.MATCH_MODE_TUTORIAL;
+          startBattlePreload(heroIds, isTutorial, {
+            sendReadyRoomId: mf.roomId,
+            timeoutMs: isTutorial ? 15000 : 6500,
+          });
           break;
         }
 
@@ -523,8 +628,20 @@ export const useGameStore = create<GameStoreState>()(
             bannerText: `第 ${gs.roundIndex} 局开始！`,
             screen: 'battle',
           });
-          sfx.play('tileWash', 0.85);
-          scheduleBattleSfx(() => sfx.play('diceRoll', 0.78), 260);
+          const roomHeroIds = (get().roomState?.seats ?? [])
+            .map((seat) => seat.heroId)
+            .filter((id) => id > 0);
+          if (!get().battlePreload.active && !areAssetsPreloaded(getBattleCommonPreloadUrls())) {
+            startBattlePreload(
+              roomHeroIds.length > 0 ? roomHeroIds : [1, 2, 3, 4, 5],
+              get().matchMode === CommonProto.MatchMode.MATCH_MODE_TUTORIAL,
+              { timeoutMs: 8000 },
+            );
+          }
+          if (get().battlePreload.ready) {
+            sfx.play('tileWash', 0.85);
+            scheduleBattleSfx(() => sfx.play('diceRoll', 0.78), 260);
+          }
           pushLog('info', '对局开始！', true);
           break;
         }
@@ -1170,6 +1287,7 @@ export const useGameStore = create<GameStoreState>()(
       lastDrawnTileId: null,
       battleLogs: [],
       emoteBubbles: [],
+      battlePreload: { active: false, ready: true, loaded: 0, total: 0, label: '' },
 
       setScreen: (screen) => set({ screen }),
       setDevDrawerOpen: (devDrawerOpen) => set({ devDrawerOpen }),
@@ -1353,6 +1471,7 @@ export const useGameStore = create<GameStoreState>()(
       disconnect: () => {
         const hadAuth = Boolean(get().accessToken || get().authProfile);
         const wsUrl = get().wsUrl;
+        battlePreloadSeq++;
         clearAllBattleTimersAndAudio();
         leftBattleToLobby = true;
         clearSavedSession();
@@ -1375,6 +1494,7 @@ export const useGameStore = create<GameStoreState>()(
           activeDiscardAnim: null,
           activeWinDamage: null,
           seatHpPulses: {},
+          battlePreload: { active: false, ready: true, loaded: 0, total: 0, label: '' },
           screen: 'login',
         });
       },
@@ -1604,6 +1724,7 @@ export const useGameStore = create<GameStoreState>()(
         const st = get();
         const wasEliminatedOrEnded = Boolean(st.stateSync?.self?.eliminated || st.settleDetail || st.gameOver);
         const activeRoomId = st.stateSync?.roomId || st.gameStart?.roomId || st.roomState?.roomId || '';
+        battlePreloadSeq++;
         clearAllBattleTimersAndAudio();
         leftBattleToLobby = true;
         set({
@@ -1625,6 +1746,7 @@ export const useGameStore = create<GameStoreState>()(
           activeWinDamage: null,
           seatHpPulses: {},
           lastDrawnTileId: null,
+          battlePreload: { active: false, ready: true, loaded: 0, total: 0, label: '' },
         });
       },
 

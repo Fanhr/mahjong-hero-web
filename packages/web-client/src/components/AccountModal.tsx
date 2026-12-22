@@ -25,8 +25,8 @@ export function AccountModal({ onClose }: AccountModalProps) {
 
   if (!authProfile) {
     return (
-      <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
-        <div className="w-[420px] max-w-[92vw] rounded-2xl border-2 border-zinc-700 bg-zinc-950 p-6 text-slate-200 shadow-2xl">
+      <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+        <div className="w-[420px] rounded-2xl border-2 border-zinc-700 bg-zinc-950 p-6 text-slate-200 shadow-2xl">
           <div className="mb-3 flex items-center justify-between">
             <h3 className="flex items-center gap-2 text-base font-black text-white">
               <UserCog className="h-5 w-5 text-amber-300" />
@@ -79,9 +79,9 @@ export function AccountModal({ onClose }: AccountModalProps) {
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
-      <div className="w-[460px] max-w-[94vw] overflow-hidden rounded-2xl border-2 border-rose-500/80 bg-zinc-950/96 shadow-2xl">
-        <div className="flex items-center justify-between border-b border-zinc-800 bg-gradient-to-r from-rose-950/60 via-zinc-950 to-zinc-950 px-5 py-3.5">
+    <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-sm">
+      <div className="flex max-h-[660px] w-[460px] flex-col overflow-hidden rounded-2xl border-2 border-rose-500/80 bg-zinc-950/96 shadow-2xl">
+        <div className="flex shrink-0 items-center justify-between border-b border-zinc-800 bg-gradient-to-r from-rose-950/60 via-zinc-950 to-zinc-950 px-5 py-3.5">
           <div className="flex items-center gap-2 text-base font-black text-white">
             {isGuest ? <KeyRound className="h-5 w-5 text-amber-300" /> : <ShieldCheck className="h-5 w-5 text-emerald-400" />}
             {isGuest ? '升级绑定正式账号' : '账号安全与资料'}
@@ -91,7 +91,7 @@ export function AccountModal({ onClose }: AccountModalProps) {
           </button>
         </div>
 
-        <div className="space-y-4 p-5">
+        <div className="space-y-4 overflow-y-auto p-5">
           <div className="rounded-xl border border-zinc-800 bg-zinc-900/80 px-4 py-3 text-xs">
             <div className="flex items-center justify-between">
               <span className="text-slate-400">当前展示名</span>

@@ -58,7 +58,7 @@ export function AudioControlButton() {
         ) : (
           <Volume2 className="h-3.5 w-3.5 text-emerald-400" />
         )}
-        <span className="hidden sm:inline text-[10px] font-medium opacity-85">
+        <span className="inline text-[10px] font-medium opacity-85">
           {snap.muted ? '静音' : '音效'}
         </span>
       </button>

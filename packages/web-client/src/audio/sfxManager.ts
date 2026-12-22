@@ -95,6 +95,47 @@ const HERO_SKILL_VOICE_URLS: Record<number, string> = {
   1403: '/assets/audio/characters/Skills/AiMaE-HuiGou.m4a',
 };
 
+const HERO_SKILL_IDS_BY_HERO: Record<number, readonly number[]> = {
+  1: [1001, 1002, 1003],
+  2: [1101, 1102, 1103],
+  3: [1201, 1202, 1203],
+  4: [1301, 1303],
+  5: [1401, 1402, 1403],
+};
+
+let preloadedAudioResolver: ((resolvedUrl: string) => string | null) | null = null;
+
+/** 注册预加载音频 Blob URL 查找器（避免 sfxManager 与 assetPreloader 循环依赖） */
+export function registerPreloadedAudioResolver(
+  resolver: ((resolvedUrl: string) => string | null) | null,
+): void {
+  preloadedAudioResolver = resolver;
+}
+
+/** 导出核心战斗/UI 音效的完整 URL 列表（供资产预加载器缓存） */
+export function getCoreSfxUrls(): string[] {
+  return Object.values(SFX_URLS).map((u) => assetUrl(u));
+}
+
+/** 导出指定英雄的动作语音、和牌元素音与专属技能语音 URL 列表（供预加载器缓存） */
+export function getHeroAudioUrls(heroId: number): string[] {
+  const prefix = HERO_VOICE_PREFIX[heroId] ?? 'AiMaE';
+  const urls: string[] = [];
+  for (const suffix of Object.values(HERO_ACTION_SUFFIX)) {
+    urls.push(assetUrl(`/assets/audio/characters/Basic_Issue/${prefix}-${suffix}.m4a`));
+  }
+  const winSfx = HERO_WIN_ELEMENT_SFX[heroId] ?? HERO_WIN_ELEMENT_SFX[5]!;
+  urls.push(assetUrl(winSfx));
+  for (const skillId of HERO_SKILL_IDS_BY_HERO[heroId] ?? []) {
+    const skillUrl = HERO_SKILL_VOICE_URLS[skillId];
+    if (skillUrl) urls.push(assetUrl(skillUrl));
+  }
+  if (heroId === 3) {
+    urls.push(assetUrl('/assets/audio/characters/Skills/GeDa-ChongFengJi-Fail.m4a'));
+  }
+  return Array.from(new Set(urls));
+}
+
 const MUTE_KEY = 'mh_web_sfx_muted';
 const BGM_VOL_KEY = 'mh_web_bgm_vol';
 const SFX_VOL_KEY = 'mh_web_sfx_vol';
@@ -409,7 +450,9 @@ class AudioManager {
   playUrl(url: string, volumeScale = 1): void {
     if (this.muted || typeof Audio === 'undefined') return;
     try {
-      const audio = new Audio(encodeURI(assetUrl(url)));
+      const resolved = assetUrl(url);
+      const src = preloadedAudioResolver?.(resolved) ?? encodeURI(resolved);
+      const audio = new Audio(src);
       audio.volume = clamp01(this.sfxVolume * volumeScale);
       const cleanup = () => {
         this.activeSfxAudios.delete(audio);
@@ -446,7 +489,9 @@ class AudioManager {
     this.stopTutorialVoice();
     if (this.muted || typeof Audio === 'undefined') return;
     try {
-      const audio = new Audio(encodeURI(assetUrl(url)));
+      const resolved = assetUrl(url);
+      const src = preloadedAudioResolver?.(resolved) ?? encodeURI(resolved);
+      const audio = new Audio(src);
       audio.volume = clamp01(this.sfxVolume * volumeScale);
       const cleanup = () => {
         if (this.activeTutorialVoice === audio) {

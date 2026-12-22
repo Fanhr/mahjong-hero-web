@@ -34,7 +34,7 @@ import {
   getTileArtByKind,
 } from '../assets/assetMap.js';
 import { sfx } from '../audio/sfxManager.js';
-import { BATTLE_STAGE_HEIGHT, BATTLE_STAGE_WIDTH, calcBattleStageScale } from '../battle/battleStageScale.js';
+import { calcBattleEdgeInset } from '../battle/battleStageScale.js';
 import { CutInBanner } from '../battle/CutInBanner.js';
 import {
   InputCollectorModal,
@@ -53,17 +53,34 @@ import { TileSprite } from '../battle/TileSprite.js';
 import { isTargetTile, resolveTutorialGuide, TUTORIAL_INTRO_SLIDES } from '../battle/tutorialGuide.js';
 import { WinDamageOverlay } from '../battle/WinDamageOverlay.js';
 import { AudioControlButton } from '../components/AudioControlButton.js';
+import { PreloadOverlay } from '../components/PreloadOverlay.js';
 import { IS_DEV_TOOLS_ENABLED } from '../config/env.js';
+import { BATTLE_STAGE_PROFILE } from '../layout/stageLayout.js';
+import { StageViewport, useStageLayout } from '../layout/StageViewport.js';
 import { friendlyErrorCode, useGameStore } from '../store/gameStore.js';
 
 /**
  * 对标《雀魂》基础体验的全屏 2.5D 麻将战局界面：
+ * - 外层由 StageViewport 管理 16:9（1600×900）~ 18:9（1800×900）弹性宽度缩放
  * - 满屏透视实木翡翠麻将桌（MahjongTable25D）占据视觉主舞台
  * - 四角不重叠名牌 + 非遮挡左下角可折叠战报抽屉
  * - 悬停/选中手牌自动弹出《雀魂》听牌提示浮窗（含每张剩余枚数）
  * - 动漫角色技能/和牌横扫切入（CutInBanner）+ 真实音效开关
  */
 export function BattleScreen() {
+  return (
+    <StageViewport
+      profile={BATTLE_STAGE_PROFILE}
+      stageClassName="bg-[#0a1311] text-slate-100 select-none shadow-[0_0_80px_rgba(0,0,0,0.95)]"
+    >
+      <BattleStageContent />
+    </StageViewport>
+  );
+}
+
+function BattleStageContent() {
+  const { width: stageWidth } = useStageLayout();
+  const edgeInset = calcBattleEdgeInset(stageWidth);
   const {
     stateSync,
     matchMode,
@@ -72,6 +89,7 @@ export function BattleScreen() {
     heroes,
     serverCards,
     seatNicknames,
+    battlePreload,
     bannerText,
     activeCutIns,
     activeDiscardAnim,
@@ -102,9 +120,6 @@ export function BattleScreen() {
   const [activeSkillModal, setActiveSkillModal] = useState<SkillCastRequest | null>(null);
   const [targetingCast, setTargetingCast] = useState<SkillCastRequest | null>(null);
   const [preselectedTargetSeat, setPreselectedTargetSeat] = useState<number | null>(null);
-  const [stageScale, setStageScale] = useState<number>(() =>
-    typeof window === 'undefined' ? 1 : calcBattleStageScale(window.innerWidth, window.innerHeight),
-  );
   const [showLogDrawer, setShowLogDrawer] = useState(false);
   const [showEmoteBar, setShowEmoteBar] = useState(false);
   const [countdownSec, setCountdownSec] = useState<number | null>(null);
@@ -115,14 +130,6 @@ export function BattleScreen() {
   const [showExitConfirm, setShowExitConfirm] = useState(false);
   const [hoveredHoldCardIdx, setHoveredHoldCardIdx] = useState<number | null>(null);
   const [screenShake, setScreenShake] = useState<{ id: number; intensity: number } | null>(null);
-
-  useEffect(() => {
-    const onResize = () => {
-      setStageScale(calcBattleStageScale(window.innerWidth, window.innerHeight));
-    };
-    window.addEventListener('resize', onResize);
-    return () => window.removeEventListener('resize', onResize);
-  }, []);
 
   useEffect(() => {
     if (!targetingCast) return;
@@ -159,7 +166,7 @@ export function BattleScreen() {
     [isTutorialMatch, stateSync, matchMode],
   );
 
-  // 新手局首次开场时弹出原版配音开场引导（仅在首回合且尚未切牌时触发一次）
+  // 新手局首次开场时弹出原版配音开场引导（等待关键资源预加载完成后再启动，避免首句配音与立绘迟滞）
   useEffect(() => {
     if (!isTutorialMatch) {
       hasShownIntroRef.current = false;
@@ -167,6 +174,7 @@ export function BattleScreen() {
       setIntroSlideIdx(null);
       return;
     }
+    if (!battlePreload.ready) return;
     if (
       !hasShownIntroRef.current &&
       stateSync?.self &&
@@ -176,7 +184,7 @@ export function BattleScreen() {
       hasShownIntroRef.current = true;
       setIntroSlideIdx(0);
     }
-  }, [isTutorialMatch, stateSync?.self, stateSync?.turnIndex]);
+  }, [isTutorialMatch, battlePreload.ready, stateSync?.self, stateSync?.turnIndex]);
 
   // 自动播放开场或当前教学步骤的原版配音，切换新步骤时自动展开教官浮窗
   const currentStepKey = tutorialGuide?.stepKey ?? null;
@@ -184,6 +192,9 @@ export function BattleScreen() {
   useEffect(() => {
     if (!isTutorialMatch) {
       sfx.stopTutorialVoice();
+      return;
+    }
+    if (!battlePreload.ready) {
       return;
     }
     if (introSlideIdx !== null) {
@@ -205,7 +216,7 @@ export function BattleScreen() {
         sfx.stopTutorialVoice();
       }
     }
-  }, [isTutorialMatch, introSlideIdx, currentStepKey, currentStepVoiceUrl]);
+  }, [isTutorialMatch, battlePreload.ready, introSlideIdx, currentStepKey, currentStepVoiceUrl]);
 
   useEffect(() => {
     return () => {
@@ -286,26 +297,26 @@ export function BattleScreen() {
   }, [stateSync]);
 
   if (!stateSync || !stateSync.self) {
+    if (!battlePreload.ready) {
+      return (
+        <PreloadOverlay
+          title="正在进入牌桌"
+          label={battlePreload.label || '正在加载对局牌面与角色语音...'}
+          loaded={battlePreload.loaded}
+          total={battlePreload.total}
+        />
+      );
+    }
     return (
-      <div className="fixed inset-0 flex items-center justify-center overflow-hidden bg-black">
-        <div
-          className="relative flex shrink-0 items-center justify-center overflow-hidden bg-slate-950 text-slate-200 shadow-[0_0_80px_rgba(0,0,0,0.95)]"
-          style={{
-            width: `${BATTLE_STAGE_WIDTH}px`,
-            height: `${BATTLE_STAGE_HEIGHT}px`,
-            transform: `scale(${stageScale})`,
-            transformOrigin: 'center center',
-          }}
-        >
-          <img
-            src={BACKGROUNDS.battle}
-            alt="牌桌背景"
-            className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-35"
-          />
-          <div className="relative z-10 flex flex-col items-center gap-3 rounded-2xl border border-amber-400/40 bg-slate-950/90 px-8 py-6 shadow-2xl backdrop-blur">
-            <div className="h-8 w-8 animate-spin rounded-full border-2 border-amber-400 border-t-transparent" />
-            <div className="text-sm font-bold tracking-wider text-amber-200">牌局准备中，正在洗牌...</div>
-          </div>
+      <div className="relative flex h-full w-full items-center justify-center overflow-hidden bg-slate-950 text-slate-200">
+        <img
+          src={BACKGROUNDS.battle}
+          alt="牌桌背景"
+          className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-35"
+        />
+        <div className="relative z-10 flex flex-col items-center gap-3 rounded-2xl border border-amber-400/40 bg-slate-950/90 px-8 py-6 shadow-2xl backdrop-blur">
+          <div className="h-8 w-8 animate-spin rounded-full border-2 border-amber-400 border-t-transparent" />
+          <div className="text-sm font-bold tracking-wider text-amber-200">牌局准备中，正在洗牌...</div>
         </div>
       </div>
     );
@@ -537,35 +548,25 @@ export function BattleScreen() {
   const activeIntroSlide = introSlideIdx !== null ? TUTORIAL_INTRO_SLIDES[introSlideIdx] ?? null : null;
 
   return (
-    <div className="fixed inset-0 flex items-center justify-center overflow-hidden bg-black">
-      <div
-        className="relative shrink-0 overflow-hidden bg-[#0a1311] text-slate-100 select-none shadow-[0_0_80px_rgba(0,0,0,0.95)]"
-        style={{
-          width: `${BATTLE_STAGE_WIDTH}px`,
-          height: `${BATTLE_STAGE_HEIGHT}px`,
-          transform: `scale(${stageScale})`,
-          transformOrigin: 'center center',
-        }}
-      >
-        <motion.div
-          animate={
-            screenShake
-              ? {
-                  x: [
-                    0,
-                    -screenShake.intensity,
-                    screenShake.intensity,
-                    -screenShake.intensity * 0.7,
-                    screenShake.intensity * 0.5,
-                    0,
-                  ],
-                  y: [0, screenShake.intensity * 0.45, -screenShake.intensity * 0.4, screenShake.intensity * 0.25, 0],
-                }
-              : { x: 0, y: 0 }
-          }
-          transition={{ duration: 0.36, ease: 'easeOut' }}
-          className="relative flex h-full w-full flex-col overflow-hidden"
-        >
+    <motion.div
+      animate={
+        screenShake
+          ? {
+              x: [
+                0,
+                -screenShake.intensity,
+                screenShake.intensity,
+                -screenShake.intensity * 0.7,
+                screenShake.intensity * 0.5,
+                0,
+              ],
+              y: [0, screenShake.intensity * 0.45, -screenShake.intensity * 0.4, screenShake.intensity * 0.25, 0],
+            }
+          : { x: 0, y: 0 }
+      }
+      transition={{ duration: 0.36, ease: 'easeOut' }}
+      className="relative flex h-full w-full flex-col overflow-hidden"
+    >
       {/* 暗调雀室环境背景 */}
       <img
         src={BACKGROUNDS.battle}
@@ -807,7 +808,8 @@ export function BattleScreen() {
         {/* 对家名牌（顶部居中偏左，完全不挡对家牌背与弃牌河） */}
         {acrossOpp && (
           <div
-            className={`absolute left-4 top-2.5 ${
+            style={{ left: `${edgeInset}px` }}
+            className={`absolute top-2.5 ${
               activeSeatTargeting ? 'z-[42]' : 'z-20 hover:z-40'
             }`}
           >
@@ -840,7 +842,8 @@ export function BattleScreen() {
         {/* 上家名牌（左侧居中） */}
         {leftOpp && (
           <div
-            className={`absolute left-4 top-1/2 -translate-y-1/2 ${
+            style={{ left: `${edgeInset}px` }}
+            className={`absolute top-1/2 -translate-y-1/2 ${
               activeSeatTargeting ? 'z-[42]' : 'z-20 hover:z-40'
             }`}
           >
@@ -873,7 +876,8 @@ export function BattleScreen() {
         {/* 下家名牌（右侧居中） */}
         {rightOpp && (
           <div
-            className={`absolute right-4 top-1/2 -translate-y-1/2 ${
+            style={{ right: `${edgeInset}px` }}
+            className={`absolute top-1/2 -translate-y-1/2 ${
               activeSeatTargeting ? 'z-[42]' : 'z-20 hover:z-40'
             }`}
           >
@@ -905,7 +909,10 @@ export function BattleScreen() {
 
         {/* 左下角非遮挡战报抽屉（打开时贴在左下角，绝不挡住右侧下家名牌！） */}
         {showLogDrawer && (
-          <aside className="absolute bottom-2 left-4 z-30 flex max-h-60 w-80 flex-col overflow-hidden rounded-2xl border border-slate-700/90 bg-slate-950/92 shadow-2xl backdrop-blur">
+          <aside
+            style={{ left: `${edgeInset}px` }}
+            className="absolute bottom-2 z-30 flex max-h-60 w-80 flex-col overflow-hidden rounded-2xl border border-slate-700/90 bg-slate-950/92 shadow-2xl backdrop-blur"
+          >
             <div className="flex items-center justify-between border-b border-slate-800 px-3 py-1.5 text-xs font-bold text-white">
               <span className="flex items-center gap-1.5">
                 <MessageSquare className="h-3.5 w-3.5 text-sky-400" />
@@ -970,7 +977,7 @@ export function BattleScreen() {
 
       {/* ============ 底部手牌排架 + 自家名牌 + 技能卡与英雄技（锁定 226px 高度与 22px 底部安全边距） ============ */}
       <footer className="relative z-30 h-[226px] shrink-0 overflow-visible border-t border-amber-300/20 bg-gradient-to-t from-slate-950 via-slate-950/92 to-slate-950/70 px-5 pb-[22px] pt-[6px] backdrop-blur-md">
-        <div className="mx-auto flex h-full max-w-[1520px] flex-col justify-between">
+        <div className="mx-auto flex h-full w-full max-w-[1620px] flex-col justify-between">
           {/* 上行：锁定 102px 高度（自家名牌 ~98px | 动作按钮 | 备用技能卡 98px） */}
           <div className="flex h-[102px] shrink-0 flex-nowrap items-center justify-between gap-4">
             <SeatCard
@@ -1480,8 +1487,16 @@ export function BattleScreen() {
 
       {/* 淘汰保密结算与终局结算页 */}
       <SettleModal />
-        </motion.div>
-      </div>
-    </div>
+
+      {/* 断线重连/直接进局时若资源尚未加载完毕，覆盖进度条 */}
+      {!battlePreload.ready && (
+        <PreloadOverlay
+          title="正在进入牌桌"
+          label={battlePreload.label || '正在加载对局牌面与角色语音...'}
+          loaded={battlePreload.loaded}
+          total={battlePreload.total}
+        />
+      )}
+    </motion.div>
   );
 }
