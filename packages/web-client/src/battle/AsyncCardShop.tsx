@@ -1,7 +1,16 @@
-import { useEffect, useState } from 'react';
-import { ChevronDown, RefreshCw, Sparkles, X } from 'lucide-react';
+import { useCallback, useEffect, useRef, useState } from 'react';
+import { ChevronDown, RefreshCw, RotateCcw, Sparkles, X } from 'lucide-react';
 import { CommonProto, GameStateProto, type ServerCardRow } from '@mahjong-web/shared';
+import { sfx } from '../audio/sfxManager.js';
 import { useGameStore } from '../store/gameStore.js';
+import {
+  computeShopDisplaySlots,
+  createStagedSwap,
+  isReverseUndoDrag,
+  SHOP_UNDO_WINDOW_MS,
+  type ShopDragZone,
+  type StagedShopSwap,
+} from './asyncShopModel.js';
 import { SkillCardView } from './SkillCardView.js';
 
 const BLOCKING_ASYNC_SHOP_KINDS = new Set<GameStateProto.PendingAction_Kind>([
@@ -31,7 +40,7 @@ export interface ShouldShowAsyncCardShopArgs {
 }
 
 /**
- * 当前是否处于“有可抽候选卡”的待选状态。
+ * 当前是否处于“有可购雀卡”的状态。
  */
 export function hasAsyncCardOffer(candidates: readonly CommonProto.CardId[]): boolean {
   return candidates.length > 0;
@@ -40,8 +49,8 @@ export function hasAsyncCardOffer(candidates: readonly CommonProto.CardId[]): bo
 /**
  * 判断右下角常驻「雀卡商店」标志是否应当显示。
  * - 新手教程局、淘汰后恒不展示；
- * - 即使当前没有可抽候选，在正式/好友局也保持常驻（展示已选卡/待刷新态）；
- * - 正在响应鸣牌/自摸/上贡/定缺/验牌/大招视频/流局过渡/选目标/同步兜底抽卡时自动避让隐藏。
+ * - 即使当前没有可购雀卡，在正式/好友局也保持常驻；
+ * - 正在响应鸣牌/自摸/上贡/定缺/验牌/大招视频/流局过渡/选目标/同步抽卡时自动避让隐藏。
  */
 export function shouldShowAsyncCardShop(args: ShouldShowAsyncCardShopArgs): boolean {
   if (args.isTutorialMatch) return false;
@@ -53,6 +62,19 @@ export function shouldShowAsyncCardShop(args: ShouldShowAsyncCardShopArgs): bool
   if (args.hasTargetingCast) return false;
   if (BLOCKING_ASYNC_SHOP_KINDS.has(args.pendingKind)) return false;
   return true;
+}
+
+interface DragState {
+  zone: ShopDragZone;
+  index: number;
+  cardId: CommonProto.CardId;
+  startX: number;
+  startY: number;
+  curX: number;
+  curY: number;
+  moved: boolean;
+  hoverZone: ShopDragZone | null;
+  hoverIndex: number | null;
 }
 
 interface AsyncCardShopProps {
@@ -67,11 +89,33 @@ interface AsyncCardShopProps {
   hasTargetingCast: boolean;
 }
 
+function hitTestSlot(
+  refs: Array<HTMLDivElement | null>,
+  clientX: number,
+  clientY: number,
+): number | null {
+  for (let i = 0; i < refs.length; i++) {
+    const el = refs[i];
+    if (!el) continue;
+    const rect = el.getBoundingClientRect();
+    if (
+      clientX >= rect.left &&
+      clientX <= rect.right &&
+      clientY >= rect.top &&
+      clientY <= rect.bottom
+    ) {
+      return i;
+    }
+  }
+  return null;
+}
+
 /**
- * 正式局异步抽卡商店（右下角常驻入口 + 手动展开非阻塞面板）：
- * - 永不强制弹出打断出牌或思考；
- * - 有可抽候选时，右下角图标以金色呼吸闪烁与角标圆点提醒玩家；
- * - 商店候选仅在开局与自己回合结束（kDone）时刷新。
+ * 正式局「雀卡商店」（右下角常驻入口 + 拖拽即换 + 限时撤回）：
+ * - 永不强制弹出打断出牌；随时可打开或收起，无“跳过”锁死状态；
+ * - 上方商店卡直接拖到下方槽位（空槽收入 / 已有卡直接替换，也支持点选）；
+ * - 交换后上方 3 张变灰锁定、下方刚换入的卡高亮；
+ * - 5 秒内可点击「撤回」或直接将两张牌拖回原位解除锁定；超时/收起/中断自动生效。
  */
 export function AsyncCardShop({
   stateSync,
@@ -92,9 +136,40 @@ export function AsyncCardShop({
   const hasOffer = hasAsyncCardOffer(candidates);
 
   const [open, setOpen] = useState(false);
-  const [pickedCandidate, setPickedCandidate] = useState<CommonProto.CardId | null>(null);
-  const [selectedReplaceTarget, setSelectedReplaceTarget] = useState<CommonProto.CardId | null>(null);
-  const [hoveredReserveIdx, setHoveredReserveIdx] = useState<number | null>(null);
+  const [staged, setStaged] = useState<StagedShopSwap | null>(null);
+  const [remainingMs, setRemainingMs] = useState(0);
+  const [selectedTopIndex, setSelectedTopIndex] = useState<number | null>(null);
+  const [hoveredPreview, setHoveredPreview] = useState<{
+    zone: ShopDragZone;
+    index: number;
+    cardId: CommonProto.CardId;
+  } | null>(null);
+  const [dragState, setDragState] = useState<DragState | null>(null);
+
+  const topSlotRefs = useRef<Array<HTMLDivElement | null>>([null, null, null]);
+  const bottomSlotRefs = useRef<Array<HTMLDivElement | null>>([null, null, null]);
+  const stagedRef = useRef<StagedShopSwap | null>(null);
+  const committedStagedAtRef = useRef<number | null>(null);
+  const chooseDrawCardRef = useRef(chooseDrawCard);
+  const candidatesRef = useRef(candidates);
+  const holdCardsRef = useRef(holdCards);
+  const selectedTopRef = useRef(selectedTopIndex);
+
+  stagedRef.current = staged;
+  chooseDrawCardRef.current = chooseDrawCard;
+  candidatesRef.current = candidates;
+  holdCardsRef.current = holdCards;
+  selectedTopRef.current = selectedTopIndex;
+
+  const commitStaged = useCallback((target: StagedShopSwap | null) => {
+    if (!target) return;
+    if (committedStagedAtRef.current === target.stagedAtMs) return;
+    committedStagedAtRef.current = target.stagedAtMs;
+    chooseDrawCardRef.current(
+      target.pickedCardId,
+      target.replacedCardId ?? CommonProto.CardId.CARD_NONE,
+    );
+  }, []);
 
   const visible = shouldShowAsyncCardShop({
     isTutorialMatch,
@@ -108,36 +183,223 @@ export function AsyncCardShop({
     hasTargetingCast,
   });
 
+  // 商店商品列表变更（回合末刷新 / 重抽 / 确认提交后清空）：重置暂存与交互状态
   const candidatesKey = candidates.join(',');
   useEffect(() => {
-    setPickedCandidate(null);
-    setSelectedReplaceTarget(null);
-    setHoveredReserveIdx(null);
+    setStaged(null);
+    setSelectedTopIndex(null);
+    setHoveredPreview(null);
+    setDragState(null);
+    setRemainingMs(0);
     if (candidates.length === 0) {
       setOpen(false);
     }
   }, [candidatesKey, candidates.length]);
 
+  // 出现紧急弹窗或收起避让时，立即提交当前暂存交换
   useEffect(() => {
     if (!visible) {
+      if (stagedRef.current) {
+        commitStaged(stagedRef.current);
+        stagedRef.current = null;
+        setStaged(null);
+      }
+      setDragState(null);
       setOpen(false);
     }
-  }, [visible]);
+  }, [visible, commitStaged]);
+
+  // 组件卸载时确保已交换的卡不会丢失
+  useEffect(() => {
+    return () => {
+      if (stagedRef.current) {
+        commitStaged(stagedRef.current);
+        stagedRef.current = null;
+      }
+    };
+  }, [commitStaged]);
+
+  // 限时撤回倒计时：归零后自动确认提交并收起商店
+  useEffect(() => {
+    if (!staged) {
+      setRemainingMs(0);
+      return;
+    }
+    const tick = () => {
+      const rem = staged.expiresAtMs - Date.now();
+      if (rem <= 0) {
+        setRemainingMs(0);
+        commitStaged(staged);
+        stagedRef.current = null;
+        setStaged(null);
+        setOpen(false);
+      } else {
+        setRemainingMs(rem);
+      }
+    };
+    tick();
+    const id = window.setInterval(tick, 50);
+    return () => window.clearInterval(id);
+  }, [staged, commitStaged]);
+
+  const stageSwap = useCallback((topIndex: number, slotIndex: number) => {
+    const next = createStagedSwap(
+      candidatesRef.current,
+      holdCardsRef.current,
+      topIndex,
+      slotIndex,
+      Date.now(),
+    );
+    if (!next) return;
+    sfx.play('click', 0.72);
+    setSelectedTopIndex(null);
+    setHoveredPreview(null);
+    setStaged(next);
+  }, []);
+
+  const undoStaged = useCallback(() => {
+    if (!stagedRef.current) return;
+    sfx.play('click', 0.6);
+    stagedRef.current = null;
+    setStaged(null);
+    setRemainingMs(0);
+    setSelectedTopIndex(null);
+  }, []);
+
+  const closeAndCommit = useCallback(() => {
+    if (stagedRef.current) {
+      commitStaged(stagedRef.current);
+      stagedRef.current = null;
+      setStaged(null);
+    }
+    setSelectedTopIndex(null);
+    setHoveredPreview(null);
+    setDragState(null);
+    setOpen(false);
+  }, [commitStaged]);
+
+  // 统一 Pointer 拖拽监听（同时兼容鼠标与移动端触控）
+  const isDragging = dragState !== null;
+  useEffect(() => {
+    if (!isDragging) return;
+    const onMove = (e: PointerEvent) => {
+      setDragState((cur) => {
+        if (!cur) return null;
+        const dx = e.clientX - cur.startX;
+        const dy = e.clientY - cur.startY;
+        const moved = cur.moved || Math.hypot(dx, dy) > 8;
+        let hoverZone: ShopDragZone | null = null;
+        let hoverIndex: number | null = null;
+        if (moved) {
+          const hitBottom = hitTestSlot(bottomSlotRefs.current, e.clientX, e.clientY);
+          const hitTop = hitTestSlot(topSlotRefs.current, e.clientX, e.clientY);
+          if (cur.zone === 'top' && hitBottom !== null) {
+            hoverZone = 'bottom';
+            hoverIndex = hitBottom;
+          } else if (cur.zone === 'bottom' && hitTop !== null) {
+            hoverZone = 'top';
+            hoverIndex = hitTop;
+          }
+        }
+        return { ...cur, curX: e.clientX, curY: e.clientY, moved, hoverZone, hoverIndex };
+      });
+    };
+
+    const onUp = (e: PointerEvent) => {
+      setDragState((cur) => {
+        if (!cur) return null;
+        const activeStaged = stagedRef.current;
+        if (cur.moved) {
+          const hitBottom = hitTestSlot(bottomSlotRefs.current, e.clientX, e.clientY);
+          const hitTop = hitTestSlot(topSlotRefs.current, e.clientX, e.clientY);
+          if (!activeStaged && cur.zone === 'top' && hitBottom !== null) {
+            stageSwap(cur.index, hitBottom);
+          } else if (activeStaged) {
+            if (
+              cur.zone === 'bottom' &&
+              hitTop !== null &&
+              isReverseUndoDrag(activeStaged, 'bottom', cur.index, 'top', hitTop)
+            ) {
+              undoStaged();
+            } else if (
+              cur.zone === 'top' &&
+              hitBottom !== null &&
+              isReverseUndoDrag(activeStaged, 'top', cur.index, 'bottom', hitBottom)
+            ) {
+              undoStaged();
+            }
+          }
+        } else {
+          // 轻触 / 单击兜底交互
+          if (!activeStaged && cur.zone === 'top') {
+            if (holdCardsRef.current.length < 3) {
+              stageSwap(cur.index, holdCardsRef.current.length);
+            } else {
+              setSelectedTopIndex((prev) => (prev === cur.index ? null : cur.index));
+            }
+          } else if (!activeStaged && cur.zone === 'bottom' && selectedTopRef.current !== null) {
+            stageSwap(selectedTopRef.current, cur.index);
+          }
+        }
+        return null;
+      });
+    };
+
+    window.addEventListener('pointermove', onMove);
+    window.addEventListener('pointerup', onUp);
+    window.addEventListener('pointercancel', onUp);
+    return () => {
+      window.removeEventListener('pointermove', onMove);
+      window.removeEventListener('pointerup', onUp);
+      window.removeEventListener('pointercancel', onUp);
+    };
+  }, [isDragging, stageSwap, undoStaged]);
 
   if (!visible || !self) return null;
 
-  const reserveFull = holdCards.length >= 3;
-  const hoveredOldCid = hoveredReserveIdx !== null ? holdCards[hoveredReserveIdx] ?? null : null;
-  const statusTag = hasOffer ? (open ? '收起' : '可抽卡') : self.asyncDrawDone ? '已选卡' : '待刷新';
+  const { topSlots, bottomSlots } = computeShopDisplaySlots(candidates, holdCards, staged);
+  const displayHoldCount = staged && staged.replacedCardId === null ? holdCards.length + 1 : holdCards.length;
+  const statusTag = hasOffer ? (open ? '收起' : '可选购') : self.asyncDrawDone ? '已选购' : '回合后刷新';
+  const undoPct = staged ? Math.max(0, Math.min(100, (remainingMs / SHOP_UNDO_WINDOW_MS) * 100)) : 0;
+
+  const startDrag = (
+    e: React.PointerEvent,
+    zone: ShopDragZone,
+    index: number,
+    cardId: CommonProto.CardId | null,
+    draggable: boolean,
+    allowClickOnly = false,
+  ) => {
+    if (e.button !== 0 && e.pointerType === 'mouse') return;
+    if (!draggable && !allowClickOnly) return;
+    if (cardId === null) return;
+    e.preventDefault();
+    setHoveredPreview(null);
+    setDragState({
+      zone,
+      index,
+      cardId,
+      startX: e.clientX,
+      startY: e.clientY,
+      curX: e.clientX,
+      curY: e.clientY,
+      moved: false,
+      hoverZone: null,
+      hoverIndex: null,
+    });
+  };
 
   return (
     <>
       {/* 右下角常驻「雀卡商店」入口标志 */}
       <button
         type="button"
-        onClick={() => setOpen((cur) => !cur)}
+        onClick={() => {
+          if (open) closeAndCommit();
+          else setOpen(true);
+        }}
         style={{ right: `${edgeInset}px` }}
-        title={hasOffer ? '点击展开雀卡商店选卡' : self.asyncDrawDone ? '本轮已选卡，回合结束后刷新' : '当前暂无可抽雀卡'}
+        title={hasOffer ? '点击打开雀卡商店' : self.asyncDrawDone ? '本轮已选购雀卡，回合结束后上架新卡' : '暂无可上架的新雀卡'}
         className={`pointer-events-auto absolute bottom-2 z-[34] inline-flex h-[46px] items-center gap-2 rounded-full border-2 px-4 text-sm font-black backdrop-blur-md transition focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 ${
           hasOffer
             ? 'mh-shop-ready border-amber-400/80 bg-slate-950/90 text-amber-200 hover:scale-105 hover:border-amber-300'
@@ -165,7 +427,7 @@ export function AsyncCardShop({
         </span>
       </button>
 
-      {/* 无候选时的轻量状态说明气泡 */}
+      {/* 暂无新卡时的轻量状态提示 */}
       {open && !hasOffer && (
         <div
           style={{ right: `${edgeInset}px` }}
@@ -173,8 +435,8 @@ export function AsyncCardShop({
         >
           <span className="flex-1">
             {self.asyncDrawDone
-              ? '本轮已选卡，你的本回合结束后将自动刷新 3 张新雀卡'
-              : '当前卡池暂无可抽雀卡，等待冷却回池后随回合刷新'}
+              ? '本轮已选购雀卡，你的回合结束后将自动上架 3 张新卡'
+              : '暂无可上架的新雀卡，待使用过的雀卡冷却完毕后自动补货'}
           </span>
           <button
             type="button"
@@ -187,35 +449,48 @@ export function AsyncCardShop({
         </div>
       )}
 
-      {/* 展开的非阻塞商店选卡面板 */}
+      {/* 展开的商店面板（随时开关、拖拽即换、无“跳过”锁死） */}
       {open && hasOffer && (
-        <div className="pointer-events-auto absolute bottom-[68px] left-1/2 z-[35] w-[820px] max-w-[92%] -translate-x-1/2 rounded-3xl border-2 border-amber-400/70 bg-slate-950/90 p-4 shadow-[0_20px_60px_rgba(0,0,0,0.88),0_0_28px_rgba(251,191,36,0.2)] backdrop-blur-xl">
+        <div className="pointer-events-auto absolute bottom-[64px] left-1/2 z-[35] w-[820px] max-w-[92%] -translate-x-1/2 select-none rounded-3xl border-2 border-amber-400/70 bg-slate-950/90 p-3.5 shadow-[0_20px_60px_rgba(0,0,0,0.9),0_0_28px_rgba(251,191,36,0.2)] backdrop-blur-xl">
           {/* 顶部标题与操作栏 */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 pb-3">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 pb-2.5">
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/20 px-2.5 py-0.5 text-xs font-black text-amber-300 ring-1 ring-amber-400/50">
                   <Sparkles className="h-3.5 w-3.5" />
                   雀卡商店
                 </span>
-                <h3 className="text-base font-black text-white">
-                  异步 3 选 1（备用 {holdCards.length}/3）
-                </h3>
+                <h3 className="text-base font-black text-white">备用 {displayHoldCount}/3</h3>
               </div>
               <p className="mt-0.5 text-xs font-medium text-slate-300">
-                {reserveFull
-                  ? '备用区已满：先点选上方新卡，再选下方待替换卡并确认'
-                  : '随时点选 1 张加入备用区；你的本回合结束后自动刷新商店'}
+                {staged
+                  ? '已选定本轮雀卡 · 点击「撤回」或将两张牌拖回原位可反悔'
+                  : '拖动上方雀卡至下方槽位即可收入或替换（也支持点选）'}
               </p>
             </div>
 
             <div className="flex shrink-0 items-center gap-2">
+              {staged && (
+                <button
+                  type="button"
+                  onClick={undoStaged}
+                  className="relative inline-flex h-[40px] items-center gap-1.5 overflow-hidden rounded-xl border-2 border-amber-300/90 bg-amber-500/20 px-4 text-xs font-black text-amber-100 shadow-[0_0_16px_rgba(251,191,36,0.35)] transition hover:bg-amber-500/30"
+                >
+                  <span
+                    className="pointer-events-none absolute inset-y-0 left-0 bg-amber-400/25 transition-all duration-75"
+                    style={{ width: `${undoPct}%` }}
+                  />
+                  <RotateCcw className="relative z-10 h-3.5 w-3.5" />
+                  <span className="relative z-10">撤回 {(remainingMs / 1000).toFixed(1)}s</span>
+                </button>
+              )}
+
               <button
                 type="button"
-                disabled={self.ap < 1}
+                disabled={self.ap < 1 || staged !== null}
                 onClick={() => {
-                  setPickedCandidate(null);
-                  setSelectedReplaceTarget(null);
+                  setSelectedTopIndex(null);
+                  setHoveredPreview(null);
                   redrawCard();
                 }}
                 className="inline-flex h-[40px] items-center gap-1.5 rounded-xl border border-amber-400/55 bg-amber-500/15 px-3.5 text-xs font-black text-amber-200 transition hover:bg-amber-500/25 disabled:cursor-not-allowed disabled:opacity-35"
@@ -223,21 +498,10 @@ export function AsyncCardShop({
                 <RefreshCw className="h-3.5 w-3.5" />
                 重抽 (1 AP)
               </button>
+
               <button
                 type="button"
-                onClick={() => {
-                  setPickedCandidate(null);
-                  setSelectedReplaceTarget(null);
-                  chooseDrawCard(CommonProto.CardId.CARD_NONE);
-                  setOpen(false);
-                }}
-                className="inline-flex h-[40px] items-center justify-center rounded-xl border border-slate-700 bg-slate-900/90 px-3.5 text-xs font-black text-slate-200 transition hover:border-slate-500 hover:text-white"
-              >
-                跳过
-              </button>
-              <button
-                type="button"
-                onClick={() => setOpen(false)}
+                onClick={closeAndCommit}
                 className="inline-flex h-[40px] items-center gap-1 rounded-xl border border-slate-700 bg-slate-900/90 px-3 text-xs font-black text-slate-300 transition hover:border-amber-400/60 hover:text-amber-200"
               >
                 <ChevronDown className="h-4 w-4" />
@@ -246,112 +510,229 @@ export function AsyncCardShop({
             </div>
           </div>
 
-          {/* 3 张候选卡 */}
-          <div className="mt-3 flex items-center justify-center gap-5">
-            {candidates.map((cid, idx) => {
-              const info = cardMap.get(cid);
-              const isPicked = pickedCandidate === cid;
+          {/* 上排：3 张商店雀卡 */}
+          <div className="mt-2.5 flex items-center justify-center gap-6">
+            {topSlots.map((slot) => {
+              const isSelected = !staged && selectedTopIndex === slot.index;
+              const isBeingDragged =
+                Boolean(dragState?.moved) && dragState?.zone === 'top' && dragState?.index === slot.index;
+              const isReverseDropTarget =
+                Boolean(dragState?.moved) &&
+                dragState?.zone === 'bottom' &&
+                staged !== null &&
+                isReverseUndoDrag(staged, 'bottom', dragState!.index, 'top', slot.index) &&
+                dragState?.hoverZone === 'top' &&
+                dragState?.hoverIndex === slot.index;
+              const showEmptyUndoSlot = slot.isSwappedOut && slot.cardId === null;
+
               return (
-                <button
-                  key={`${cid}-${idx}`}
-                  type="button"
-                  onClick={() => {
-                    if (!reserveFull) {
-                      chooseDrawCard(cid);
-                      setOpen(false);
-                    } else {
-                      setPickedCandidate(cid);
+                <div
+                  key={`top-${slot.index}`}
+                  ref={(el) => {
+                    topSlotRefs.current[slot.index] = el;
+                  }}
+                  onDragStart={(e) => e.preventDefault()}
+                  onPointerDown={(e) =>
+                    startDrag(e, 'top', slot.index, slot.cardId, slot.draggable)
+                  }
+                  onMouseEnter={() => {
+                    if (!dragState?.moved && slot.cardId !== null) {
+                      setHoveredPreview({ zone: 'top', index: slot.index, cardId: slot.cardId });
                     }
                   }}
-                  className={`group relative rounded-[12px] p-0.5 transition-all duration-150 focus:outline-none ${
-                    isPicked
-                      ? '-translate-y-1.5 scale-[1.05]'
-                      : 'hover:-translate-y-1.5 hover:scale-[1.05]'
+                  onMouseLeave={() =>
+                    setHoveredPreview((cur) =>
+                      cur?.zone === 'top' && cur.index === slot.index ? null : cur,
+                    )
+                  }
+                  className={`relative touch-none rounded-[14px] p-1 transition-all duration-150 ${
+                    isReverseDropTarget
+                      ? 'scale-105 ring-2 ring-amber-300 shadow-[0_0_24px_rgba(251,191,36,0.75)]'
+                      : isBeingDragged
+                        ? 'opacity-30'
+                        : slot.dimmed
+                          ? slot.draggable
+                            ? 'cursor-grab opacity-50 grayscale hover:opacity-75'
+                            : 'cursor-default opacity-40 grayscale'
+                          : isSelected
+                            ? '-translate-y-1.5 scale-[1.05] cursor-grab ring-2 ring-emerald-400 shadow-[0_0_22px_rgba(52,211,153,0.65)]'
+                            : 'cursor-grab hover:-translate-y-1.5 hover:scale-[1.05]'
                   }`}
                 >
-                  <SkillCardView
-                    card={info}
-                    cardId={cid}
-                    size="md"
-                    selected={isPicked}
-                    badgeText={isPicked ? '已选新卡' : undefined}
-                    badgeTone="emerald"
-                  />
-                </button>
+                  {showEmptyUndoSlot ? (
+                    <div
+                      className={`flex aspect-[5/7] w-[224px] flex-col items-center justify-center rounded-[12px] border-2 border-dashed px-3 text-center ${
+                        isReverseDropTarget
+                          ? 'border-amber-300 bg-amber-500/20 text-amber-100'
+                          : 'border-slate-600/80 bg-slate-900/70 text-slate-400'
+                      }`}
+                    >
+                      <RotateCcw className="mb-2 h-6 w-6" />
+                      <span className="text-sm font-black">
+                        {isReverseDropTarget ? '松开撤回' : '已收入备用'}
+                      </span>
+                      <span className="mt-1 text-xs font-medium opacity-80">
+                        将下方高亮牌拖回此处可撤回
+                      </span>
+                    </div>
+                  ) : (
+                    <SkillCardView
+                      card={slot.cardId !== null ? cardMap.get(slot.cardId) : undefined}
+                      cardId={slot.cardId!}
+                      size="md"
+                      selected={isSelected}
+                      badgeText={
+                        slot.isSwappedOut
+                          ? isReverseDropTarget
+                            ? '松开撤回'
+                            : '拖回撤回'
+                          : isSelected
+                            ? '点下方槽位'
+                            : undefined
+                      }
+                      badgeTone={isSelected ? 'emerald' : 'amber'}
+                    />
+                  )}
+                </div>
               );
             })}
           </div>
 
-          {/* 备用区已满时的内联替换条 */}
-          {reserveFull && (
-            <div className="relative mt-3 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-amber-500/45 bg-slate-900/90 px-3.5 py-2.5">
-              <div className="flex items-center gap-2.5">
-                {holdCards.map((oldCid, idx) => {
-                  const isTarget = selectedReplaceTarget === oldCid;
-                  return (
-                    <div
-                      key={`${oldCid}-${idx}`}
-                      className="relative"
-                      onMouseEnter={() => setHoveredReserveIdx(idx)}
-                      onMouseLeave={() => setHoveredReserveIdx((cur) => (cur === idx ? null : cur))}
-                    >
-                      <button
-                        type="button"
-                        disabled={pickedCandidate === null}
-                        onClick={() => setSelectedReplaceTarget(oldCid)}
-                        className={`rounded-[10px] p-0.5 transition ${
-                          pickedCandidate === null
-                            ? 'cursor-default opacity-80'
-                            : isTarget
-                              ? 'scale-105 ring-2 ring-rose-400'
-                              : 'hover:-translate-y-1 hover:ring-1 hover:ring-amber-300/70'
+          {/* 下排：3 个备用槽（拖至此收入或直接替换；刚换入的牌高亮可拖回） */}
+          <div className="mt-2.5 rounded-2xl border border-slate-800/90 bg-slate-900/80 px-4 py-2.5">
+            <div className="mb-1.5 flex items-center justify-between text-xs font-bold">
+              <span className="text-slate-300">我的备用雀卡</span>
+              <span className={staged ? 'text-amber-200' : 'text-slate-400'}>
+                {staged
+                  ? '高亮雀卡可拖回上方原槽位撤回'
+                  : selectedTopIndex !== null
+                    ? '请点击或拖向下方任意槽位完成放入 / 替换'
+                    : '将上方雀卡拖入空槽或覆盖已有雀卡（悬停可放大预览）'}
+              </span>
+            </div>
+
+            <div className="flex items-center justify-center gap-8">
+              {bottomSlots.map((slot) => {
+                const isBeingDragged =
+                  Boolean(dragState?.moved) &&
+                  dragState?.zone === 'bottom' &&
+                  dragState?.index === slot.index;
+                const isDropTarget =
+                  Boolean(dragState?.moved) &&
+                  dragState?.zone === 'top' &&
+                  !staged &&
+                  dragState?.hoverZone === 'bottom' &&
+                  dragState?.hoverIndex === slot.index;
+                const isReverseDropTarget =
+                  Boolean(dragState?.moved) &&
+                  dragState?.zone === 'top' &&
+                  staged !== null &&
+                  isReverseUndoDrag(staged, 'top', dragState!.index, 'bottom', slot.index) &&
+                  dragState?.hoverZone === 'bottom' &&
+                  dragState?.hoverIndex === slot.index;
+                const clickableForTapSwap = !staged && selectedTopIndex !== null;
+
+                return (
+                  <div
+                    key={`bottom-${slot.index}`}
+                    ref={(el) => {
+                      bottomSlotRefs.current[slot.index] = el;
+                    }}
+                    onDragStart={(e) => e.preventDefault()}
+                    onClick={() => {
+                      if (!isDragging && clickableForTapSwap) {
+                        stageSwap(selectedTopIndex!, slot.index);
+                      }
+                    }}
+                    onPointerDown={(e) => {
+                      if (slot.draggable) {
+                        startDrag(e, 'bottom', slot.index, slot.cardId, true);
+                      } else if (clickableForTapSwap && slot.cardId !== null) {
+                        startDrag(e, 'bottom', slot.index, slot.cardId, false, true);
+                      }
+                    }}
+                    onMouseEnter={() => {
+                      if (!dragState?.moved && slot.cardId !== null) {
+                        setHoveredPreview({
+                          zone: 'bottom',
+                          index: slot.index,
+                          cardId: slot.cardId,
+                        });
+                      }
+                    }}
+                    onMouseLeave={() =>
+                      setHoveredPreview((cur) =>
+                        cur?.zone === 'bottom' && cur.index === slot.index ? null : cur,
+                      )
+                    }
+                    className={`relative touch-none rounded-[12px] p-0.5 transition-all duration-150 ${
+                      isBeingDragged
+                        ? 'opacity-30'
+                        : isDropTarget || isReverseDropTarget
+                          ? '-translate-y-1 scale-105 ring-2 ring-emerald-300 shadow-[0_0_24px_rgba(52,211,153,0.75)]'
+                          : slot.highlighted
+                            ? '-translate-y-1 scale-105 cursor-grab ring-2 ring-amber-300 shadow-[0_0_26px_rgba(251,191,36,0.85)]'
+                            : clickableForTapSwap
+                              ? 'cursor-pointer ring-1 ring-emerald-400/60 hover:-translate-y-1 hover:ring-2 hover:ring-emerald-300'
+                              : 'cursor-default'
+                    }`}
+                  >
+                    {slot.cardId === null ? (
+                      <div
+                        className={`flex aspect-[5/7] w-[76px] flex-col items-center justify-center rounded-[10px] border-2 border-dashed text-xs font-black ${
+                          isDropTarget
+                            ? 'border-emerald-300 bg-emerald-500/20 text-emerald-100'
+                            : clickableForTapSwap
+                              ? 'border-emerald-400/70 bg-emerald-500/10 text-emerald-200'
+                              : 'border-slate-700/80 bg-slate-950/60 text-slate-500'
                         }`}
                       >
-                        <SkillCardView
-                          card={cardMap.get(oldCid)}
-                          cardId={oldCid}
-                          size="xs"
-                          selected={isTarget}
-                          badgeText={isTarget ? '替换' : undefined}
-                          badgeTone="rose"
-                        />
-                      </button>
-                    </div>
-                  );
-                })}
-              </div>
+                        <span>{isDropTarget ? '松开收入' : '空槽'}</span>
+                      </div>
+                    ) : (
+                      <SkillCardView
+                        card={cardMap.get(slot.cardId)}
+                        cardId={slot.cardId}
+                        size="xs"
+                        selected={slot.highlighted || isDropTarget}
+                        badgeText={
+                          isDropTarget
+                            ? '松开替换'
+                            : isReverseDropTarget
+                              ? '松开撤回'
+                              : slot.highlighted
+                                ? '刚换入'
+                                : undefined
+                        }
+                        badgeTone={isDropTarget ? 'emerald' : 'amber'}
+                      />
+                    )}
+                  </div>
+                );
+              })}
+            </div>
+          </div>
 
-              <div className="flex flex-1 flex-col items-end justify-center gap-1.5">
-                <span className="text-right text-xs font-bold text-amber-200">
-                  {pickedCandidate === null
-                    ? '先在上方选择 1 张新卡'
-                    : selectedReplaceTarget === null
-                      ? `已选【${cardMap.get(pickedCandidate)?.name ?? '新卡'}】，请点选左侧待替换卡`
-                      : `将用【${cardMap.get(pickedCandidate)?.name ?? '新卡'}】替换【${cardMap.get(selectedReplaceTarget)?.name ?? '旧卡'}】`}
-                </span>
-                <button
-                  type="button"
-                  disabled={pickedCandidate === null || selectedReplaceTarget === null}
-                  onClick={() => {
-                    if (pickedCandidate === null || selectedReplaceTarget === null) return;
-                    chooseDrawCard(pickedCandidate, selectedReplaceTarget);
-                    setPickedCandidate(null);
-                    setSelectedReplaceTarget(null);
-                    setOpen(false);
-                  }}
-                  className="inline-flex h-[38px] items-center justify-center rounded-xl bg-amber-400 px-5 text-xs font-black text-slate-950 transition hover:bg-amber-300 disabled:cursor-not-allowed disabled:opacity-35"
-                >
-                  确认替换
-                </button>
-              </div>
-
-              {hoveredOldCid !== null && (
-                <div className="pointer-events-none absolute bottom-full left-4 z-40 mb-2 rounded-2xl border-2 border-amber-300/75 bg-slate-950/95 p-1.5 shadow-2xl backdrop-blur-xl">
-                  <SkillCardView card={cardMap.get(hoveredOldCid)} cardId={hoveredOldCid} size="sm" />
-                </div>
-              )}
+          {/* 悬停预览完整卡面（仅非拖拽态显示，且仅针对下方小卡） */}
+          {!dragState?.moved && hoveredPreview?.zone === 'bottom' && (
+            <div className="pointer-events-none absolute bottom-full left-1/2 z-40 mb-3 -translate-x-1/2 rounded-2xl border-2 border-amber-300/80 bg-slate-950/95 p-2 shadow-2xl backdrop-blur-xl">
+              <SkillCardView
+                card={cardMap.get(hoveredPreview.cardId)}
+                cardId={hoveredPreview.cardId}
+                size="md"
+              />
             </div>
           )}
+        </div>
+      )}
+
+      {/* 跟手拖拽浮层 */}
+      {dragState?.moved && (
+        <div
+          style={{ left: `${dragState.curX}px`, top: `${dragState.curY}px` }}
+          className="pointer-events-none fixed z-[90] -translate-x-1/2 -translate-y-1/2 rotate-2 scale-105 opacity-95 drop-shadow-[0_24px_40px_rgba(0,0,0,0.85)]"
+        >
+          <SkillCardView card={cardMap.get(dragState.cardId)} cardId={dragState.cardId} size="sm" />
         </div>
       )}
     </>

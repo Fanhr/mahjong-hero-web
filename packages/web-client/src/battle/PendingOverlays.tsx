@@ -136,14 +136,14 @@ export function PendingOverlays({
                 <Sparkles className="h-5 w-5" />
                 {tutorialGuide
                   ? `抽卡阶段：选择 1 张技能卡加入备用区（${self.holdCards.length}/3）`
-                  : `抽卡兜底：选择 1 张技能卡加入备用区（${self.holdCards.length}/3）`}
+                  : `选择 1 张雀卡加入备用区（${self.holdCards.length}/3）`}
               </h3>
               <p className="mt-1 text-base text-slate-300">
                 {tutorialGuide
                   ? tutorialGuide.coachText
                   : reserveFull
                     ? '备用区已满：先点选上方新卡，再悬停阅读下方备用卡卡面并点选待替换卡，最后点击「确认替换」'
-                    : '下轮可在对手回合通过「雀卡商店」提前选卡，轮到你直进技能阶段'}
+                    : '选择 1 张心仪的雀卡加入备用区'}
               </p>
             </div>
             <div className="flex items-center gap-3">

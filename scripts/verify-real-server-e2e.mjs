@@ -635,7 +635,8 @@ async function runFormalAsyncDrawTest(wsUrl) {
     assert.equal(dealerAfterPick.self.asyncDrawCandidates.length, 0);
     assert.equal(dealerAfterPick.self.holdCards[0], dealerPick);
 
-    // 6. 推进 0 号玩家结束技能阶段 -> 切牌，同时他家若触发鸣牌自动过
+    // 5.5 2 号玩家（备用区当前 0 张 -> 先入 1 张 -> 等下轮再测 replaceTarget? 先测 1 号玩家回合中直接替换已持有的 1 张！）
+    // 先把 0 号玩家推进结束回合，0 号玩家回合末会刷新新 3 张候选
     dealerCli.sendAction({ endSkillPhase: GameActionProto.EndSkillPhaseAction.create({}) });
 
     const dealerDiscardSync = await waitFor(
@@ -704,8 +705,35 @@ async function runFormalAsyncDrawTest(wsUrl) {
     assert.equal(dealerNextOffer.self.asyncDrawCandidates.length, 3);
     assert.equal(dealerNextOffer.self.asyncDrawDone, false);
 
+    // 6. 验证备用区未满（仅 1 张）时也可拖拽指定 replaceTarget 直接原子替换
+    const dealerOldCard = dealerNextOffer.self.holdCards[0];
+    const dealerReplacePick = dealerNextOffer.self.asyncDrawCandidates[0];
+    const replaceSeq = dealerCli.sendAction({
+      chooseDrawCard: GameActionProto.ChooseDrawCardAction.create({
+        chosen: dealerReplacePick,
+        replaceTarget: dealerOldCard,
+      }),
+    });
+    const replaceAck = await waitFor(
+      dealerCli,
+      () => (ackQueue.get(dealerCli) ?? []).find((a) => a.seq === replaceSeq) ?? null,
+      5000,
+      'dealer explicit replaceTarget when reserve size is 1',
+    );
+    assert.equal(replaceAck.code, CommonProto.ErrorCode.ERR_OK, '备用区未满时显式 replaceTarget 必须成功');
+    const dealerAfterReplace = await waitFor(
+      dealerCli,
+      () => {
+        const s = latestSync.get(dealerCli);
+        return s?.self?.asyncDrawDone && s.self.holdCards[0] === dealerReplacePick ? s : null;
+      },
+      5000,
+      'dealer holdCards replaced atomically',
+    );
+    assert.equal(dealerAfterReplace.self.holdCards.length, 1, '替换后备用区仍为 1 张，不额外占槽');
+
     console.log(
-      '[Test D] PASS! 正式局非阻塞常驻异步商店全链路验证通过（75HP / 无强弹直进技能 / 对手回合选卡 / 1AP重抽 / 技能阶段即时选卡同步playableCards / 自己回合末刷新商店）',
+      '[Test D] PASS! 正式局非阻塞常驻异步商店全链路验证通过（75HP / 无强弹直进技能 / 对手回合选卡 / 1AP重抽 / 技能阶段即时选卡同步playableCards / 自己回合末刷新商店 / 未满3张也可显式替换）',
     );
   } finally {
     for (const cli of clients) cli.close();
