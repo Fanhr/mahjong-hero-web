@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import { CommonProto, formatX10, GameStateProto, windName } from '@mahjong-web/shared';
-import { BACKGROUNDS, BATTLE_UI, getTileBackArt } from '../assets/assetMap.js';
+import { BACKGROUNDS, BATTLE_UI } from '../assets/assetMap.js';
 import type { DiscardAnimEvent } from '../store/gameStore.js';
 import { calcMeldStripLayout, MELD_GAP_PX, MELD_SIDEWAYS_H, MELD_SIDEWAYS_W, MELD_UPRIGHT_H, MELD_UPRIGHT_W, type MeldRailSide } from './meldLayout.js';
 import { calcDiscardGridCoord, calcRiverScale, layoutDiscardRiver } from './riverLayout.js';
@@ -85,11 +85,13 @@ function TableMeldZone({
         gap: `${MELD_GAP_PX}px`,
         transform: layout.scale < 1 ? `scale(${layout.scale.toFixed(3)})` : undefined,
         transformOrigin,
+        transformStyle: 'preserve-3d',
       }}
     >
       {layout.melds.map((m, mi) => (
         <div
           key={mi}
+          style={{ transformStyle: 'preserve-3d' }}
           className={`flex ${meldFlexClass} rounded-[4px] bg-black/30 p-[2px] shadow-[0_3px_8px_rgba(0,0,0,0.45)] ring-1 ring-[#d4a55a]/35`}
         >
           {m.tiles.map((mt, ti) => {
@@ -111,14 +113,15 @@ function TableMeldZone({
               <div
                 key={`${mt.tile.tileId}-${ti}`}
                 className="flex shrink-0 items-center justify-center overflow-visible"
-                style={{ width: `${boxW}px`, height: `${boxH}px` }}
+                style={{ width: `${boxW}px`, height: `${boxH}px`, transformStyle: 'preserve-3d' }}
               >
-                <div className={tileRotationClass(mt.sideways)}>
+                <div className={tileRotationClass(mt.sideways)} style={{ transformStyle: 'preserve-3d' }}>
                   <TileSprite
                     tile={mt.tile}
                     faceDown={mt.faceDown}
                     size="xs"
                     variant="flat"
+                    extruded3d
                     compact={false}
                   />
                 </div>
@@ -131,7 +134,7 @@ function TableMeldZone({
   );
 }
 
-/** 渲染对手立牌牌背列（三家全部复用高清 512x640 爱麻鹅牌背贴图，旋转排版且边缘锐利无模糊） */
+/** 渲染真实 CSS 3D 立牌棱柱（双层翡翠玉背+象牙白瓷面，自带顶盖、四面立壁与桌面阴影） */
 function OpponentHandWall({
   count,
   side,
@@ -143,35 +146,81 @@ function OpponentHandWall({
 }) {
   if (eliminated) {
     return (
-      <div className="rounded-full border border-slate-500/60 bg-slate-950/70 px-3 py-1 text-[11px] font-black tracking-wider text-slate-300 shadow">
+      <div className="rounded-full border border-slate-500/60 bg-slate-950/80 px-3 py-1 text-[11px] font-black tracking-wider text-slate-300 shadow">
         已淘汰
       </div>
     );
   }
   const clamped = Math.max(0, Math.min(14, count));
-  const backSrc = getTileBackArt();
+  const H = 22;
 
   if (side === 'left' || side === 'right') {
-    const rotClass = side === 'left' ? 'rotate-90' : '-rotate-90';
+    const isLeft = side === 'left';
     return (
-      <div className="flex flex-col items-center">
+      <div className="flex flex-col items-center gap-[1px]" style={{ transformStyle: 'preserve-3d' }}>
         {Array.from({ length: clamped }).map((_, i) => (
           <div
             key={i}
-            className="flex h-[25px] w-[38px] items-center justify-center"
+            className="relative h-[22px] w-[16px] shrink-0"
+            style={{ transformStyle: 'preserve-3d' }}
           >
-            <div className={`relative ${rotClass} h-[37px] w-[28px] shrink-0`}>
-              <span
-                aria-hidden
-                className="pointer-events-none absolute inset-x-[9%] inset-y-[5%] translate-y-[2px] rounded-[12%] bg-gradient-to-b from-[#69ad9b] to-[#235044] shadow-[0_2px_4px_rgba(0,0,0,0.58)]"
-              />
-              <img
-                src={backSrc}
-                alt=""
-                draggable={false}
-                className="relative z-10 h-full w-full object-contain contrast-[1.06] drop-shadow-[0_1px_1px_rgba(0,0,0,0.4)]"
-              />
-            </div>
+            {/* 桌面投影 */}
+            <span
+              aria-hidden
+              className="absolute inset-0 bg-black/55 blur-[2px]"
+              style={{ transform: `translate3d(${isLeft ? -3 : 3}px, 3px, 0px)` }}
+            />
+            {/* 立牌顶盖（外侧翡翠玉 + 内侧象牙白） */}
+            <span
+              aria-hidden
+              className="absolute inset-0 rounded-[2px]"
+              style={{
+                transform: `translateZ(${H}px)`,
+                background: isLeft
+                  ? 'linear-gradient(90deg, #ede5d3 0%, #d8ccb2 42%, #3ca082 46%, #1f644f 100%)'
+                  : 'linear-gradient(270deg, #ede5d3 0%, #d8ccb2 42%, #3ca082 46%, #1f644f 100%)',
+                boxShadow: 'inset 0 0 0 0.8px rgba(10,32,25,0.5), inset 0 1px 0 rgba(255,255,255,0.45)',
+              }}
+            />
+            {/* 朝向桌面内侧的翡翠玉背立壁 */}
+            <span
+              aria-hidden
+              className="absolute inset-y-0"
+              style={
+                isLeft
+                  ? {
+                      right: 0,
+                      width: `${H}px`,
+                      transformOrigin: 'right center',
+                      transform: 'rotateY(90deg)',
+                      background: 'linear-gradient(270deg, #134033 0%, #2b8368 68%, #47ac8e 100%)',
+                      borderTop: '1px solid rgba(255,255,255,0.16)',
+                      borderBottom: '1px solid rgba(0,0,0,0.45)',
+                    }
+                  : {
+                      left: 0,
+                      width: `${H}px`,
+                      transformOrigin: 'left center',
+                      transform: 'rotateY(-90deg)',
+                      background: 'linear-gradient(90deg, #134033 0%, #2b8368 68%, #47ac8e 100%)',
+                      borderTop: '1px solid rgba(255,255,255,0.16)',
+                      borderBottom: '1px solid rgba(0,0,0,0.45)',
+                    }
+              }
+            />
+            {/* 底部南向侧壁（朝向镜头下方） */}
+            <span
+              aria-hidden
+              className="absolute inset-x-0 bottom-0"
+              style={{
+                height: `${H}px`,
+                transformOrigin: 'bottom center',
+                transform: 'rotateX(-90deg)',
+                background: isLeft
+                  ? 'linear-gradient(90deg, #d7cbb0 0%, #bfb195 42%, #236e58 46%, #144335 100%)'
+                  : 'linear-gradient(270deg, #d7cbb0 0%, #bfb195 42%, #236e58 46%, #144335 100%)',
+              }}
+            />
           </div>
         ))}
       </div>
@@ -179,22 +228,150 @@ function OpponentHandWall({
   }
 
   return (
-    <div className="flex items-center justify-center">
+    <div className="flex items-center justify-center gap-[1px]" style={{ transformStyle: 'preserve-3d' }}>
       {Array.from({ length: clamped }).map((_, i) => (
-        <div key={i} className="relative -mx-[2.1px] h-[40px] w-[30px] shrink-0 rotate-180">
+        <div
+          key={i}
+          className="relative h-[16px] w-[24px] shrink-0"
+          style={{ transformStyle: 'preserve-3d' }}
+        >
+          {/* 桌面投影 */}
           <span
             aria-hidden
-            className="pointer-events-none absolute inset-x-[9%] inset-y-[5%] -translate-y-[2px] rounded-[12%] bg-gradient-to-t from-[#69ad9b] to-[#235044] shadow-[0_-2px_4px_rgba(0,0,0,0.58)]"
+            className="absolute inset-0 bg-black/55 blur-[2px]"
+            style={{ transform: 'translate3d(0px, 4px, 0px)' }}
           />
-          <img
-            src={backSrc}
-            alt=""
-            draggable={false}
-            className="relative z-10 h-full w-full object-contain contrast-[1.06] drop-shadow-[0_2px_3px_rgba(0,0,0,0.5)]"
+          {/* 顶盖（外远象牙白 + 近镜翡翠玉） */}
+          <span
+            aria-hidden
+            className="absolute inset-0 rounded-[2px]"
+            style={{
+              transform: `translateZ(${H}px)`,
+              background:
+                'linear-gradient(180deg, #f3ecdc 0%, #d8ccb2 42%, #3ca082 46%, #1d614d 100%)',
+              boxShadow: 'inset 0 0 0 0.8px rgba(10,32,25,0.5), inset 0 1px 0 rgba(255,255,255,0.5)',
+            }}
+          />
+          {/* 面向镜头的翡翠玉背立壁 */}
+          <span
+            aria-hidden
+            className="absolute inset-x-0 bottom-0"
+            style={{
+              height: `${H}px`,
+              transformOrigin: 'bottom center',
+              transform: 'rotateX(-90deg)',
+              background: 'linear-gradient(180deg, #43a688 0%, #24725a 55%, #123b2f 100%)',
+              borderLeft: '1px solid rgba(255,255,255,0.16)',
+              borderRight: '1px solid rgba(0,0,0,0.45)',
+            }}
           />
         </div>
       ))}
     </div>
+  );
+}
+
+/**
+ * 四面双层 3D 牌山（根据 wallRemaining 动态消减，增强真实牌桌前坐席的立体层次感）
+ */
+function TableTileWalls3D({ wallRemaining }: { wallRemaining: number }) {
+  const maxStacks = 44; // top 12 + bottom 12 + left 10 + right 10
+  const totalStacks = Math.max(0, Math.min(maxStacks, Math.ceil(wallRemaining / 2)));
+  const topStacks = Math.min(12, Math.max(0, totalStacks - 32));
+  const leftStacks = Math.min(10, Math.max(0, totalStacks - 22));
+  const rightStacks = Math.min(10, Math.max(0, totalStacks - 12));
+  const bottomStacks = Math.min(12, Math.max(0, totalStacks));
+  const WALL_H = 14;
+  const WALL_THICK = 22;
+
+  const renderHWall = (stacks: number, className: string) => {
+    if (stacks <= 0) return null;
+    const len = stacks * 24;
+    return (
+      <div
+        className={`pointer-events-none absolute z-[6] ${className}`}
+        style={{ width: `${len}px`, height: `${WALL_THICK}px`, transformStyle: 'preserve-3d' }}
+      >
+        <span
+          aria-hidden
+          className="absolute inset-0 bg-black/55 blur-[2.5px]"
+          style={{ transform: 'translate3d(2px, 4px, 0px)' }}
+        />
+        <span
+          aria-hidden
+          className="mh-tile-wall-top-h absolute inset-0 rounded-[2px] ring-1 ring-[#0d2e24]/60"
+          style={{ transform: `translateZ(${WALL_H}px)` }}
+        />
+        <span
+          aria-hidden
+          className="mh-tile-wall-side-h absolute inset-x-0 bottom-0"
+          style={{
+            height: `${WALL_H}px`,
+            transformOrigin: 'bottom center',
+            transform: 'rotateX(-90deg)',
+          }}
+        />
+      </div>
+    );
+  };
+
+  const renderVWall = (stacks: number, side: 'left' | 'right', className: string) => {
+    if (stacks <= 0) return null;
+    const len = stacks * 24;
+    return (
+      <div
+        className={`pointer-events-none absolute z-[6] ${className}`}
+        style={{ width: `${WALL_THICK}px`, height: `${len}px`, transformStyle: 'preserve-3d' }}
+      >
+        <span
+          aria-hidden
+          className="absolute inset-0 bg-black/55 blur-[2.5px]"
+          style={{ transform: `translate3d(${side === 'left' ? -2 : 2}px, 3px, 0px)` }}
+        />
+        <span
+          aria-hidden
+          className="mh-tile-wall-top-v absolute inset-0 rounded-[2px] ring-1 ring-[#0d2e24]/60"
+          style={{ transform: `translateZ(${WALL_H}px)` }}
+        />
+        <span
+          aria-hidden
+          className="mh-tile-wall-side-v absolute inset-y-0"
+          style={
+            side === 'left'
+              ? {
+                  right: 0,
+                  width: `${WALL_H}px`,
+                  transformOrigin: 'right center',
+                  transform: 'rotateY(90deg)',
+                }
+              : {
+                  left: 0,
+                  width: `${WALL_H}px`,
+                  transformOrigin: 'left center',
+                  transform: 'rotateY(-90deg)',
+                }
+          }
+        />
+        <span
+          aria-hidden
+          className="mh-tile-wall-side-h absolute inset-x-0 bottom-0"
+          style={{
+            height: `${WALL_H}px`,
+            transformOrigin: 'bottom center',
+            transform: 'rotateX(-90deg)',
+          }}
+        />
+      </div>
+    );
+  };
+
+  return (
+    <>
+      {renderHWall(topStacks, 'top-[13.5%] left-1/2 -translate-x-1/2')}
+      {renderHWall(bottomStacks, 'bottom-[13.5%] left-1/2 -translate-x-1/2')}
+      {renderVWall(leftStacks, 'left', 'left-[12.6%] top-1/2 -translate-y-1/2')}
+      {renderVWall(rightStacks, 'right', 'right-[12.6%] top-1/2 -translate-y-1/2')}
+    </>
   );
 }
 
@@ -388,16 +565,28 @@ export function MahjongTable25D({ stateSync, countdownSec, activeDiscardAnim = n
   return (
     <div
       className="relative flex h-full w-full items-center justify-center overflow-visible"
-      style={{ perspective: '1250px' }}
+      style={{ perspective: '1080px' }}
     >
-      {/* 2.5D 倾斜实木翡翠麻将桌盘面（方案 A 学院竹影红木铜角高精桌面） */}
+      {/* 3D 倾斜实木翡翠麻将桌盘面（加深倾角至 25° + 前沿实体红木桌裙厚度） */}
       <div
-        className="relative h-[590px] w-[820px] shrink-0 rounded-2xl shadow-[0_38px_76px_rgba(0,0,0,0.9),0_0_0_2px_rgba(201,155,86,0.35)]"
+        className="relative h-[590px] w-[820px] shrink-0 rounded-2xl shadow-[0_42px_84px_rgba(0,0,0,0.92),0_0_0_2px_rgba(201,155,86,0.35)]"
         style={{
-          transform: 'rotateX(17deg) scale(1.10) translateY(-24px)',
+          transform: 'rotateX(25deg) scale(1.09) translateY(-18px)',
           transformStyle: 'preserve-3d',
         }}
       >
+        {/* 实体红木桌前沿厚度侧裙（rotateX(-90deg) 向桌面下方延伸 28px） */}
+        <div
+          aria-hidden
+          className="pointer-events-none absolute inset-x-[8px] top-full h-[28px] rounded-b-lg"
+          style={{
+            transformOrigin: 'top center',
+            transform: 'rotateX(-90deg)',
+            background:
+              'linear-gradient(180deg, #5d331d 0%, #3d1f11 45%, #231109 86%, #c99b56 88%, #8b6530 100%)',
+            boxShadow: '0 24px 48px rgba(0,0,0,0.92)',
+          }}
+        />
         {/* 方案 A 俯视实木翡翠竹影牌桌贴图 */}
         <img
           src={BACKGROUNDS.tabletopConceptA}
@@ -414,10 +603,14 @@ export function MahjongTable25D({ stateSync, countdownSec, activeDiscardAnim = n
           }}
         />
 
+        {/* 四面双层 3D 牌山 */}
+        <TableTileWalls3D wallRemaining={stateSync.wallRemaining} />
+
         {/* ============ 1. 对家（上）立牌背 & 右手侧（左上角）副露区 ============ */}
         {acrossOpp && (
           <>
             <div
+              style={{ transformStyle: 'preserve-3d' }}
               className={`absolute top-[3.5%] z-10 transition-all duration-200 ${
                 acrossOpp.melds.length > 0 ? 'right-[12%]' : 'left-1/2 -translate-x-1/2'
               }`}
@@ -425,7 +618,7 @@ export function MahjongTable25D({ stateSync, countdownSec, activeDiscardAnim = n
               <OpponentHandWall count={acrossOpp.handCount} side="top" eliminated={acrossOpp.eliminated} />
             </div>
             {acrossOpp.melds.length > 0 && (
-              <div className="absolute left-[12%] top-[3.5%] z-10">
+              <div className="absolute left-[12%] top-[3.5%] z-10" style={{ transformStyle: 'preserve-3d' }}>
                 <TableMeldZone melds={acrossOpp.melds} ownerSeat={acrossOpp.seat} side="top" />
               </div>
             )}
@@ -436,6 +629,7 @@ export function MahjongTable25D({ stateSync, countdownSec, activeDiscardAnim = n
         {leftOpp && (
           <>
             <div
+              style={{ transformStyle: 'preserve-3d' }}
               className={`absolute left-[4.5%] z-10 transition-all duration-200 ${
                 leftOpp.melds.length > 0 ? 'top-[12%]' : 'top-1/2 -translate-y-1/2'
               }`}
@@ -443,7 +637,7 @@ export function MahjongTable25D({ stateSync, countdownSec, activeDiscardAnim = n
               <OpponentHandWall count={leftOpp.handCount} side="left" eliminated={leftOpp.eliminated} />
             </div>
             {leftOpp.melds.length > 0 && (
-              <div className="absolute bottom-[11%] left-[4.5%] z-10">
+              <div className="absolute bottom-[11%] left-[4.5%] z-10" style={{ transformStyle: 'preserve-3d' }}>
                 <TableMeldZone melds={leftOpp.melds} ownerSeat={leftOpp.seat} side="left" />
               </div>
             )}
@@ -454,6 +648,7 @@ export function MahjongTable25D({ stateSync, countdownSec, activeDiscardAnim = n
         {rightOpp && (
           <>
             <div
+              style={{ transformStyle: 'preserve-3d' }}
               className={`absolute right-[4.5%] z-10 transition-all duration-200 ${
                 rightOpp.melds.length > 0 ? 'bottom-[12%]' : 'top-1/2 -translate-y-1/2'
               }`}
@@ -461,7 +656,7 @@ export function MahjongTable25D({ stateSync, countdownSec, activeDiscardAnim = n
               <OpponentHandWall count={rightOpp.handCount} side="right" eliminated={rightOpp.eliminated} />
             </div>
             {rightOpp.melds.length > 0 && (
-              <div className="absolute right-[4.5%] top-[11%] z-10">
+              <div className="absolute right-[4.5%] top-[11%] z-10" style={{ transformStyle: 'preserve-3d' }}>
                 <TableMeldZone melds={rightOpp.melds} ownerSeat={rightOpp.seat} side="right" />
               </div>
             )}
@@ -475,15 +670,16 @@ export function MahjongTable25D({ stateSync, countdownSec, activeDiscardAnim = n
             right: `calc(50% - ${RIVER_HALF_6}px)`,
             transform: `scale(${acrossScale})`,
             transformOrigin: `calc(100% - ${RIVER_HALF_6}px) 100%`,
+            transformStyle: 'preserve-3d',
           }}
         >
           {acrossRows.map((row) => (
-            <div key={row.rowIndex} className="flex flex-row-reverse">
+            <div key={row.rowIndex} className="flex flex-row-reverse" style={{ transformStyle: 'preserve-3d' }}>
               {row.tiles.map(({ tile, flatIndex }) => {
                 const isLast = flatIndex === acrossTiles.length - 1 && acrossTurn;
                 return (
-                  <div key={`${tile.tileId}-${flatIndex}`} className="rotate-180">
-                    <TileSprite tile={tile} size="river" variant="flat" isLatest={Boolean(isLast)} />
+                  <div key={`${tile.tileId}-${flatIndex}`} className="rotate-180" style={{ transformStyle: 'preserve-3d' }}>
+                    <TileSprite tile={tile} size="river" variant="flat" extruded3d isLatest={Boolean(isLast)} />
                   </div>
                 );
               })}
@@ -498,22 +694,25 @@ export function MahjongTable25D({ stateSync, countdownSec, activeDiscardAnim = n
             top: `calc(50% - ${SIDE_HALF_6}px)`,
             transform: `scale(${leftScale})`,
             transformOrigin: `100% ${SIDE_HALF_6}px`,
+            transformStyle: 'preserve-3d',
           }}
         >
           {leftRows.map((row) => (
-            <div key={row.rowIndex} className="flex flex-col">
+            <div key={row.rowIndex} className="flex flex-col" style={{ transformStyle: 'preserve-3d' }}>
               {row.tiles.map(({ tile, flatIndex }) => {
                 const isLast = flatIndex === leftTiles.length - 1 && leftTurn;
                 return (
                   <div
                     key={`${tile.tileId}-${flatIndex}`}
                     className="flex h-[26px] w-[37px] items-center justify-center"
+                    style={{ transformStyle: 'preserve-3d' }}
                   >
-                    <div className="rotate-90">
+                    <div className="rotate-90" style={{ transformStyle: 'preserve-3d' }}>
                       <TileSprite
                         tile={tile}
                         size="river"
                         variant="flat"
+                        extruded3d
                         compact={false}
                         isLatest={Boolean(isLast)}
                       />
@@ -532,22 +731,25 @@ export function MahjongTable25D({ stateSync, countdownSec, activeDiscardAnim = n
             bottom: `calc(50% - ${SIDE_HALF_6}px)`,
             transform: `scale(${rightScale})`,
             transformOrigin: `0% calc(100% - ${SIDE_HALF_6}px)`,
+            transformStyle: 'preserve-3d',
           }}
         >
           {rightRows.map((row) => (
-            <div key={row.rowIndex} className="flex flex-col-reverse">
+            <div key={row.rowIndex} className="flex flex-col-reverse" style={{ transformStyle: 'preserve-3d' }}>
               {row.tiles.map(({ tile, flatIndex }) => {
                 const isLast = flatIndex === rightTiles.length - 1 && rightTurn;
                 return (
                   <div
                     key={`${tile.tileId}-${flatIndex}`}
                     className="flex h-[26px] w-[37px] items-center justify-center"
+                    style={{ transformStyle: 'preserve-3d' }}
                   >
-                    <div className="-rotate-90">
+                    <div className="-rotate-90" style={{ transformStyle: 'preserve-3d' }}>
                       <TileSprite
                         tile={tile}
                         size="river"
                         variant="flat"
+                        extruded3d
                         compact={false}
                         isLatest={Boolean(isLast)}
                       />
@@ -566,10 +768,11 @@ export function MahjongTable25D({ stateSync, countdownSec, activeDiscardAnim = n
             left: `calc(50% - ${RIVER_HALF_6}px)`,
             transform: `scale(${selfScale})`,
             transformOrigin: `${RIVER_HALF_6}px 0px`,
+            transformStyle: 'preserve-3d',
           }}
         >
           {selfRows.map((row) => (
-            <div key={row.rowIndex} className="flex">
+            <div key={row.rowIndex} className="flex" style={{ transformStyle: 'preserve-3d' }}>
               {row.tiles.map(({ tile, flatIndex }) => {
                 const isLast = flatIndex === selfTiles.length - 1 && selfTurn;
                 return (
@@ -578,6 +781,7 @@ export function MahjongTable25D({ stateSync, countdownSec, activeDiscardAnim = n
                     tile={tile}
                     size="river"
                     variant="flat"
+                    extruded3d
                     isLatest={isLast}
                   />
                 );
@@ -588,13 +792,16 @@ export function MahjongTable25D({ stateSync, countdownSec, activeDiscardAnim = n
 
         {/* ============ 8. 自家副露（绿呢内侧右下角，向左展开，严守 12% 角落安全边距） ============ */}
         {self.melds.length > 0 && (
-          <div className="absolute bottom-[3.5%] right-[12%] z-10">
+          <div className="absolute bottom-[3.5%] right-[12%] z-10" style={{ transformStyle: 'preserve-3d' }}>
             <TableMeldZone melds={self.melds} ownerSeat={self.seat} side="bottom" />
           </div>
         )}
 
-        {/* ============ 9. 正中古铜黑曜石电子风盘（方案 A 抠图铜角外框） ============ */}
-        <div className="absolute left-1/2 top-1/2 z-20 flex h-[25%] w-[21%] min-h-[132px] min-w-[136px] -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center">
+        {/* ============ 9. 正中古铜黑曜石电子风盘（方案 A 抠图铜角外框 + 3D 微微凸起） ============ */}
+        <div
+          style={{ transform: 'translate(-50%, -50%) translateZ(6px)' }}
+          className="absolute left-1/2 top-1/2 z-20 flex h-[25%] w-[21%] min-h-[132px] min-w-[136px] flex-col items-center justify-center"
+        >
           <img
             src={BATTLE_UI.compassBezel}
             alt=""

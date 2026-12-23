@@ -10,10 +10,15 @@ import {
   Wrench,
   Zap,
 } from 'lucide-react';
-import { BACKGROUNDS, getHeroArt } from '../assets/assetMap.js';
+import { BACKGROUNDS, getHeroArt, P5_UI } from '../assets/assetMap.js';
 import { IS_DEV_TOOLS_ENABLED } from '../config/env.js';
 import { MENU_STAGE_PROFILE } from '../layout/stageLayout.js';
 import { StageViewport } from '../layout/StageViewport.js';
+import {
+  P5_CLIP_RIBBON,
+  P5_PANEL_FRAME,
+  P5_PRIMARY_CTA,
+} from '../styles/p5Theme.js';
 import { useGameStore } from '../store/gameStore.js';
 
 export function LoginScreen() {
@@ -60,13 +65,20 @@ export function LoginScreen() {
       stageClassName="bg-slate-950 text-slate-100 select-none"
     >
     <div className="relative flex h-full w-full items-center justify-center overflow-hidden bg-slate-950">
-      {/* Reused KPL Academy School Gate Background */}
+      {/* Reused KPL Academy School Gate Background + P5R Halftone Framing */}
       <img
         src={BACKGROUNDS.login}
         alt="麻神力攻学院校门"
         className="pointer-events-none absolute inset-0 h-full w-full object-cover object-center opacity-55"
       />
-      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-slate-950 via-slate-950/60 to-slate-950/35" />
+      <img
+        src={P5_UI.loadingBg}
+        alt=""
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-55"
+      />
+      <div className="p5-halftone-crimson pointer-events-none absolute inset-0 opacity-45" />
+      <div className="pointer-events-none absolute inset-0 bg-gradient-to-t from-[#090609] via-[#090609]/45 to-[#090609]/30" />
 
       {/* Top right Dev button */}
       {IS_DEV_TOOLS_ENABLED && (
@@ -87,21 +99,33 @@ export function LoginScreen() {
             alt="咯哒立绘"
             className="max-h-[540px] w-auto object-contain drop-shadow-[0_18px_35px_rgba(0,0,0,0.75)]"
           />
-          <div className="mt-2 rounded-full border border-amber-400/40 bg-slate-950/80 px-5 py-1.5 text-sm font-bold text-amber-300 backdrop-blur">
-            开战！麻神力攻学院 · 麻神竞技场
+          <div
+            className="mt-2 border-2 border-white bg-[#dc2626] px-6 py-1.5 text-sm font-black italic tracking-wider text-white shadow-[5px_5px_0_rgba(0,0,0,0.95)]"
+            style={{ clipPath: P5_CLIP_RIBBON, transform: 'skewX(-8deg)' }}
+          >
+            <span style={{ transform: 'skewX(8deg)' }}>
+              开战！麻神力攻学院 · 麻神竞技场
+            </span>
           </div>
         </div>
 
-        {/* Right Login Card */}
+        {/* Right Login Card (P5R High-Contrast Comic Frame) */}
         <div className="col-span-6">
-          <div className="rounded-3xl border border-emerald-500/30 bg-slate-950/90 p-7 shadow-2xl backdrop-blur-xl">
+          <div className={`relative p-7 ${P5_PANEL_FRAME}`}>
+            <div
+              aria-hidden="true"
+              className="absolute -left-2 -top-3 border-2 border-white bg-[#dc2626] px-4 py-0.5 text-[11px] font-black italic tracking-[0.2em] text-amber-200 shadow-[3px_3px_0_rgba(0,0,0,0.95)]"
+              style={{ transform: 'skewX(-8deg)' }}
+            >
+              ACADEMY ACCESS
+            </div>
             <div className="mb-4 flex items-center gap-3.5">
-              <div className="flex h-12 w-12 items-center justify-center rounded-xl bg-emerald-500/20 text-emerald-400 ring-1 ring-emerald-500/40">
+              <div className="flex h-12 w-12 items-center justify-center border-2 border-white bg-[#dc2626] text-amber-200 shadow-[3px_3px_0_rgba(0,0,0,0.9)]">
                 <Sparkles className="h-6 w-6" />
               </div>
               <div>
-                <h1 className="text-2xl font-black tracking-wide text-white">开战！麻神力攻学院</h1>
-                <p className="text-sm text-slate-300">4 人英雄技能 + 策略卡牌血战麻将</p>
+                <h1 className="text-2xl font-black italic tracking-wide text-white">开战！麻神力攻学院</h1>
+                <p className="text-sm font-bold text-rose-300">4 人英雄技能 + 策略卡牌血战麻将</p>
               </div>
             </div>
 
@@ -119,30 +143,31 @@ export function LoginScreen() {
                 clearError();
                 void authGuestLogin();
               }}
-              className="mb-4 flex w-full items-center justify-center gap-2 rounded-xl bg-gradient-to-r from-amber-500 via-orange-500 to-rose-500 py-3.5 text-base font-black text-white shadow-lg shadow-rose-950/60 transition hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+              className={`mb-4 flex w-full items-center justify-center gap-2 py-3.5 text-base italic ${P5_PRIMARY_CTA}`}
+              style={{ transform: 'skewX(-4deg)' }}
             >
               <Zap className="h-4 w-4 fill-white" />
               {busy ? '正在进入学院...' : '快速体验（免注册立即开玩）'}
             </button>
 
             <div className="mb-3 flex items-center gap-3 text-xs text-slate-400">
-              <div className="h-px flex-1 bg-slate-800" />
+              <div className="h-px flex-1 bg-zinc-700" />
               <span>或使用正式账号</span>
-              <div className="h-px flex-1 bg-slate-800" />
+              <div className="h-px flex-1 bg-zinc-700" />
             </div>
 
             {/* Mode Switch */}
-            <div className="mb-4 grid grid-cols-2 gap-1.5 rounded-xl bg-slate-900 p-1">
+            <div className="mb-4 grid grid-cols-2 gap-1.5 border border-white/25 bg-[#191219] p-1">
               <button
                 type="button"
                 onClick={() => {
                   setMode('login');
                   clearError();
                 }}
-                className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2.5 text-sm font-bold transition ${
+                className={`inline-flex items-center justify-center gap-1.5 py-2.5 text-sm font-black italic transition ${
                   mode === 'login'
-                    ? 'bg-emerald-600 text-white shadow'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-[#dc2626] text-white shadow-[3px_3px_0_rgba(0,0,0,0.9)]'
+                    : 'text-slate-400 hover:text-white'
                 }`}
               >
                 <LogIn className="h-3.5 w-3.5" />
@@ -154,10 +179,10 @@ export function LoginScreen() {
                   setMode('register');
                   clearError();
                 }}
-                className={`inline-flex items-center justify-center gap-1.5 rounded-lg py-2.5 text-sm font-bold transition ${
+                className={`inline-flex items-center justify-center gap-1.5 py-2.5 text-sm font-black italic transition ${
                   mode === 'register'
-                    ? 'bg-emerald-600 text-white shadow'
-                    : 'text-slate-400 hover:text-slate-200'
+                    ? 'bg-[#dc2626] text-white shadow-[3px_3px_0_rgba(0,0,0,0.9)]'
+                    : 'text-slate-400 hover:text-white'
                 }`}
               >
                 <UserPlus className="h-3.5 w-3.5" />

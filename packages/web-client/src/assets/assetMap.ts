@@ -32,6 +32,13 @@ export const LOBBY_UI = {
   mascotAimae: assetUrl('/assets/characters/npc/datinge.webp'),
 } as const;
 
+/** 原 KPL 客户端 Persona 5 Royal 风格加载/匹配美术 */
+export const P5_UI = {
+  loadingBg: assetUrl('/assets/ui/p5/p5-loading-bg.webp'),
+  loadingBar: assetUrl('/assets/ui/p5/p5-loading-bar.webp'),
+  loadingMascot: assetUrl('/assets/ui/p5/p5-loading-mascot.webp'),
+} as const;
+
 export const BATTLE_UI = {
   avatarFrame: assetUrl('/assets/ui/battle/avatar-frame.webp'),
   compassBezel: assetUrl('/assets/ui/battle/compass-brass-bezel.webp'),

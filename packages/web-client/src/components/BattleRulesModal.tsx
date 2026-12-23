@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { BookOpen, Flame, Shield, Swords, Trophy, X } from 'lucide-react';
 import { CommonProto } from '@mahjong-web/shared';
+import { P5_HEADER_STRIP, P5_PANEL_FRAME } from '../styles/p5Theme.js';
 import { TileSprite } from '../battle/TileSprite.js';
 
 type RuleTab = 'basics' | 'turn' | 'skills' | 'yaku';
@@ -134,13 +135,13 @@ export function BattleRulesModal({ onClose }: BattleRulesModalProps) {
 
   return (
     <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md">
-      <div className="flex h-[640px] w-[1120px] flex-col overflow-hidden rounded-3xl border-2 border-rose-500 bg-zinc-950/95 shadow-[0_0_50px_rgba(244,63,94,0.35)] backdrop-blur-xl">
-        {/* Header */}
-        <div className="flex shrink-0 items-center justify-between border-b border-zinc-800 bg-gradient-to-r from-rose-950/70 via-zinc-950 to-zinc-950 px-6 py-4">
+      <div className={`flex h-[640px] w-[1120px] flex-col overflow-hidden ${P5_PANEL_FRAME}`}>
+        {/* Header (P5R Crimson Halftone Strip) */}
+        <div className={`flex shrink-0 items-center justify-between px-6 py-4 ${P5_HEADER_STRIP}`}>
           <div className="flex items-center gap-3">
-            <Swords className="h-6 w-6 text-rose-400" />
-            <h3 className="text-xl font-black tracking-wide text-white">战斗规则手册</h3>
-            <span className="rounded-full border border-rose-500/40 bg-rose-500/15 px-2.5 py-0.5 text-xs font-bold text-rose-300">
+            <Swords className="h-6 w-6 text-amber-200" />
+            <h3 className="text-xl font-black italic tracking-wide text-white">战斗规则手册</h3>
+            <span className="border border-white/80 bg-[#0d0a0d] px-2.5 py-0.5 text-xs font-black italic text-amber-200">
               学院实战指南
             </span>
           </div>

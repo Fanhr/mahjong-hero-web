@@ -99,3 +99,122 @@ body,
 .mh-shop-ready {
   animation: mh-shop-ready 1.8s ease-in-out infinite;
 }
+
+/* ============ Persona 5 Royal (P5R) 漫画视觉原语 ============ */
+@keyframes p5-stripe-slide {
+  0% {
+    background-position: 0 0;
+  }
+  100% {
+    background-position: 40px 0;
+  }
+}
+
+.p5-halftone-crimson {
+  background-image: radial-gradient(rgba(225, 29, 72, 0.28) 1.6px, transparent 1.7px);
+  background-size: 9px 9px;
+}
+
+.p5-halftone-dark {
+  background-image: radial-gradient(rgba(255, 255, 255, 0.08) 1.25px, transparent 1.35px);
+  background-size: 8px 8px;
+}
+
+.p5-stripes-animated {
+  background-image: repeating-linear-gradient(
+    -55deg,
+    #e11d48 0px,
+    #e11d48 12px,
+    #f59e0b 12px,
+    #f59e0b 24px
+  );
+  background-size: 40px 40px;
+  animation: p5-stripe-slide 0.9s linear infinite;
+}
+
+.p5-comic-shadow {
+  box-shadow: 6px 6px 0 rgba(0, 0, 0, 0.92);
+}
+
+.p5-crimson-shadow {
+  box-shadow: 6px 6px 0 #c8102e;
+}
+
+/* ============ 3D 双层牌山砖块纹理 ============ */
+.mh-tile-wall-top-h {
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.14) 0px,
+      rgba(255, 255, 255, 0.14) 1px,
+      transparent 1px,
+      transparent 23px,
+      rgba(8, 28, 22, 0.65) 23px,
+      rgba(8, 28, 22, 0.65) 24px
+    ),
+    linear-gradient(180deg, #43a688 0%, #26785f 55%, #195543 100%);
+}
+
+.mh-tile-wall-top-v {
+  background-image:
+    repeating-linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.14) 0px,
+      rgba(255, 255, 255, 0.14) 1px,
+      transparent 1px,
+      transparent 23px,
+      rgba(8, 28, 22, 0.65) 23px,
+      rgba(8, 28, 22, 0.65) 24px
+    ),
+    linear-gradient(90deg, #43a688 0%, #26785f 55%, #195543 100%);
+}
+
+.mh-tile-wall-side-h {
+  background-image:
+    repeating-linear-gradient(
+      90deg,
+      rgba(255, 255, 255, 0.12) 0px,
+      rgba(255, 255, 255, 0.12) 1px,
+      transparent 1px,
+      transparent 23px,
+      rgba(6, 20, 16, 0.72) 23px,
+      rgba(6, 20, 16, 0.72) 24px
+    ),
+    linear-gradient(
+      180deg,
+      #348b70 0%,
+      #1c5c48 22%,
+      #ede5d3 22%,
+      #d2c6ab 49%,
+      #122e26 49%,
+      #308268 53%,
+      #184e3d 75%,
+      #e6dcc7 75%,
+      #c6b99c 100%
+    );
+}
+
+.mh-tile-wall-side-v {
+  background-image:
+    repeating-linear-gradient(
+      180deg,
+      rgba(255, 255, 255, 0.12) 0px,
+      rgba(255, 255, 255, 0.12) 1px,
+      transparent 1px,
+      transparent 23px,
+      rgba(6, 20, 16, 0.72) 23px,
+      rgba(6, 20, 16, 0.72) 24px
+    ),
+    linear-gradient(
+      90deg,
+      #348b70 0%,
+      #1c5c48 22%,
+      #ede5d3 22%,
+      #d2c6ab 49%,
+      #122e26 49%,
+      #308268 53%,
+      #184e3d 75%,
+      #e6dcc7 75%,
+      #c6b99c 100%
+    );
+}

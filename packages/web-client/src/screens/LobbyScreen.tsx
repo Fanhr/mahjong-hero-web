@@ -33,6 +33,13 @@ import { BattleRulesModal } from '../components/BattleRulesModal.js';
 import { IS_DEV_TOOLS_ENABLED } from '../config/env.js';
 import { MENU_STAGE_PROFILE } from '../layout/stageLayout.js';
 import { StageViewport } from '../layout/StageViewport.js';
+import {
+  P5_CLIP_RIBBON,
+  P5_CLIP_TAG,
+  P5_HEADER_STRIP,
+  P5_PANEL_FRAME,
+  P5_SECONDARY_CTA,
+} from '../styles/p5Theme.js';
 import { useGameStore } from '../store/gameStore.js';
 
 type LobbyModal = null | 'archives' | 'cards' | 'rules' | 'account';
@@ -482,47 +489,115 @@ export function LobbyScreen() {
         </button>
       </footer>
 
-      {/* ============ 段位赛匹配中浮层（固定尺寸 + 实时计时与 15 秒 AI 补位倒计时） ============ */}
+      {/* ============ 段位赛匹配中浮层（P5R 横贯斜切战备条 + 英雄半身突破） ============ */}
       {matching && (
-        <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md">
-          <div className="w-[560px] rounded-3xl border-2 border-rose-500 bg-zinc-950/95 p-7 text-center shadow-[0_0_50px_rgba(244,63,94,0.45)] space-y-5 backdrop-blur-xl">
-            <div className="mx-auto flex h-[72px] w-[72px] items-center justify-center rounded-full border-2 border-amber-400 bg-rose-500/20">
-              <Swords className="h-9 w-9 animate-pulse text-amber-300" />
-            </div>
-            <div>
-              <h3 className="text-2xl font-black text-white">正在匹配段位赛...</h3>
-              <p className="mt-2 font-mono text-base font-bold text-rose-300">
-                正在寻找对手（{matchQueueSize} / 4） · 出战伙伴：{activeHero?.name}
-              </p>
-              <p className="mt-2 inline-flex items-center gap-1.5 rounded-full bg-zinc-900 px-4 py-1.5 font-mono text-sm text-amber-200">
-                <Clock className="h-4 w-4 text-amber-400" />
-                已等待 {matchElapsedSec}s ·{' '}
-                {aiFillRemain > 0
-                  ? `若暂未凑齐牌友，${aiFillRemain} 秒后将由学院陪练补位开局`
-                  : '学院陪练正在入座开桌...'}
-              </p>
-            </div>
-            <div className="flex justify-center">
-              <button
-                type="button"
-                onClick={cancelMatch}
-                className="inline-flex h-[48px] items-center gap-2 rounded-xl border border-rose-400/70 bg-rose-600/25 px-7 text-base font-bold text-rose-100 hover:bg-rose-600/40"
+        <div className="absolute inset-0 z-50 flex items-center justify-center overflow-hidden bg-black/80 p-4 backdrop-blur-md">
+          <div className="p5-halftone-crimson pointer-events-none absolute inset-0 opacity-60" />
+
+          {/* 背景斜切动感红黑宽带 */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute -left-[10%] top-1/2 h-[280px] w-[120%] -translate-y-1/2 -rotate-[4deg] border-y-4 border-white/90 bg-[#0d0a0d]/95 shadow-[0_24px_70px_rgba(0,0,0,0.95)]"
+          />
+
+          <div className="relative z-10 flex w-[920px] max-w-[95%] items-center gap-8 px-6 py-4">
+            {/* 左侧突破框线的出战英雄半身大立绘 */}
+            <div className="relative h-[300px] w-[260px] shrink-0">
+              <div
+                aria-hidden="true"
+                className="absolute inset-x-2 bottom-2 top-8 border-2 border-white bg-gradient-to-br from-[#dc2626] via-[#881337] to-[#0d0a0d] shadow-[8px_8px_0_rgba(0,0,0,0.95)]"
+                style={{ clipPath: P5_CLIP_RIBBON, transform: 'skewX(-6deg)' }}
+              />
+              <img
+                src={heroArt.portraitHalf}
+                alt={activeHero?.name ?? '出战伙伴'}
+                draggable={false}
+                className="relative z-10 h-full w-full -translate-y-3 object-contain object-bottom drop-shadow-[0_14px_24px_rgba(0,0,0,0.9)]"
+              />
+              <div
+                className="absolute -bottom-1 left-4 z-20 border-2 border-white bg-amber-400 px-3.5 py-0.5 text-xs font-black italic text-[#0d0a0d] shadow-[3px_3px_0_rgba(0,0,0,0.95)]"
+                style={{ transform: 'skewX(-8deg)' }}
               >
-                <X className="h-4 w-4" />
-                取消匹配
-              </button>
+                {activeHero?.name}
+              </div>
+            </div>
+
+            {/* 右侧高对比 P5R 匹配信息与 4 席位进度块 */}
+            <div className="flex flex-1 flex-col gap-4">
+              <div>
+                <div
+                  className="mb-2 inline-flex items-center gap-1.5 border border-white/80 bg-[#dc2626] px-3.5 py-0.5 text-xs font-black italic tracking-[0.2em] text-amber-200 shadow-[3px_3px_0_rgba(0,0,0,0.95)]"
+                  style={{ clipPath: P5_CLIP_TAG, transform: 'skewX(-8deg)' }}
+                >
+                  <Swords className="h-3.5 w-3.5 animate-pulse" />
+                  RANKED MATCH
+                </div>
+                <h3 className="text-4xl font-black italic tracking-wide text-white drop-shadow-[4px_4px_0_#dc2626]">
+                  MATCHING...
+                </h3>
+                <p className="mt-1 text-base font-black text-rose-200">
+                  正在搜寻同台雀士（{matchQueueSize} / 4）
+                </p>
+              </div>
+
+              {/* 4 个倾斜平行四边形入座灯槽 */}
+              <div className="flex items-center gap-3">
+                {[0, 1, 2, 3].map((slotIdx) => {
+                  const filled = slotIdx < matchQueueSize;
+                  return (
+                    <div
+                      key={slotIdx}
+                      className={`flex h-[38px] w-[72px] items-center justify-center border-2 font-mono text-sm font-black italic transition-all ${
+                        filled
+                          ? 'border-white bg-gradient-to-r from-[#dc2626] to-amber-400 text-[#0d0a0d] shadow-[4px_4px_0_rgba(0,0,0,0.95)]'
+                          : 'border-white/40 bg-[#1a131a] text-white/40'
+                      }`}
+                      style={{ transform: 'skewX(-14deg)' }}
+                    >
+                      <span style={{ transform: 'skewX(14deg)' }}>P{slotIdx + 1}</span>
+                    </div>
+                  );
+                })}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-3 pt-1">
+                <span
+                  className="inline-flex items-center gap-2 border border-amber-300/70 bg-[#171117] px-4 py-1.5 font-mono text-sm font-bold text-amber-200 shadow-[4px_4px_0_rgba(0,0,0,0.9)]"
+                  style={{ transform: 'skewX(-6deg)' }}
+                >
+                  <Clock className="h-4 w-4 text-amber-300" />
+                  <span style={{ transform: 'skewX(6deg)' }}>
+                    已等待 {matchElapsedSec}s ·{' '}
+                    {aiFillRemain > 0
+                      ? `${aiFillRemain} 秒后陪练补位开局`
+                      : '学院陪练正在入座开桌...'}
+                  </span>
+                </span>
+
+                <button
+                  type="button"
+                  onClick={cancelMatch}
+                  className={`inline-flex h-[46px] items-center gap-1.5 px-7 text-sm italic ${P5_SECONDARY_CTA}`}
+                  style={{ transform: 'skewX(-8deg)' }}
+                >
+                  <span className="inline-flex items-center gap-1.5" style={{ transform: 'skewX(8deg)' }}>
+                    <X className="h-4 w-4" />
+                    取消匹配
+                  </span>
+                </button>
+              </div>
             </div>
           </div>
         </div>
       )}
 
-      {/* ============ 伙伴档案弹窗（拉宽 1120×640px 标准尺寸，放大立绘与技能字号） ============ */}
+      {/* ============ 伙伴档案弹窗（P5R 黑白红锋锐画框） ============ */}
       {activeModal === 'archives' && (
         <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md">
-          <div className="flex h-[640px] w-[1120px] flex-col overflow-hidden rounded-3xl border-2 border-rose-500 bg-zinc-950/95 shadow-2xl backdrop-blur-xl">
-            <div className="flex shrink-0 items-center justify-between border-b border-zinc-800 bg-gradient-to-r from-rose-950/70 via-zinc-950 to-zinc-950 px-6 py-3.5">
-              <span className="flex items-center gap-2 text-lg font-black text-white">
-                <Sparkles className="h-5 w-5 text-rose-400" />
+          <div className={`flex h-[640px] w-[1120px] flex-col overflow-hidden ${P5_PANEL_FRAME}`}>
+            <div className={`flex shrink-0 items-center justify-between px-6 py-3.5 ${P5_HEADER_STRIP}`}>
+              <span className="flex items-center gap-2 text-lg font-black italic text-white">
+                <Sparkles className="h-5 w-5 text-amber-200" />
                 伙伴档案 · 选择出战校友
               </span>
               <button
@@ -645,11 +720,11 @@ export function LobbyScreen() {
 
         return (
           <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md">
-            <div className="flex h-[660px] w-[1180px] flex-col overflow-hidden rounded-3xl border-2 border-rose-500 bg-zinc-950/95 shadow-2xl backdrop-blur-xl">
+            <div className={`flex h-[660px] w-[1180px] flex-col overflow-hidden ${P5_PANEL_FRAME}`}>
               {/* 顶部标题 + 图例 */}
-              <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-zinc-800 bg-gradient-to-r from-rose-950/70 via-zinc-950 to-zinc-950 px-6 py-3.5">
+              <div className={`flex shrink-0 flex-wrap items-center justify-between gap-2 px-6 py-3.5 ${P5_HEADER_STRIP}`}>
                 <div className="flex flex-wrap items-center gap-3">
-                  <span className="text-lg font-black text-white">
+                  <span className="text-lg font-black italic text-white">
                     雀卡档案（共 {serverCards.length} 张）
                   </span>
                   <div className="flex flex-wrap items-center gap-2 rounded-full border border-zinc-700/80 bg-zinc-900/90 px-3.5 py-1 text-xs font-bold text-slate-200">

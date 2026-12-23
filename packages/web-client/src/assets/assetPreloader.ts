@@ -13,6 +13,7 @@ import {
   getTileBackArt,
   getWindIcon,
   LOBBY_UI,
+  P5_UI,
   SKILL_CARD_TEMPLATES,
   type CutInEventKind,
 } from './assetMap.js';
@@ -186,6 +187,7 @@ export function getLobbyPreloadUrls(): string[] {
     BACKGROUNDS.lobby,
     BACKGROUNDS.room,
     ...Object.values(LOBBY_UI),
+    ...Object.values(P5_UI),
     BATTLE_UI.quebi,
   ];
   for (const heroId of [1, 2, 3, 4]) {

@@ -1,5 +1,6 @@
 import { Sparkles } from 'lucide-react';
-import { BACKGROUNDS } from '../assets/assetMap.js';
+import { P5_UI } from '../assets/assetMap.js';
+import { P5_CLIP_RIBBON } from '../styles/p5Theme.js';
 
 interface PreloadOverlayProps {
   title?: string;
@@ -9,8 +10,9 @@ interface PreloadOverlayProps {
 }
 
 /**
- * 舞台内资源预加载进度遮罩：
- * - 使用 absolute inset-0 贴合当前 StageViewport 坐标，在 16:9~18:9 与移动端横屏下均等比清晰呈现
+ * Persona 5 Royal (P5R) 风格资源预加载舞台：
+ * - 复用原 KPL 客户端 P5R 漫画加载底图（p5-loading-bg.webp）与领跑爱麻鹅（p5-loading-mascot.webp）
+ * - 斜切高对比黑白红面板 + 动态红金斜纹进度条
  */
 export function PreloadOverlay({
   title = '开战！麻神力攻学院',
@@ -23,48 +25,69 @@ export function PreloadOverlay({
   const pct = total <= 0 ? 100 : Math.round((clampedLoaded / safeTotal) * 100);
 
   return (
-    <div className="absolute inset-0 z-[90] flex flex-col items-center justify-center overflow-hidden bg-slate-950 text-slate-100 select-none">
+    <div className="absolute inset-0 z-[90] flex flex-col items-center justify-center overflow-hidden bg-[#090609] text-white select-none">
       <img
-        src={BACKGROUNDS.battle}
+        src={P5_UI.loadingBg}
         alt=""
         aria-hidden="true"
-        className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-25 blur-[2px]"
+        draggable={false}
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-95"
       />
       <div
-        className="pointer-events-none absolute inset-0"
-        style={{
-          background:
-            'radial-gradient(ellipse at 50% 45%, rgba(16,65,51,0.38) 0%, rgba(7,12,18,0.88) 70%, rgba(0,0,0,0.96) 100%)',
-        }}
+        aria-hidden="true"
+        className="p5-halftone-crimson pointer-events-none absolute inset-0 opacity-65"
       />
 
-      <div className="relative z-10 flex w-[700px] flex-col items-center gap-6 rounded-3xl border-2 border-amber-400/50 bg-slate-950/90 px-12 py-10 shadow-[0_24px_80px_rgba(0,0,0,0.9)] backdrop-blur-xl">
-        <div className="flex items-center gap-3.5">
-          <div className="flex h-[52px] w-[52px] items-center justify-center rounded-2xl bg-amber-500/20 p-2.5 text-amber-300 ring-1 ring-amber-400/50">
+      <div className="relative z-10 w-[760px] max-w-[90%] border-2 border-white/95 bg-[#0d0a0d]/95 px-12 py-9 shadow-[12px_12px_0_rgba(0,0,0,0.92),0_0_40px_rgba(225,29,72,0.3)] backdrop-blur-md">
+        <div
+          className="absolute -left-3 -top-5 border-2 border-white bg-[#dc2626] px-5 py-1 text-xs font-black italic tracking-[0.22em] text-amber-200 shadow-[4px_4px_0_rgba(0,0,0,0.95)]"
+          style={{ clipPath: P5_CLIP_RIBBON, transform: 'skewX(-8deg)' }}
+        >
+          NOW LOADING...
+        </div>
+
+        <div className="mb-6 flex items-center gap-4">
+          <div className="flex h-[56px] w-[56px] shrink-0 items-center justify-center border-2 border-white bg-[#dc2626]/90 text-amber-200 shadow-[4px_4px_0_rgba(0,0,0,0.9)]">
             <Sparkles className="h-7 w-7" />
           </div>
           <div>
-            <h2 className="text-3xl font-black tracking-wide text-white">{title}</h2>
-            <p className="text-sm font-medium text-emerald-300/90">正在为您准备清晰的牌面与语音资源</p>
+            <h2 className="text-3xl font-black italic tracking-wide text-white">{title}</h2>
+            <p className="mt-0.5 text-sm font-bold text-rose-300">
+              正在为您缓存高清牌面、技能雀卡与角色语音
+            </p>
           </div>
         </div>
 
         <div className="w-full space-y-2.5">
-          <div className="flex items-center justify-between text-base font-bold">
+          <div className="flex items-center justify-between text-sm font-black italic">
             <span className="truncate text-amber-100">{label}</span>
-            <span className="shrink-0 font-mono text-amber-300">
+            <span className="shrink-0 bg-white px-3 py-0.5 font-mono text-sm font-black text-[#0d0a0d] shadow-[3px_3px_0_#e11d48]">
               {pct}%{total > 0 ? ` · ${clampedLoaded}/${total}` : ''}
             </span>
           </div>
-          <div className="h-4 w-full overflow-hidden rounded-full border border-slate-700/90 bg-slate-900 p-0.5 shadow-inner">
+          <div
+            className="relative h-6 w-full border-2 border-white bg-[#171117] p-0.5 shadow-[5px_5px_0_rgba(0,0,0,0.95)]"
+            style={{ transform: 'skewX(-12deg)' }}
+          >
             <div
-              className="h-full rounded-full bg-gradient-to-r from-emerald-500 via-teal-400 to-amber-300 transition-[width] duration-150 ease-out shadow-[0_0_16px_rgba(52,211,153,0.65)]"
+              className="p5-stripes-animated relative h-full transition-[width] duration-150 ease-out"
               style={{ width: `${Math.max(4, pct)}%` }}
-            />
+            >
+              <img
+                src={P5_UI.loadingMascot}
+                alt=""
+                aria-hidden="true"
+                draggable={false}
+                className="pointer-events-none absolute -right-6 -top-8 h-11 w-11 animate-bounce object-contain drop-shadow-[0_4px_8px_rgba(0,0,0,0.9)]"
+                style={{ transform: 'skewX(12deg)' }}
+              />
+            </div>
           </div>
         </div>
 
-        <p className="text-sm text-slate-300">首次进入需要缓存关键图片与音效，之后开局将秒级进入牌桌</p>
+        <p className="mt-5 text-center text-xs font-bold text-slate-300">
+          首次进入需缓存关键美术与音效，之后开局将秒级直达雀桌
+        </p>
       </div>
     </div>
   );

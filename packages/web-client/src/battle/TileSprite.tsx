@@ -6,8 +6,10 @@ export interface TileSpriteProps {
   tile?: CommonProto.Tile;
   faceDown?: boolean;
   size?: 'xs' | 'river' | 'sm' | 'md' | 'lg' | 'hand';
-  /** 牌面摆放形态：hand=直立手牌（带拟真玉色底座厚边与弹簧位移动效）；flat=桌面倒牌 */
+  /** 牌面摆放形态：hand=直立手牌（带拟真玉色顶盖与瓷体厚边）；flat=桌面倒牌 */
   variant?: 'hand' | 'flat';
+  /** 在 preserve-3d 牌桌平面内启用真实 CSS 3D 四面挤压厚边（用于弃牌河与副露区） */
+  extruded3d?: boolean;
   /** 紧密贴合排列：抵消 WebP 贴图两侧 7.8% 透明留白，让相邻牌边缘几乎无缝贴合 */
   compact?: boolean;
   selected?: boolean;
@@ -74,6 +76,7 @@ export function TileSprite({
   faceDown = false,
   size = 'md',
   variant = 'flat',
+  extruded3d = false,
   compact = true,
   selected = false,
   isSafe = false,
@@ -105,11 +108,14 @@ export function TileSprite({
       : '';
 
   const liftY = selected ? -16 : 0;
+  const isExtruded3d = extruded3d && variant === 'flat';
+  const extrudeDepth = size === 'xs' ? 7 : size === 'river' ? 9 : 10;
 
   return (
     <motion.button
       type="button"
       layout={variant === 'hand' ? 'position' : false}
+      style={isExtruded3d ? { transformStyle: 'preserve-3d' } : undefined}
       initial={
         isNewlyDrawn
           ? { y: -26, opacity: 0.2, rotate: 2.5 }
@@ -167,22 +173,103 @@ export function TileSprite({
         </span>
       )}
 
-      {/* 2.5D 玉色实体厚度底层（严密贴合 WebP 瓷牌实体轮廓，无白边溢出） */}
-      <span
-        aria-hidden
-        className={`pointer-events-none absolute inset-x-[8.5%] inset-y-[4.5%] rounded-[12%] ${
-          variant === 'hand'
-            ? selected
-              ? 'translate-y-[6px] bg-gradient-to-b from-[#82ccb5] via-[#4a9280] to-[#1e4a3f] shadow-[0_14px_20px_rgba(0,0,0,0.68)]'
-              : 'translate-y-[5px] bg-gradient-to-b from-[#74baa5] via-[#458a79] to-[#1f4d41] shadow-[0_8px_13px_rgba(0,0,0,0.6)]'
-            : 'translate-y-[2.5px] bg-gradient-to-b from-[#66aa98] to-[#245347] shadow-[0_3px_5px_rgba(0,0,0,0.52)]'
-        }`}
-      />
+      {/* ============ 3D 实体建模层：立牌顶盖+瓷体 / 桌面四面挤压厚块 ============ */}
+      {variant === 'hand' ? (
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-x-[7.5%] inset-y-[3.5%] z-0"
+        >
+          {/* 顶部 3D 斜切双层顶盖（后半翡翠玉背 + 前半温润象牙白倒角唇边） */}
+          <span
+            className="absolute -top-[10px] inset-x-0 h-[13px]"
+            style={{
+              clipPath: 'polygon(7% 0, 93% 0, 100% 100%, 0 100%)',
+              background:
+                'linear-gradient(180deg, #1b5c49 0%, #2d876c 44%, #4cb294 60%, #fffef9 63%, #ece3cf 100%)',
+              boxShadow: 'inset 0 1px 0 rgba(255,255,255,0.45)',
+            }}
+          />
+          {/* 顶部棱线高光 */}
+          <span className="absolute -top-[1px] inset-x-[2px] h-[1.5px] bg-gradient-to-r from-white/50 via-white/95 to-white/50" />
+          {/* 象牙瓷牌主体厚块与桌面投影 */}
+          <span
+            className={`absolute inset-0 rounded-[7px] ring-1 ring-[#2b1f16]/35 ${
+              selected
+                ? 'bg-gradient-to-b from-[#fffef9] via-[#f7f1e3] to-[#e0d4bb] shadow-[0_18px_26px_rgba(0,0,0,0.72),0_4px_0_#1c4f41,inset_0_1.5px_0_rgba(255,255,255,0.95),inset_-2px_-3px_5px_rgba(92,72,46,0.3)]'
+                : 'bg-gradient-to-b from-[#fffdf7] via-[#f4eee0] to-[#ddd1b8] shadow-[0_10px_16px_rgba(0,0,0,0.62),0_3px_0_#1c4f41,inset_0_1.5px_0_rgba(255,255,255,0.95),inset_-2px_-3px_4px_rgba(92,72,46,0.28)]'
+            }`}
+          />
+          {/* 底部微弱翡翠玉底边反光 */}
+          <span className="absolute -bottom-[3px] inset-x-[2px] h-[4px] rounded-b-[5px] bg-gradient-to-r from-[#1a4a3c] via-[#348d72] to-[#1a4a3c]" />
+        </span>
+      ) : isExtruded3d ? (
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-x-[8%] inset-y-[4.5%] z-0"
+          style={{ transformStyle: 'preserve-3d' }}
+        >
+          {/* 桌面环境遮蔽阴影（贴合 Z=0 绿呢表面） */}
+          <span
+            className="absolute -inset-[1px] rounded-[4px] bg-black/55 blur-[1.5px]"
+            style={{ transform: 'translate3d(1.5px, 2.5px, 0px)' }}
+          />
+          {/* 底面墙（+Y -> +Z） */}
+          <span
+            className="absolute inset-x-0 bottom-0"
+            style={{
+              height: `${extrudeDepth}px`,
+              transformOrigin: 'bottom center',
+              transform: 'rotateX(-90deg)',
+              background:
+                'linear-gradient(180deg, #ede5d4 0%, #cfc3a7 45%, #2d8267 48%, #154536 100%)',
+            }}
+          />
+          {/* 顶面墙（-Y -> +Z） */}
+          <span
+            className="absolute inset-x-0 top-0"
+            style={{
+              height: `${extrudeDepth}px`,
+              transformOrigin: 'top center',
+              transform: 'rotateX(90deg)',
+              background:
+                'linear-gradient(0deg, #f3ecdc 0%, #d8ccb2 45%, #379779 48%, #1c5845 100%)',
+            }}
+          />
+          {/* 左侧墙（-X -> +Z，受光略亮） */}
+          <span
+            className="absolute inset-y-0 left-0"
+            style={{
+              width: `${extrudeDepth}px`,
+              transformOrigin: 'left center',
+              transform: 'rotateY(-90deg)',
+              background:
+                'linear-gradient(90deg, #1b5643 0%, #38997b 52%, #d9ceb5 55%, #f5efe1 100%)',
+            }}
+          />
+          {/* 右侧墙（+X -> +Z，背光略暗） */}
+          <span
+            className="absolute inset-y-0 right-0"
+            style={{
+              width: `${extrudeDepth}px`,
+              transformOrigin: 'right center',
+              transform: 'rotateY(90deg)',
+              background:
+                'linear-gradient(270deg, #133e31 0%, #27735b 52%, #c9bca0 55%, #e8e0cd 100%)',
+            }}
+          />
+        </span>
+      ) : (
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-x-[8.5%] inset-y-[4.5%] rounded-[12%] translate-y-[2.5px] bg-gradient-to-b from-[#66aa98] to-[#245347] shadow-[0_3px_5px_rgba(0,0,0,0.52)]"
+        />
+      )}
 
       {/* 选中 / 强制出牌 / 河底光晕（贴合瓷面外缘） */}
       {(selected || isForced || isLatest) && (
         <span
           aria-hidden
+          style={isExtruded3d ? { transform: `translateZ(${extrudeDepth + 1}px)` } : undefined}
           className={`pointer-events-none absolute inset-x-[6.5%] inset-y-[2.5%] z-20 rounded-[14%] ${
             selected
               ? 'ring-2 ring-amber-400 shadow-[0_0_16px_rgba(251,191,36,0.75)]'
@@ -209,13 +296,28 @@ export function TileSprite({
         />
       )}
 
-      {/* 真实立体瓷面 WebP 麻将牌 */}
+      {/* 真实立体瓷面 WebP 麻将牌（3D 挤压模式下抬升至 translateZ(extrudeDepth) 顶面） */}
       <img
         src={src}
         alt={label}
         draggable={false}
-        className="relative z-10 h-full w-full object-contain pointer-events-none drop-shadow-[0_1px_1px_rgba(0,0,0,0.28)]"
+        style={isExtruded3d ? { transform: `translateZ(${extrudeDepth}px)` } : undefined}
+        className={`relative z-10 h-full w-full object-contain pointer-events-none ${
+          isExtruded3d
+            ? 'contrast-[1.03]'
+            : variant === 'hand'
+              ? 'scale-[0.94] contrast-[1.04] drop-shadow-[0_1px_1px_rgba(0,0,0,0.22)]'
+              : 'drop-shadow-[0_1px_1px_rgba(0,0,0,0.28)]'
+        }`}
       />
+
+      {/* 立牌釉面高光微掠 */}
+      {variant === 'hand' && (
+        <span
+          aria-hidden
+          className="pointer-events-none absolute inset-x-[9%] top-[5%] z-[12] h-[34%] rounded-t-[6px] bg-gradient-to-b from-white/35 via-white/10 to-transparent"
+        />
+      )}
 
       {/* 安全牌金盾 */}
       {isSafe && (
