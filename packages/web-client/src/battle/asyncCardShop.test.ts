@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { CommonProto, GameStateProto } from '@mahjong-web/shared';
-import { shouldShowAsyncCardShop } from './AsyncCardShop.js';
+import { hasAsyncCardOffer, shouldShowAsyncCardShop } from './AsyncCardShop.js';
 
 const BASE_ARGS = {
   isTutorialMatch: false,
@@ -19,15 +19,34 @@ const BASE_ARGS = {
   hasTargetingCast: false,
 };
 
-describe('AsyncCardShop visibility', () => {
-  it('shows non-blocking shop during opponent turns in formal matches', () => {
-    assert.equal(shouldShowAsyncCardShop(BASE_ARGS), true);
+describe('AsyncCardShop visibility and offer state', () => {
+  it('detects drawable offer state accurately', () => {
+    assert.equal(hasAsyncCardOffer(BASE_ARGS.candidates), true);
+    assert.equal(hasAsyncCardOffer([]), false);
   });
 
-  it('hides shop in tutorial matches, after elimination, or when candidates are empty', () => {
+  it('keeps persistent shop badge visible in formal matches across normal turn states even when candidates are empty', () => {
+    assert.equal(shouldShowAsyncCardShop(BASE_ARGS), true);
+    assert.equal(shouldShowAsyncCardShop({ ...BASE_ARGS, candidates: [] }), true);
+    assert.equal(
+      shouldShowAsyncCardShop({
+        ...BASE_ARGS,
+        pendingKind: GameStateProto.PendingAction_Kind.PENDING_SKILL,
+      }),
+      true,
+    );
+    assert.equal(
+      shouldShowAsyncCardShop({
+        ...BASE_ARGS,
+        pendingKind: GameStateProto.PendingAction_Kind.PENDING_DISCARD,
+      }),
+      true,
+    );
+  });
+
+  it('hides shop badge in tutorial matches and after elimination', () => {
     assert.equal(shouldShowAsyncCardShop({ ...BASE_ARGS, isTutorialMatch: true }), false);
     assert.equal(shouldShowAsyncCardShop({ ...BASE_ARGS, eliminated: true }), false);
-    assert.equal(shouldShowAsyncCardShop({ ...BASE_ARGS, candidates: [] }), false);
   });
 
   it('auto-hides during blocking/urgent overlays and pending windows', () => {
@@ -41,7 +60,21 @@ describe('AsyncCardShop visibility', () => {
     assert.equal(
       shouldShowAsyncCardShop({
         ...BASE_ARGS,
+        pendingKind: GameStateProto.PendingAction_Kind.PENDING_DRAW_TILE,
+      }),
+      false,
+    );
+    assert.equal(
+      shouldShowAsyncCardShop({
+        ...BASE_ARGS,
         pendingKind: GameStateProto.PendingAction_Kind.PENDING_RESPOND_MELD,
+      }),
+      false,
+    );
+    assert.equal(
+      shouldShowAsyncCardShop({
+        ...BASE_ARGS,
+        pendingKind: GameStateProto.PendingAction_Kind.PENDING_HERO_SKILL_WINDOW,
       }),
       false,
     );

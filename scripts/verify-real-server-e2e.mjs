@@ -447,7 +447,7 @@ async function runAuthRealServerTest(tcpPort) {
 }
 
 async function runFormalAsyncDrawTest(wsUrl) {
-  console.log('\n[Test D] 开始测试：正式局异步抽卡商店（提前选卡/1AP重抽/兜底/跳过抽卡窗直进技能）...');
+  console.log('\n[Test D] 开始测试：正式局非阻塞常驻异步商店（无强弹 / 技能阶段选卡实时可用 / 1AP重抽 / 回合末刷新）...');
   const clients = [];
   const latestSync = new Map();
   const ackQueue = new Map();
@@ -531,18 +531,26 @@ async function runFormalAsyncDrawTest(wsUrl) {
     const thirdCli = bySeat.get(2);
     assert.ok(dealerCli && nextCli && thirdCli, '必须能定位到 0/1/2 号座位客户端');
 
-    // 2. 0 号玩家故意不提前选卡，验证开局准备期结束后正常落入阻塞式 PENDING_DRAW_CARD 兜底
-    const dealerDrawSync = await waitFor(
+    // 2. 0 号玩家故意不提前选卡，验证开局准备期结束后直接进入 PENDING_SKILL（永不弹阻塞式 PENDING_DRAW_CARD）
+    const dealerSkillSync = await waitFor(
       dealerCli,
       () => {
         const s = latestSync.get(dealerCli);
-        return s?.pending?.kind === GameStateProto.PendingAction_Kind.PENDING_DRAW_CARD ? s : null;
+        const pk = s?.pending?.kind ?? GameStateProto.PendingAction_Kind.PENDING_NONE;
+        if (pk === GameStateProto.PendingAction_Kind.PENDING_DRAW_CARD) {
+          throw new Error('正式局未提前选卡也不得强制弹出 PENDING_DRAW_CARD！');
+        }
+        return pk === GameStateProto.PendingAction_Kind.PENDING_SKILL ? s : null;
       },
       10000,
-      'dealer fallback PENDING_DRAW_CARD',
+      'dealer straight to PENDING_SKILL without blocking draw',
     );
-    assert.equal(dealerDrawSync.pending.drawCandidates.length, 3, '兜底抽卡应复用 3 张候选卡');
-    assert.equal(dealerDrawSync.self.asyncDrawCandidates.length, 0, '进入兜底弹窗时不应重复展示异步商店');
+    assert.equal(
+      dealerSkillSync.self.asyncDrawCandidates.length,
+      3,
+      '未选卡进入自己回合后仍应保留 3 张商店候选',
+    );
+    assert.equal(dealerSkillSync.self.asyncDrawDone, false);
 
     // 3. 在 0 号玩家回合中，1 号玩家异步选卡 -> 立即入备用区 & 标记本轮已选卡
     const nextBefore = latestSync.get(nextCli);
@@ -599,23 +607,35 @@ async function runFormalAsyncDrawTest(wsUrl) {
     );
     assert.equal(thirdAfter.self.ap, thirdApBefore - 1);
 
-    // 5. 推进 0 号玩家完成兜底抽卡 -> 技能结束 -> 切牌，同时他家若触发鸣牌自动过
-    dealerCli.sendAction({
+    // 5. 0 号玩家在自己的 PENDING_SKILL 阶段点击商店异步选卡 -> holdCards 与 playableCards 立即同步刷新
+    const dealerPick = dealerSkillSync.self.asyncDrawCandidates[0];
+    const dealerPickSeq = dealerCli.sendAction({
       chooseDrawCard: GameActionProto.ChooseDrawCardAction.create({
-        chosen: dealerDrawSync.pending.drawCandidates[0],
+        chosen: dealerPick,
         replaceTarget: CommonProto.CardId.CARD_NONE,
       }),
     });
-    const dealerSkillSync = await waitFor(
+    const dealerPickAck = await waitFor(
+      dealerCli,
+      () => (ackQueue.get(dealerCli) ?? []).find((a) => a.seq === dealerPickSeq) ?? null,
+      5000,
+      'dealer async chooseDrawCard during PENDING_SKILL ack',
+    );
+    assert.equal(dealerPickAck.code, CommonProto.ErrorCode.ERR_OK, '自己 PENDING_SKILL 中选卡必须成功');
+    const dealerAfterPick = await waitFor(
       dealerCli,
       () => {
         const s = latestSync.get(dealerCli);
-        return s?.pending?.kind === GameStateProto.PendingAction_Kind.PENDING_SKILL ? s : null;
+        const hasInPlayable = (s?.pending?.playableCards ?? []).some((pc) => pc.cardId === dealerPick);
+        return s?.self?.asyncDrawDone && hasInPlayable ? s : null;
       },
       5000,
-      'dealer PENDING_SKILL',
+      'dealer holdCards and pending.playableCards updated after async pick',
     );
-    assert.ok(dealerSkillSync);
+    assert.equal(dealerAfterPick.self.asyncDrawCandidates.length, 0);
+    assert.equal(dealerAfterPick.self.holdCards[0], dealerPick);
+
+    // 6. 推进 0 号玩家结束技能阶段 -> 切牌，同时他家若触发鸣牌自动过
     dealerCli.sendAction({ endSkillPhase: GameActionProto.EndSkillPhaseAction.create({}) });
 
     const dealerDiscardSync = await waitFor(
@@ -669,22 +689,23 @@ async function runFormalAsyncDrawTest(wsUrl) {
     assert.equal(
       nextTurnPending,
       GameStateProto.PendingAction_Kind.PENDING_SKILL,
-      `提前选卡的 1 号玩家必须跳过 PENDING_DRAW_CARD 直进 PENDING_SKILL，实际=${nextTurnPending}`,
+      `提前选卡的 1 号玩家必须直进 PENDING_SKILL，实际=${nextTurnPending}`,
     );
 
     const dealerNextOffer = await waitFor(
       dealerCli,
       () => {
         const s = latestSync.get(dealerCli);
-        return s?.self?.asyncDrawCandidates?.length === 3 ? s : null;
+        return s?.self?.asyncDrawCandidates?.length === 3 && !s.self.asyncDrawDone ? s : null;
       },
       5000,
-      'dealer fresh asyncDrawCandidates after turn end',
+      'dealer fresh asyncDrawCandidates after own turn end',
     );
     assert.equal(dealerNextOffer.self.asyncDrawCandidates.length, 3);
+    assert.equal(dealerNextOffer.self.asyncDrawDone, false);
 
     console.log(
-      '[Test D] PASS! 正式局异步抽卡商店全链路验证通过（75HP / 对手回合选卡 / 1AP重抽 / 兜底弹窗 / 直进技能阶段 / 回合末刷新商店）',
+      '[Test D] PASS! 正式局非阻塞常驻异步商店全链路验证通过（75HP / 无强弹直进技能 / 对手回合选卡 / 1AP重抽 / 技能阶段即时选卡同步playableCards / 自己回合末刷新商店）',
     );
   } finally {
     for (const cli of clients) cli.close();

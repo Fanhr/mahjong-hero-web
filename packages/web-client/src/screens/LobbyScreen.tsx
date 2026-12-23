@@ -220,31 +220,31 @@ export function LobbyScreen() {
           </div>
 
           <span
-            className={`inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-mono text-xs font-bold ${
+            className={`inline-flex h-[32px] items-center gap-1.5 rounded-full border px-3 font-mono text-xs font-bold leading-none ${
               transportState === 'connected'
-                ? 'bg-emerald-500/15 text-emerald-300'
-                : 'bg-rose-500/20 text-rose-300'
+                ? 'border-emerald-500/35 bg-emerald-500/15 text-emerald-300'
+                : 'border-rose-500/45 bg-rose-500/20 text-rose-300'
             }`}
           >
             {transportState === 'connected' ? (
               <>
-                <Wifi className="h-3.5 w-3.5" />
+                <Wifi className="h-3.5 w-3.5 shrink-0" />
                 {IS_DEV_TOOLS_ENABLED && clock.synced ? `${clock.rttMs}ms` : '在线'}
               </>
             ) : (
               <>
-                <WifiOff className="h-3.5 w-3.5" />
+                <WifiOff className="h-3.5 w-3.5 shrink-0" />
                 连接中断
               </>
             )}
           </span>
 
-          <AudioControlButton />
+          <AudioControlButton size="compact" />
 
           <button
             type="button"
             onClick={() => setActiveModal('account')}
-            className={`inline-flex h-[44px] items-center gap-1.5 rounded-full border px-4 text-sm font-bold transition ${
+            className={`inline-flex h-[32px] items-center gap-1.5 rounded-full border px-3 text-xs font-bold leading-none transition focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70 ${
               authProfile?.accountType === 'guest'
                 ? 'border-amber-400/80 bg-amber-500/20 text-amber-200 hover:bg-amber-500/30'
                 : 'border-zinc-700 bg-zinc-900 text-slate-300 hover:border-emerald-400 hover:text-white'
@@ -252,12 +252,12 @@ export function LobbyScreen() {
           >
             {authProfile?.accountType === 'guest' ? (
               <>
-                <KeyRound className="h-4 w-4 text-amber-300" />
+                <KeyRound className="h-3.5 w-3.5 shrink-0 text-amber-300" />
                 绑定账号
               </>
             ) : (
               <>
-                <UserCog className="h-4 w-4 text-emerald-400" />
+                <UserCog className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
                 账号
               </>
             )}
@@ -267,9 +267,9 @@ export function LobbyScreen() {
             <button
               type="button"
               onClick={() => setDevDrawerOpen(true)}
-              className="inline-flex h-[44px] items-center gap-1.5 rounded-full border border-zinc-700 bg-zinc-900 px-4 text-sm font-bold text-slate-300 hover:border-emerald-400 hover:text-white"
+              className="inline-flex h-[32px] items-center gap-1.5 rounded-full border border-zinc-700 bg-zinc-900 px-3 text-xs font-bold leading-none text-slate-300 transition hover:border-emerald-400 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70"
             >
-              <Wrench className="h-4 w-4 text-emerald-400" />
+              <Wrench className="h-3.5 w-3.5 shrink-0 text-emerald-400" />
               诊断
             </button>
           )}
@@ -277,9 +277,9 @@ export function LobbyScreen() {
           <button
             type="button"
             onClick={disconnect}
-            className="inline-flex h-[44px] items-center gap-1.5 rounded-full border border-zinc-700 bg-zinc-900 px-4 text-sm font-bold text-slate-300 hover:border-rose-500 hover:text-rose-200"
+            className="inline-flex h-[32px] items-center gap-1.5 rounded-full border border-zinc-700 bg-zinc-900 px-3 text-xs font-bold leading-none text-slate-300 transition hover:border-rose-500 hover:text-rose-200 focus:outline-none focus-visible:ring-2 focus-visible:ring-rose-400/70"
           >
-            <LogOut className="h-4 w-4" />
+            <LogOut className="h-3.5 w-3.5 shrink-0" />
             退出
           </button>
         </div>

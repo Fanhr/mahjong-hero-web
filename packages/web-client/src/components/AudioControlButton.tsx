@@ -22,11 +22,16 @@ function friendlyTrackName(rawName: string | null): string | null {
  * - 单击图标展开浮层，独立调节 BGM 音量、角色语音/音效音量、一键静音与切歌
  * - 若浏览器首屏拦截自动播放，提示点按即可开启 BGM
  */
-export function AudioControlButton() {
+interface AudioControlButtonProps {
+  size?: 'default' | 'compact';
+}
+
+export function AudioControlButton({ size = 'default' }: AudioControlButtonProps) {
   const [snap, setSnap] = useState<AudioSnapshot>(() => sfx.getSnapshot());
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const trackLabel = friendlyTrackName(snap.currentTrackName);
+  const isCompact = size === 'compact';
 
   useEffect(() => sfx.subscribe(() => setSnap(sfx.getSnapshot())), []);
 
@@ -47,24 +52,30 @@ export function AudioControlButton() {
         type="button"
         onClick={() => setOpen((v) => !v)}
         title={snap.muted ? '声音已静音（点击调整）' : `音频设置${trackLabel ? ` · ${trackLabel}` : ''}`}
-        className={`inline-flex h-[44px] items-center gap-1.5 rounded-full border px-4 text-base font-bold backdrop-blur transition ${
+        className={`inline-flex items-center gap-1.5 rounded-full border leading-none backdrop-blur transition focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70 ${
+          isCompact ? 'h-[32px] px-3 text-xs font-bold' : 'h-[44px] px-4 text-base font-bold'
+        } ${
           open
             ? 'border-emerald-400/70 bg-emerald-500/20 text-emerald-200'
             : 'border-slate-700/80 bg-slate-950/75 text-slate-300 hover:text-white'
         }`}
       >
         {snap.muted ? (
-          <VolumeX className="h-5 w-5 text-slate-500" />
+          <VolumeX className={`${isCompact ? 'h-3.5 w-3.5' : 'h-5 w-5'} shrink-0 text-slate-500`} />
         ) : (
-          <Volume2 className="h-5 w-5 text-emerald-400" />
+          <Volume2 className={`${isCompact ? 'h-3.5 w-3.5' : 'h-5 w-5'} shrink-0 text-emerald-400`} />
         )}
-        <span className="inline text-sm font-bold opacity-95">
+        <span className={`inline font-bold opacity-95 ${isCompact ? 'text-xs' : 'text-sm'}`}>
           {snap.muted ? '静音' : '音效'}
         </span>
       </button>
 
       {open && (
-        <div className="absolute right-0 top-12 z-50 w-[310px] rounded-2xl border border-amber-400/35 bg-slate-950/95 p-4 text-sm text-slate-200 shadow-2xl backdrop-blur-md">
+        <div
+          className={`absolute right-0 z-50 w-[310px] rounded-2xl border border-amber-400/35 bg-slate-950/95 p-4 text-sm text-slate-200 shadow-2xl backdrop-blur-md ${
+            isCompact ? 'top-10' : 'top-12'
+          }`}
+        >
           <div className="mb-2.5 flex items-center justify-between border-b border-slate-800 pb-2">
             <span className="flex items-center gap-1.5 font-bold text-white">
               <Music className="h-3.5 w-3.5 text-amber-300" />
