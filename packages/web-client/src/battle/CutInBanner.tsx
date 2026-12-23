@@ -30,10 +30,96 @@ interface CutInEntry {
 }
 
 /**
- * 《雀魂》级动漫大招 / 鸣牌 / 和牌立绘定向切入层：
- * - 复用 KPL 全部 40 张英雄专属透明底 Hit 贴图（5 英雄 × 吃/碰/杠/胡/自摸/3技能）
- * - 自家动作（self）居中全屏横扫；对手动作严格从对应方位滑入（下家右侧 / 对家顶部 / 上家左侧）
- * - 支持「一炮多响」并发独立方位动画，零互相遮挡
+ * 轻量斜切动态速度带（无灰色透明方框 / 无 backdrop-blur / 刻意窄于人物身高，让角色透明立绘破框跃出！）
+ */
+function KineticSlashRibbon({
+  accent,
+  heightClass,
+  flip = false,
+}: {
+  accent: string;
+  heightClass: string;
+  flip?: boolean;
+}) {
+  const gradient = flip
+    ? `linear-gradient(90deg, ${accent}f0 0%, ${accent}b8 42%, #0a070b90 76%, transparent 100%)`
+    : `linear-gradient(270deg, ${accent}f0 0%, ${accent}b8 42%, #0a070b90 76%, transparent 100%)`;
+
+  return (
+    <div
+      aria-hidden="true"
+      className={`pointer-events-none absolute inset-x-0 top-1/2 -translate-y-1/2 ${heightClass}`}
+      style={{
+        background: gradient,
+        clipPath: flip
+          ? 'polygon(0 6%, 98% 0, 92% 94%, 0 100%)'
+          : 'polygon(2% 0, 100% 6%, 100% 100%, 8% 94%)',
+      }}
+    >
+      {/* 细锐白色速度线 */}
+      <div
+        className="absolute inset-x-0 top-[14%] h-[2px] bg-white/85"
+        style={{
+          maskImage: flip
+            ? 'linear-gradient(90deg, black 0%, transparent 92%)'
+            : 'linear-gradient(270deg, black 0%, transparent 92%)',
+        }}
+      />
+      <div
+        className="absolute inset-x-0 bottom-[16%] h-[2px] bg-amber-200/80"
+        style={{
+          maskImage: flip
+            ? 'linear-gradient(90deg, black 0%, transparent 88%)'
+            : 'linear-gradient(270deg, black 0%, transparent 88%)',
+        }}
+      />
+      <div className="p5-halftone-dark absolute inset-0 opacity-75" />
+    </div>
+  );
+}
+
+/** 锋锐 P5R 斜切角色动作标签（紧凑无大框） */
+function SkewedActionTag({
+  prefix,
+  actorName,
+  label,
+  accent,
+  align = 'left',
+}: {
+  prefix?: string;
+  actorName: string;
+  label: string;
+  accent: string;
+  align?: 'left' | 'right';
+}) {
+  return (
+    <div className={`relative z-20 flex flex-col ${align === 'right' ? 'items-end' : 'items-start'}`}>
+      <div
+        className="border border-white/90 bg-[#0b070b] px-3 py-0.5 text-[11px] font-black italic tracking-widest shadow-[3px_3px_0_rgba(0,0,0,0.95)]"
+        style={{ color: accent, transform: 'skewX(-12deg)' }}
+      >
+        <span style={{ transform: 'skewX(12deg)', display: 'inline-block' }}>
+          {prefix ? `${prefix} · ${actorName}` : actorName}
+        </span>
+      </div>
+      <div
+        className="mt-1 border-2 border-white px-4 py-1 text-2xl font-black italic tracking-wider text-white shadow-[5px_5px_0_#000]"
+        style={{
+          background: `linear-gradient(120deg, #0d080c 0%, ${accent} 100%)`,
+          transform: 'skewX(-10deg)',
+        }}
+      >
+        <span style={{ transform: 'skewX(10deg)', display: 'inline-block' }}>{label}</span>
+      </div>
+    </div>
+  );
+}
+
+/**
+ * 无边框沉浸式 P5R 动漫破框切入层：
+ * - 彻底移除旧版灰底透明方框与 backdrop-blur 卡片容器
+ * - 极窄斜切能量速度带 + 透明底英雄 Hit 立绘自由破框跃出 + 紧凑 P5R 斜切名签
+ * - 自家动作居中横扫；对手动作严格从对应座次方位滑入（下家右/对家顶/上家左），完整支持一炮多响
  */
 export function CutInBanner({ cutIns, selfSeat }: { cutIns: ActiveCutIn[]; selfSeat: number }) {
   const validEntries: CutInEntry[] = cutIns
@@ -50,7 +136,8 @@ export function CutInBanner({ cutIns, selfSeat }: { cutIns: ActiveCutIn[]; selfS
     .filter((entry): entry is CutInEntry => entry !== null);
 
   const isMultiRon =
-    validEntries.length >= 2 && validEntries.every((e) => e.item.kind === 'ron' || e.item.kind === 'tsumo');
+    validEntries.length >= 2 &&
+    validEntries.every((e) => e.item.kind === 'ron' || e.item.kind === 'tsumo');
 
   const selfEntries = validEntries.filter((e) => e.direction === 'self');
   const sideEntries = validEntries.filter((e) => e.direction !== 'self');
@@ -58,22 +145,25 @@ export function CutInBanner({ cutIns, selfSeat }: { cutIns: ActiveCutIn[]; selfS
 
   return (
     <>
-      {/* 一炮双响 / 一炮三响 独立顶部居中徽章 */}
+      {/* 一炮双响 / 一炮三响 独立顶部徽章 */}
       <AnimatePresence>
         {isMultiRon && (
           <motion.div
             key="multi-ron-badge"
-            initial={{ y: -22, opacity: 0, scale: 0.85 }}
+            initial={{ y: -24, opacity: 0, scale: 0.82 }}
             animate={{ y: 0, opacity: 1, scale: 1 }}
             exit={{ y: -18, opacity: 0, scale: 0.9 }}
-            className="pointer-events-none absolute left-1/2 top-[46px] z-50 -translate-x-1/2 rounded-full border border-amber-300/90 bg-gradient-to-r from-rose-600 via-amber-500 to-rose-600 px-5 py-1 text-xs font-black tracking-widest text-white shadow-[0_0_24px_rgba(251,191,36,0.9)]"
+            className="pointer-events-none absolute left-1/2 top-[48px] z-50 -translate-x-1/2 border-2 border-white bg-gradient-to-r from-[#dc2626] via-[#f59e0b] to-[#dc2626] px-6 py-1 text-sm font-black italic tracking-[0.2em] text-white shadow-[5px_5px_0_#000]"
+            style={{ transform: 'translateX(-50%) skewX(-10deg)' }}
           >
-            {validEntries.length === 2 ? '一炮双响！' : '一炮三响！'}
+            <span style={{ transform: 'skewX(10deg)', display: 'inline-block' }}>
+              {validEntries.length === 2 ? '一炮双响！' : '一炮三响！'}
+            </span>
           </motion.div>
         )}
       </AnimatePresence>
 
-      {/* 自家动作：全屏居中速度线横扫 */}
+      {/* 自家动作：全屏居中极窄斜切能量带 + 角色破框横扫 */}
       <AnimatePresence>
         {selfEntries.length > 0 && (
           <motion.div
@@ -81,50 +171,50 @@ export function CutInBanner({ cutIns, selfSeat }: { cutIns: ActiveCutIn[]; selfS
             initial={{ opacity: 0 }}
             animate={{ opacity: 1 }}
             exit={{ opacity: 0 }}
-            transition={{ duration: 0.18 }}
-            className="pointer-events-none absolute inset-x-0 top-1/2 z-40 flex -translate-y-1/2 flex-col items-center justify-center overflow-hidden"
+            transition={{ duration: 0.16 }}
+            className="pointer-events-none absolute inset-x-0 top-1/2 z-40 flex -translate-y-1/2 items-center justify-center overflow-visible"
           >
             <motion.div
               initial={{ scaleY: 0 }}
               animate={{ scaleY: 1 }}
               exit={{ scaleY: 0 }}
-              transition={{ duration: 0.2 }}
-              className="absolute inset-x-0 h-48 bg-gradient-to-r from-transparent via-slate-950/90 to-transparent"
+              transition={{ duration: 0.18 }}
+              className="absolute inset-x-0 h-[108px]"
               style={{
-                borderTop: `2px solid ${primarySelfAccent}cc`,
-                borderBottom: `2px solid ${primarySelfAccent}cc`,
-                boxShadow: `0 0 48px ${primarySelfAccent}55`,
+                background: `linear-gradient(90deg, transparent 0%, ${primarySelfAccent}d9 22%, #0a070be0 50%, ${primarySelfAccent}d9 78%, transparent 100%)`,
+                clipPath: 'polygon(0 12%, 100% 0, 100% 88%, 0 100%)',
               }}
-            />
+            >
+              <div className="absolute inset-x-0 top-[10%] h-[2px] bg-white/90" />
+              <div className="absolute inset-x-0 bottom-[10%] h-[2px] bg-amber-200/90" />
+              <div className="p5-halftone-dark absolute inset-0 opacity-65" />
+            </motion.div>
+
             <div className="relative z-10 flex items-center justify-center gap-6 px-6">
               {selfEntries.map(({ item, imgUrl, accent }) => (
                 <motion.div
                   key={item.id}
-                  initial={{ x: -160, opacity: 0, scale: 0.9 }}
+                  initial={{ x: -180, opacity: 0, scale: 0.9 }}
                   animate={{ x: 0, opacity: 1, scale: 1 }}
-                  exit={{ x: 140, opacity: 0, scale: 1.04 }}
-                  transition={{ type: 'spring', stiffness: 260, damping: 24 }}
-                  className="flex items-center gap-3"
+                  exit={{ x: 160, opacity: 0, scale: 1.04 }}
+                  transition={{ type: 'spring', stiffness: 270, damping: 24 }}
+                  className="flex items-center gap-4"
                 >
                   <img
                     src={imgUrl}
                     alt={`${item.actorName} ${item.label}`}
-                    className="h-60 w-auto object-contain"
+                    draggable={false}
+                    className="h-[256px] w-auto object-contain"
                     style={{
-                      filter: `drop-shadow(0 12px 26px rgba(0,0,0,0.88)) drop-shadow(0 0 18px ${accent}55)`,
+                      filter: `drop-shadow(0 12px 24px rgba(0,0,0,0.92)) drop-shadow(0 0 18px ${accent}99)`,
                     }}
                   />
-                  <div className="block text-left">
-                    <div className="text-xs font-extrabold tracking-widest" style={{ color: accent }}>
-                      {item.actorName}
-                    </div>
-                    <div
-                      className="mt-0.5 text-2xl font-black tracking-wider text-white"
-                      style={{ textShadow: `0 2px 12px ${accent}bb` }}
-                    >
-                      {item.label}
-                    </div>
-                  </div>
+                  <SkewedActionTag
+                    actorName={item.actorName}
+                    label={item.label}
+                    accent={accent}
+                    align="left"
+                  />
                 </motion.div>
               ))}
             </div>
@@ -132,45 +222,35 @@ export function CutInBanner({ cutIns, selfSeat }: { cutIns: ActiveCutIn[]; selfS
         )}
       </AnimatePresence>
 
-      {/* 对手动作：按相对座位独立从右/上/左边缘滑入 */}
+      {/* 对手动作：无灰框，仅极窄动能斜带 + 破框立绘从对应方位飞入 */}
       <AnimatePresence>
         {sideEntries.map(({ item, imgUrl, accent, direction }) => {
           if (direction === 'right') {
             return (
               <motion.div
                 key={item.id}
-                initial={{ x: 280, opacity: 0, scale: 0.92 }}
+                initial={{ x: 300, opacity: 0, scale: 0.92 }}
                 animate={{ x: 0, opacity: 1, scale: 1 }}
-                exit={{ x: 240, opacity: 0, scale: 0.96 }}
-                transition={{ type: 'spring', stiffness: 260, damping: 24 }}
+                exit={{ x: 260, opacity: 0, scale: 0.96 }}
+                transition={{ type: 'spring', stiffness: 270, damping: 24 }}
                 className="pointer-events-none absolute right-0 top-[44%] z-40 -translate-y-1/2"
               >
-                <div
-                  className="flex items-center gap-3 rounded-l-2xl bg-gradient-to-l from-slate-950/95 via-slate-950/90 to-transparent py-2 pl-10 pr-6 backdrop-blur-[2px]"
-                  style={{
-                    borderTop: `2px solid ${accent}cc`,
-                    borderBottom: `2px solid ${accent}cc`,
-                    borderLeft: `2px solid ${accent}cc`,
-                    boxShadow: `0 0 36px ${accent}44`,
-                  }}
-                >
-                  <div className="text-right">
-                    <div className="text-xs font-extrabold tracking-widest" style={{ color: accent }}>
-                      下家 · {item.actorName}
-                    </div>
-                    <div
-                      className="mt-0.5 text-2xl font-black tracking-wider text-white"
-                      style={{ textShadow: `0 2px 12px ${accent}bb` }}
-                    >
-                      {item.label}
-                    </div>
-                  </div>
+                <div className="relative flex items-center gap-3 pl-16 pr-5">
+                  <KineticSlashRibbon accent={accent} heightClass="h-[88px]" flip={false} />
+                  <SkewedActionTag
+                    prefix="下家"
+                    actorName={item.actorName}
+                    label={item.label}
+                    accent={accent}
+                    align="right"
+                  />
                   <img
                     src={imgUrl}
                     alt={`${item.actorName} ${item.label}`}
-                    className="h-52 w-auto object-contain"
+                    draggable={false}
+                    className="relative z-10 h-[218px] w-auto object-contain"
                     style={{
-                      filter: `drop-shadow(0 10px 22px rgba(0,0,0,0.9)) drop-shadow(0 0 16px ${accent}55)`,
+                      filter: `drop-shadow(0 10px 22px rgba(0,0,0,0.92)) drop-shadow(0 0 16px ${accent}88)`,
                     }}
                   />
                 </div>
@@ -182,40 +262,30 @@ export function CutInBanner({ cutIns, selfSeat }: { cutIns: ActiveCutIn[]; selfS
             return (
               <motion.div
                 key={item.id}
-                initial={{ x: -280, opacity: 0, scale: 0.92 }}
+                initial={{ x: -300, opacity: 0, scale: 0.92 }}
                 animate={{ x: 0, opacity: 1, scale: 1 }}
-                exit={{ x: -240, opacity: 0, scale: 0.96 }}
-                transition={{ type: 'spring', stiffness: 260, damping: 24 }}
+                exit={{ x: -260, opacity: 0, scale: 0.96 }}
+                transition={{ type: 'spring', stiffness: 270, damping: 24 }}
                 className="pointer-events-none absolute left-0 top-[44%] z-40 -translate-y-1/2"
               >
-                <div
-                  className="flex items-center gap-3 rounded-r-2xl bg-gradient-to-r from-slate-950/95 via-slate-950/90 to-transparent py-2 pl-6 pr-10 backdrop-blur-[2px]"
-                  style={{
-                    borderTop: `2px solid ${accent}cc`,
-                    borderBottom: `2px solid ${accent}cc`,
-                    borderRight: `2px solid ${accent}cc`,
-                    boxShadow: `0 0 36px ${accent}44`,
-                  }}
-                >
+                <div className="relative flex items-center gap-3 pl-5 pr-16">
+                  <KineticSlashRibbon accent={accent} heightClass="h-[88px]" flip={true} />
                   <img
                     src={imgUrl}
                     alt={`${item.actorName} ${item.label}`}
-                    className="h-52 w-auto object-contain"
+                    draggable={false}
+                    className="relative z-10 h-[218px] w-auto object-contain"
                     style={{
-                      filter: `drop-shadow(0 10px 22px rgba(0,0,0,0.9)) drop-shadow(0 0 16px ${accent}55)`,
+                      filter: `drop-shadow(0 10px 22px rgba(0,0,0,0.92)) drop-shadow(0 0 16px ${accent}88)`,
                     }}
                   />
-                  <div className="text-left">
-                    <div className="text-xs font-extrabold tracking-widest" style={{ color: accent }}>
-                      上家 · {item.actorName}
-                    </div>
-                    <div
-                      className="mt-0.5 text-2xl font-black tracking-wider text-white"
-                      style={{ textShadow: `0 2px 12px ${accent}bb` }}
-                    >
-                      {item.label}
-                    </div>
-                  </div>
+                  <SkewedActionTag
+                    prefix="上家"
+                    actorName={item.actorName}
+                    label={item.label}
+                    accent={accent}
+                    align="left"
+                  />
                 </div>
               </motion.div>
             );
@@ -224,42 +294,42 @@ export function CutInBanner({ cutIns, selfSeat }: { cutIns: ActiveCutIn[]; selfS
           return (
             <motion.div
               key={item.id}
-              initial={{ y: -200, opacity: 0, scale: 0.92 }}
+              initial={{ y: -220, opacity: 0, scale: 0.92 }}
               animate={{ y: 0, opacity: 1, scale: 1 }}
-              exit={{ y: -180, opacity: 0, scale: 0.96 }}
-              transition={{ type: 'spring', stiffness: 260, damping: 24 }}
+              exit={{ y: -200, opacity: 0, scale: 0.96 }}
+              transition={{ type: 'spring', stiffness: 270, damping: 24 }}
               className={`pointer-events-none absolute left-1/2 z-40 -translate-x-1/2 ${
-                isMultiRon ? 'top-[88px]' : 'top-[44px]'
+                isMultiRon ? 'top-[94px]' : 'top-[42px]'
               }`}
             >
-              <div
-                className="flex items-center gap-3 rounded-b-2xl bg-gradient-to-b from-slate-950/95 via-slate-950/90 to-slate-950/75 px-8 py-2 backdrop-blur-[2px]"
-                style={{
-                  borderBottom: `2px solid ${accent}cc`,
-                  borderLeft: `2px solid ${accent}cc`,
-                  borderRight: `2px solid ${accent}cc`,
-                  boxShadow: `0 0 36px ${accent}44`,
-                }}
-              >
+              <div className="relative flex items-center gap-4 px-12">
+                <div
+                  aria-hidden="true"
+                  className="pointer-events-none absolute inset-x-0 top-1/2 h-[78px] -translate-y-1/2"
+                  style={{
+                    background: `linear-gradient(90deg, transparent 0%, ${accent}e0 22%, #0a070bc8 52%, ${accent}e0 78%, transparent 100%)`,
+                    clipPath: 'polygon(4% 0, 96% 10%, 92% 100%, 0 90%)',
+                  }}
+                >
+                  <div className="absolute inset-x-0 top-[14%] h-[2px] bg-white/85" />
+                  <div className="absolute inset-x-0 bottom-[14%] h-[2px] bg-amber-200/80" />
+                </div>
                 <img
                   src={imgUrl}
                   alt={`${item.actorName} ${item.label}`}
-                  className="h-44 w-auto object-contain"
+                  draggable={false}
+                  className="relative z-10 h-[196px] w-auto object-contain"
                   style={{
-                    filter: `drop-shadow(0 10px 22px rgba(0,0,0,0.9)) drop-shadow(0 0 16px ${accent}55)`,
+                    filter: `drop-shadow(0 10px 22px rgba(0,0,0,0.92)) drop-shadow(0 0 16px ${accent}88)`,
                   }}
                 />
-                <div className="text-left">
-                  <div className="text-xs font-extrabold tracking-widest" style={{ color: accent }}>
-                    对家 · {item.actorName}
-                  </div>
-                  <div
-                    className="mt-0.5 text-2xl font-black tracking-wider text-white"
-                    style={{ textShadow: `0 2px 12px ${accent}bb` }}
-                  >
-                    {item.label}
-                  </div>
-                </div>
+                <SkewedActionTag
+                  prefix="对家"
+                  actorName={item.actorName}
+                  label={item.label}
+                  accent={accent}
+                  align="left"
+                />
               </div>
             </motion.div>
           );

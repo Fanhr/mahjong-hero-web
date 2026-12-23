@@ -203,7 +203,12 @@ export function getLobbyPreloadUrls(): string[] {
 
 /** 大厅次级图鉴资产：暗态技能图标、教官立绘、34 张麻将牌面、雀卡模板与插画 */
 export function getLobbySecondaryPreloadUrls(): string[] {
-  const urls: string[] = [getTileBackArt(), ...Object.values(SKILL_CARD_TEMPLATES)];
+  const urls: string[] = [
+    getTileBackArt(),
+    BATTLE_UI.tileFlatShell,
+    BATTLE_UI.tileFlatBackShell,
+    ...Object.values(SKILL_CARD_TEMPLATES),
+  ];
   for (const heroId of [1, 2, 3, 4]) {
     for (const skillId of HERO_SKILL_IDS[heroId] ?? []) {
       const inactiveIcon = getHeroSkillIcon(skillId, false);
@@ -288,6 +293,10 @@ export function getBattleCommonPreloadUrls(): string[] {
     BATTLE_UI.avatarFrame,
     BATTLE_UI.compassBezel,
     BATTLE_UI.cornerSlash,
+    BATTLE_UI.tileHandShell,
+    BATTLE_UI.tileHandBackShell,
+    BATTLE_UI.tileFlatShell,
+    BATTLE_UI.tileFlatBackShell,
     BATTLE_UI.hpFrame,
     BATTLE_UI.hpBlood,
     BATTLE_UI.apFlame,

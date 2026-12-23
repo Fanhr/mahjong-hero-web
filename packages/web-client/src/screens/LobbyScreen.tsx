@@ -681,7 +681,7 @@ export function LobbyScreen() {
                           <img
                             src={iconUrl}
                             alt={sk.name}
-                            className="h-10 w-[108px] shrink-0 object-contain"
+                            className="h-14 w-14 shrink-0 rounded-xl border-2 border-[#d4a55a]/55 bg-[#0f0b0e] object-contain p-1 shadow-[3px_3px_0_rgba(0,0,0,0.85)]"
                           />
                         )}
                         <div className="min-w-0 flex-1">

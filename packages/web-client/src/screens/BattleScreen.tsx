@@ -1061,15 +1061,27 @@ function BattleStageContent() {
                       disabled={!hs.usable || lockedByTutorial}
                       title={hs.usable ? `消耗 ${hs.apCost} 点雀灵` : friendlyErrorCode(hs.reason)}
                       onClick={() => handleCastSkillRequest({ kind: 'hero', heroSkill: hs })}
-                      className="inline-flex h-[50px] items-center gap-2 rounded-xl border border-sky-400/60 bg-slate-900/90 px-4 text-sm font-black text-sky-100 shadow-lg backdrop-blur-md transition hover:scale-105 hover:border-amber-400 disabled:cursor-not-allowed disabled:opacity-40"
+                      className="inline-flex h-[52px] items-center gap-2.5 border-2 border-[#d4a55a]/80 bg-[#140e0b]/95 px-3.5 text-sm font-black italic text-amber-100 shadow-[4px_4px_0_rgba(0,0,0,0.85)] backdrop-blur-md transition hover:-translate-y-0.5 hover:border-amber-300 hover:bg-[#241810] disabled:cursor-not-allowed disabled:opacity-40 disabled:grayscale"
+                      style={{ transform: 'skewX(-6deg)' }}
                     >
-                      {icon ? (
-                        <img src={icon} alt={hs.name} className="h-10 w-auto object-contain" />
-                      ) : (
-                        <span>
-                          {hs.name} ({hs.apCost}AP)
-                        </span>
-                      )}
+                      <span
+                        className="inline-flex items-center gap-2"
+                        style={{ transform: 'skewX(6deg)' }}
+                      >
+                        {icon && (
+                          <img
+                            src={icon}
+                            alt={hs.name}
+                            className="h-9 w-9 shrink-0 rounded-md object-contain drop-shadow"
+                          />
+                        )}
+                        <span className="whitespace-nowrap">{hs.name}</span>
+                        {hs.apCost > 0 && (
+                          <span className="rounded bg-amber-500/25 px-1.5 py-0.5 font-mono text-[11px] font-black text-amber-300 ring-1 ring-amber-400/50">
+                            {hs.apCost}AP
+                          </span>
+                        )}
+                      </span>
                     </button>
                   );
                 })}

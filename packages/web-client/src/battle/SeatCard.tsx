@@ -390,11 +390,11 @@ export function SeatCard({
                       <img
                         src={iconUrl}
                         alt={sk.name}
-                        className="h-7 w-auto max-w-[84px] shrink-0 object-contain"
+                        className="h-9 w-9 shrink-0 rounded-lg border border-[#d4a55a]/45 bg-[#120d10] object-contain p-0.5 shadow"
                       />
                     ) : (
-                      <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-md bg-amber-500/20 text-amber-300">
-                        <Sparkles className="h-3.5 w-3.5" />
+                      <span className="flex h-9 w-9 shrink-0 items-center justify-center rounded-lg bg-amber-500/20 text-amber-300">
+                        <Sparkles className="h-4 w-4" />
                       </span>
                     )}
                     <span className="text-sm font-extrabold text-white">{sk.name}</span>
@@ -477,7 +477,7 @@ export function SeatCard({
               <img
                 src={eliminated ? art.avatarDead : art.avatar}
                 alt={nickname}
-                className={`absolute left-[18%] top-[13%] h-[49%] w-[52%] rounded-sm object-cover object-top transition group-hover:brightness-110 ${
+                className={`absolute left-[10%] top-[6.5%] h-[74%] w-[80%] rounded-[3px] object-cover object-top transition group-hover:brightness-110 ${
                   eliminated ? 'grayscale' : ''
                 }`}
               />
@@ -485,9 +485,9 @@ export function SeatCard({
                 src={BATTLE_UI.avatarFrame}
                 alt=""
                 draggable={false}
-                className="pointer-events-none relative z-10 h-full w-full object-contain drop-shadow-[0_4px_8px_rgba(0,0,0,0.8)]"
+                className="pointer-events-none relative z-10 h-full w-full object-contain drop-shadow-[0_6px_12px_rgba(0,0,0,0.85)]"
               />
-              <span className="pointer-events-none absolute bottom-[15%] left-[12%] right-[18%] z-20 truncate text-center text-xs font-black tracking-wider text-white">
+              <span className="pointer-events-none absolute bottom-[5%] left-[12%] right-[14%] z-20 -rotate-[2deg] truncate text-center text-xs font-black italic tracking-wider text-amber-100 drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
                 {heroConfig?.name ?? ''}
               </span>
               {/* 轻提示表情角标 */}
@@ -500,7 +500,7 @@ export function SeatCard({
               <img
                 src={eliminated ? art.avatarDead : art.avatar}
                 alt={nickname}
-                className={`absolute left-[18%] top-[13%] h-[49%] w-[52%] rounded-sm object-cover object-top ${
+                className={`absolute left-[10%] top-[6.5%] h-[74%] w-[80%] rounded-[3px] object-cover object-top ${
                   eliminated ? 'grayscale opacity-80' : ''
                 }`}
               />
@@ -508,9 +508,9 @@ export function SeatCard({
                 src={BATTLE_UI.avatarFrame}
                 alt=""
                 draggable={false}
-                className="pointer-events-none relative z-10 h-full w-full object-contain drop-shadow-[0_4px_8px_rgba(0,0,0,0.8)]"
+                className="pointer-events-none relative z-10 h-full w-full object-contain drop-shadow-[0_6px_12px_rgba(0,0,0,0.85)]"
               />
-              <span className="pointer-events-none absolute bottom-[15%] left-[12%] right-[18%] z-20 truncate text-center text-xs font-black tracking-wider text-white">
+              <span className="pointer-events-none absolute bottom-[5%] left-[12%] right-[14%] z-20 -rotate-[2deg] truncate text-center text-xs font-black italic tracking-wider text-amber-100 drop-shadow-[0_1px_2px_rgba(0,0,0,0.95)]">
                 {heroConfig?.name ?? ''}
               </span>
             </div>
