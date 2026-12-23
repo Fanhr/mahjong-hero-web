@@ -90,7 +90,7 @@ function TableMeldZone({
       {layout.melds.map((m, mi) => (
         <div
           key={mi}
-          className={`flex ${meldFlexClass} rounded-[4px] bg-black/25 p-[2px] ring-1 ring-amber-200/25`}
+          className={`flex ${meldFlexClass} rounded-[4px] bg-black/30 p-[2px] shadow-[0_3px_8px_rgba(0,0,0,0.45)] ring-1 ring-[#d4a55a]/35`}
         >
           {m.tiles.map((mt, ti) => {
             const boxW = isVertical
@@ -390,27 +390,27 @@ export function MahjongTable25D({ stateSync, countdownSec, activeDiscardAnim = n
       className="relative flex h-full w-full items-center justify-center overflow-visible"
       style={{ perspective: '1250px' }}
     >
-      {/* 2.5D 倾斜实木翡翠麻将桌盘面（扩大至 820×590px × scale(1.10)，上移留出底部浮动操作栏安全车道） */}
+      {/* 2.5D 倾斜实木翡翠麻将桌盘面（方案 A 学院竹影红木铜角高精桌面） */}
       <div
-        className="relative h-[590px] w-[820px] shrink-0 rounded-2xl shadow-[0_32px_64px_rgba(0,0,0,0.85)]"
+        className="relative h-[590px] w-[820px] shrink-0 rounded-2xl shadow-[0_38px_76px_rgba(0,0,0,0.9),0_0_0_2px_rgba(201,155,86,0.35)]"
         style={{
           transform: 'rotateX(17deg) scale(1.10) translateY(-24px)',
           transformStyle: 'preserve-3d',
         }}
       >
-        {/* 原作实木翡翠牌桌背景贴图 */}
+        {/* 方案 A 俯视实木翡翠竹影牌桌贴图 */}
         <img
-          src={BACKGROUNDS.tabletop25d}
+          src={BACKGROUNDS.tabletopConceptA}
           alt="麻将桌盘面"
           draggable={false}
           className="pointer-events-none absolute inset-0 h-full w-full rounded-2xl object-cover"
         />
-        {/* 柔和中央聚光灯氛围 */}
+        {/* 柔和中央暖光灯晕与内沿压暗 */}
         <div
           className="pointer-events-none absolute inset-0 rounded-2xl"
           style={{
             background:
-              'radial-gradient(circle at 50% 48%, rgba(52,211,153,0.10) 0%, rgba(0,0,0,0.0) 48%, rgba(0,0,0,0.42) 100%)',
+              'radial-gradient(ellipse at 50% 44%, rgba(255,232,175,0.12) 0%, rgba(16,65,51,0.04) 44%, rgba(5,14,11,0.42) 100%)',
           }}
         />
 
@@ -593,71 +593,79 @@ export function MahjongTable25D({ stateSync, countdownSec, activeDiscardAnim = n
           </div>
         )}
 
-        {/* ============ 9. 正中电子风盘（对标《雀魂》中宫） ============ */}
-        <div className="absolute left-1/2 top-1/2 z-20 flex h-[25%] w-[21%] min-h-[124px] min-w-[132px] -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center rounded-xl border-2 border-slate-500/70 bg-gradient-to-b from-[#1a2232]/95 to-[#0d131f]/95 shadow-[0_8px_24px_rgba(0,0,0,0.85),inset_0_1px_1px_rgba(255,255,255,0.15)]">
-          {/* 顶部对家方向条 + 门风/血量 */}
-          <div
-            className={`absolute top-1 left-3 right-3 flex items-center justify-center gap-1.5 rounded-t border-b pb-0.5 text-[10px] font-bold transition ${
-              acrossTurn
-                ? 'border-amber-400 text-amber-300 shadow-[0_2px_10px_rgba(251,191,36,0.7)]'
-                : 'border-slate-700/80 text-slate-400'
-            }`}
-          >
-            <span>{acrossOpp ? windName(acrossOpp.seatWind) : ''}</span>
-            <span className="font-mono text-[9px] opacity-85">
-              {acrossOpp ? formatX10(acrossOpp.hpX10) : ''}
-            </span>
-          </div>
-
-          {/* 底部自家方向条 + 门风/血量 */}
-          <div
-            className={`absolute bottom-1 left-3 right-3 flex items-center justify-center gap-1.5 rounded-b border-t pt-0.5 text-[10px] font-bold transition ${
-              selfTurn
-                ? 'border-amber-400 text-amber-300 shadow-[0_-2px_10px_rgba(251,191,36,0.7)]'
-                : 'border-slate-700/80 text-slate-400'
-            }`}
-          >
-            <span>{windName(self.seatWind)}</span>
-            <span className="font-mono text-[9px] opacity-85">{formatX10(self.hpX10)}</span>
-          </div>
-
-          {/* 左侧上家指示灯 */}
-          <div
-            className={`absolute left-1 top-6 bottom-6 flex flex-col items-center justify-center border-r pr-0.5 text-[10px] font-bold ${
-              leftTurn ? 'border-amber-400 text-amber-300' : 'border-slate-700/80 text-slate-500'
-            }`}
-          >
-            <span>{leftOpp ? windName(leftOpp.seatWind) : ''}</span>
-          </div>
-
-          {/* 右侧下家指示灯 */}
-          <div
-            className={`absolute right-1 top-6 bottom-6 flex flex-col items-center justify-center border-l pl-0.5 text-[10px] font-bold ${
-              rightTurn ? 'border-amber-400 text-amber-300' : 'border-slate-700/80 text-slate-500'
-            }`}
-          >
-            <span>{rightOpp ? windName(rightOpp.seatWind) : ''}</span>
-          </div>
-
-          {/* 中央数字：东 1 局 + 余牌 + 倒计时 */}
-          <div className="flex flex-col items-center justify-center text-center leading-tight">
-            <div className="text-xs font-black tracking-widest text-amber-300">
-              {windName(stateSync.prevalentWind)} {stateSync.roundInWind} 局
+        {/* ============ 9. 正中古铜黑曜石电子风盘（方案 A 抠图铜角外框） ============ */}
+        <div className="absolute left-1/2 top-1/2 z-20 flex h-[25%] w-[21%] min-h-[132px] min-w-[136px] -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center">
+          <img
+            src={BATTLE_UI.compassBezel}
+            alt=""
+            draggable={false}
+            className="pointer-events-none absolute inset-0 h-full w-full object-fill drop-shadow-[0_10px_22px_rgba(0,0,0,0.85)]"
+          />
+          <div className="relative z-10 flex h-[68%] w-[68%] flex-col items-center justify-center">
+            {/* 顶部对家方向条 + 门风/血量 */}
+            <div
+              className={`absolute -top-0.5 left-1 right-1 flex items-center justify-center gap-1 border-b pb-0.5 text-[10px] font-black transition ${
+                acrossTurn
+                  ? 'border-amber-300 text-amber-200 drop-shadow-[0_0_8px_rgba(251,191,36,0.9)]'
+                  : 'border-[#c99b56]/25 text-[#a8926d]'
+              }`}
+            >
+              <span>{acrossOpp ? windName(acrossOpp.seatWind) : ''}</span>
+              <span className="font-mono text-[9px] opacity-90">
+                {acrossOpp ? formatX10(acrossOpp.hpX10) : ''}
+              </span>
             </div>
-            <div className="mt-0.5 font-mono text-[11px] font-bold text-emerald-300">
-              余 {stateSync.wallRemaining}
+
+            {/* 底部自家方向条 + 门风/血量 */}
+            <div
+              className={`absolute -bottom-0.5 left-1 right-1 flex items-center justify-center gap-1 border-t pt-0.5 text-[10px] font-black transition ${
+                selfTurn
+                  ? 'border-amber-300 text-amber-200 drop-shadow-[0_0_8px_rgba(251,191,36,0.9)]'
+                  : 'border-[#c99b56]/25 text-[#a8926d]'
+              }`}
+            >
+              <span>{windName(self.seatWind)}</span>
+              <span className="font-mono text-[9px] opacity-90">{formatX10(self.hpX10)}</span>
             </div>
-            {countdownSec !== null && (
-              <div
-                className={`mt-1 rounded px-1.5 py-[1px] font-mono text-[11px] font-extrabold ${
-                  countdownSec <= 5
-                    ? 'bg-rose-600/80 text-white animate-pulse'
-                    : 'bg-amber-500/25 text-amber-200'
-                }`}
-              >
-                {countdownSec}s
+
+            {/* 左侧上家指示灯 */}
+            <div
+              className={`absolute -left-0.5 bottom-5 top-5 flex flex-col items-center justify-center border-r pr-0.5 text-[10px] font-black ${
+                leftTurn ? 'border-amber-300 text-amber-200' : 'border-[#c99b56]/25 text-[#8f7b5b]'
+              }`}
+            >
+              <span>{leftOpp ? windName(leftOpp.seatWind) : ''}</span>
+            </div>
+
+            {/* 右侧下家指示灯 */}
+            <div
+              className={`absolute -right-0.5 bottom-5 top-5 flex flex-col items-center justify-center border-l pl-0.5 text-[10px] font-black ${
+                rightTurn ? 'border-amber-300 text-amber-200' : 'border-[#c99b56]/25 text-[#8f7b5b]'
+              }`}
+            >
+              <span>{rightOpp ? windName(rightOpp.seatWind) : ''}</span>
+            </div>
+
+            {/* 中央数字：东 1 局 + 余牌 + 倒计时 */}
+            <div className="flex flex-col items-center justify-center text-center leading-tight">
+              <div className="text-xs font-black tracking-widest text-[#f6d388]">
+                {windName(stateSync.prevalentWind)} {stateSync.roundInWind} 局
               </div>
-            )}
+              <div className="mt-0.5 font-mono text-[11px] font-bold text-emerald-300">
+                余 {stateSync.wallRemaining}
+              </div>
+              {countdownSec !== null && (
+                <div
+                  className={`mt-0.5 rounded px-1.5 py-[1px] font-mono text-[11px] font-extrabold ${
+                    countdownSec <= 5
+                      ? 'animate-pulse bg-rose-600/85 text-white'
+                      : 'bg-amber-500/25 text-amber-100 ring-1 ring-[#d4a55a]/45'
+                  }`}
+                >
+                  {countdownSec}s
+                </div>
+              )}
+            </div>
           </div>
         </div>
 

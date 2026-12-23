@@ -9,7 +9,9 @@ export const BACKGROUNDS = {
   lobby: assetUrl('/assets/backgrounds/academy-panorama.webp'),
   room: assetUrl('/assets/backgrounds/classroom.webp'),
   battle: assetUrl('/assets/backgrounds/battle-silhouette.webp'),
+  battleClubroom: assetUrl('/assets/backgrounds/battle-clubroom-bg.webp'),
   tabletop25d: assetUrl('/assets/backgrounds/mahjong-table-25d.webp'),
+  tabletopConceptA: assetUrl('/assets/backgrounds/table-concept-a-top.webp'),
   continent: assetUrl('/assets/backgrounds/continent-far.webp'),
 } as const;
 
@@ -32,6 +34,8 @@ export const LOBBY_UI = {
 
 export const BATTLE_UI = {
   avatarFrame: assetUrl('/assets/ui/battle/avatar-frame.webp'),
+  compassBezel: assetUrl('/assets/ui/battle/compass-brass-bezel.webp'),
+  cornerSlash: assetUrl('/assets/ui/battle/corner-slash-accent.webp'),
   hpFrame: assetUrl('/assets/ui/battle/hp-frame.webp'),
   hpBlood: assetUrl('/assets/ui/battle/hp-blood.webp'),
   apFlame: assetUrl('/assets/ui/battle/ap-flame.webp'),

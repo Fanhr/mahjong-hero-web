@@ -280,8 +280,12 @@ export function startSilentBackgroundWarmup(): void {
 export function getBattleCommonPreloadUrls(): string[] {
   const urls: string[] = [
     BACKGROUNDS.battle,
+    BACKGROUNDS.battleClubroom,
     BACKGROUNDS.tabletop25d,
+    BACKGROUNDS.tabletopConceptA,
     BATTLE_UI.avatarFrame,
+    BATTLE_UI.compassBezel,
+    BATTLE_UI.cornerSlash,
     BATTLE_UI.hpFrame,
     BATTLE_UI.hpBlood,
     BATTLE_UI.apFlame,

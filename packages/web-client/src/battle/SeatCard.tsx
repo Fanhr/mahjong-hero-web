@@ -17,6 +17,16 @@ import {
   getStatusIcon,
   getTileArtByKind,
 } from '../assets/assetMap.js';
+import {
+  BATTLE_TIER3_PANEL,
+  NAMEPLATE_BORDER_POINTS,
+  NAMEPLATE_CLIP_PATH,
+  NAMEPLATE_INNER_TRIM_POINTS,
+  NAMEPLATE_STATE_STYLES,
+  NAMEPLATE_VIEWBOX_H,
+  NAMEPLATE_VIEWBOX_W,
+  type NameplateVisualState,
+} from './battleTheme.js';
 import type { SeatHpPulse } from './WinDamageOverlay.js';
 
 export interface SeatCardProps {
@@ -187,6 +197,19 @@ export function SeatCard({
       : [0, -6, 6, -4, 2, 0]
     : 0;
 
+  const nameplateVisualState: NameplateVisualState = isTargetSelectable
+    ? 'targeting'
+    : isDamagePulse
+      ? 'damage'
+      : isHealPulse
+        ? 'heal'
+        : eliminated
+          ? 'eliminated'
+          : isCurrentTurn
+            ? 'activeTurn'
+            : 'idle';
+  const plateStyle = NAMEPLATE_STATE_STYLES[nameplateVisualState];
+
   return (
     <motion.div
       ref={pickerRef}
@@ -206,22 +229,54 @@ export function SeatCard({
             }
           : undefined
       }
-      className={`relative rounded-2xl border-2 px-3.5 py-2.5 backdrop-blur-md transition-all duration-200 ${
+      className={`relative px-3.5 py-2.5 transition-all duration-200 ${
         isTargetSelectable
-          ? 'cursor-pointer border-amber-200 bg-amber-950/90 ring-4 ring-amber-300 shadow-[0_0_32px_rgba(251,191,36,0.85)] hover:scale-[1.04]'
+          ? 'cursor-pointer hover:scale-[1.04]'
           : isTargetLocked
-            ? 'pointer-events-none border-slate-800/70 bg-slate-950/75 opacity-35 grayscale'
-            : isDamagePulse
-              ? 'border-rose-400 bg-rose-950/90 shadow-[0_0_28px_rgba(244,63,94,0.75)]'
-              : isHealPulse
-                ? 'border-emerald-300 bg-emerald-950/90 shadow-[0_0_24px_rgba(52,211,153,0.65)]'
-                : eliminated
-                  ? 'border-slate-700/70 bg-slate-950/80 opacity-75'
-                  : isCurrentTurn
-                    ? 'border-amber-400 bg-slate-950/90 shadow-[0_0_24px_rgba(251,191,36,0.45)]'
-                    : 'border-rose-500/35 bg-slate-950/85 shadow-[0_10px_28px_rgba(0,0,0,0.7)]'
+            ? 'pointer-events-none opacity-35 grayscale'
+            : eliminated
+              ? 'opacity-80'
+              : ''
       } ${compact ? 'w-[336px]' : 'w-[324px]'}`}
     >
+      {/* Tier 1 方案 A：Persona 锋锐斜切漆器黄铜背景层（独立裁剪，绝不裁切头像与浮窗） */}
+      <div
+        aria-hidden="true"
+        className="pointer-events-none absolute inset-0 z-0"
+        style={{ filter: plateStyle.shadow }}
+      >
+        <div
+          className="h-full w-full backdrop-blur-md"
+          style={{
+            clipPath: NAMEPLATE_CLIP_PATH,
+            background: plateStyle.fill,
+          }}
+        />
+        <span
+          className="absolute inset-y-0 left-0 w-[5px]"
+          style={{ background: plateStyle.accentBar }}
+        />
+        <svg
+          viewBox={`0 0 ${NAMEPLATE_VIEWBOX_W} ${NAMEPLATE_VIEWBOX_H}`}
+          preserveAspectRatio="none"
+          className="absolute inset-0 h-full w-full"
+        >
+          <polygon
+            points={NAMEPLATE_BORDER_POINTS}
+            fill="none"
+            stroke={plateStyle.stroke}
+            strokeWidth="2.6"
+            vectorEffect="non-scaling-stroke"
+          />
+          <polygon
+            points={NAMEPLATE_INNER_TRIM_POINTS}
+            fill="none"
+            stroke={plateStyle.innerStroke}
+            strokeWidth="1"
+            vectorEffect="non-scaling-stroke"
+          />
+        </svg>
+      </div>
       {/* 技能目标直选高亮准星提示胶囊 */}
       {isTargetSelectable && (
         <div className="pointer-events-none absolute -top-4 left-1/2 z-40 flex -translate-x-1/2 items-center gap-1 whitespace-nowrap rounded-full border border-amber-200 bg-gradient-to-r from-amber-500 to-orange-500 px-3 py-1 text-xs font-black text-slate-950 shadow-[0_0_16px_rgba(251,191,36,0.9)] animate-pulse">
@@ -301,9 +356,9 @@ export function SeatCard({
       {/* 鼠标悬浮头像：英雄技能详情浮窗 */}
       {showSkillTooltip && heroConfig && (
         <div
-          className={`pointer-events-none absolute z-[70] w-[380px] rounded-2xl border-2 border-amber-400/65 bg-slate-950/95 p-4 text-left shadow-[0_18px_40px_rgba(0,0,0,0.9)] backdrop-blur-xl ${TOOLTIP_POS_CLASS[tooltipPlacement]}`}
+          className={`pointer-events-none absolute z-[70] w-[380px] rounded-2xl p-4 text-left ${BATTLE_TIER3_PANEL} ${TOOLTIP_POS_CLASS[tooltipPlacement]}`}
         >
-          <div className="mb-2.5 flex items-center gap-3 border-b border-slate-800 pb-2.5">
+          <div className="mb-2.5 flex items-center gap-3 border-b border-[#c99b56]/25 pb-2.5">
             <img
               src={art.avatar}
               alt={heroConfig.name}
@@ -370,7 +425,7 @@ export function SeatCard({
 
       {/* 点击自家头像弹出的放大版 3×3 快捷表情面板 */}
       {isSelf && emotePickerOpen && onSelectEmote && (
-        <div className="absolute bottom-[calc(100%+28px)] left-0 z-[70] w-[410px] rounded-2xl border-2 border-rose-500/75 bg-slate-950/95 p-4 shadow-[0_22px_50px_rgba(0,0,0,0.92)] backdrop-blur-xl">
+        <div className={`absolute bottom-[calc(100%+28px)] left-0 z-[70] w-[410px] rounded-2xl p-4 ${BATTLE_TIER3_PANEL}`}>
           <div className="mb-3 flex items-center justify-between px-0.5 text-base font-black text-amber-200">
             <span className="flex items-center gap-2">
               <Smile className="h-5 w-5 text-amber-300" />
@@ -403,7 +458,7 @@ export function SeatCard({
         </div>
       )}
 
-      <div className="flex items-center gap-3">
+      <div className="relative z-10 flex items-center gap-3">
         {/* 放大版 Persona 漫画描边角色头像（悬浮看技能；自家点击弹出表情面板） */}
         <div
           className={`relative shrink-0 ${avatarBoxSize}`}
@@ -499,8 +554,8 @@ export function SeatCard({
             )}
           </div>
 
-          {/* 高对比全宽满格 HP 条（无透明边溢出，仅掉血瞬间显现白金拖尾） */}
-          <div className="relative h-7 w-full overflow-hidden rounded-md border border-slate-700/90 bg-slate-900/95 shadow-inner">
+          {/* 金属凹槽 HP 条（方案 A 暖黄铜细边 + 白金掉血拖尾） */}
+          <div className="relative h-7 w-full overflow-hidden rounded-[4px] border border-[#c99b56]/45 bg-[#0e0a08] shadow-inner">
             {trailPct > hpPct + 0.1 && (
               <div
                 className="absolute inset-y-0 left-0 bg-gradient-to-r from-amber-200 via-yellow-100 to-white/95 transition-all duration-500 ease-out"
@@ -566,7 +621,7 @@ export function SeatCard({
           className={
             isSelf
               ? 'pointer-events-auto absolute bottom-[calc(100%+28px)] left-0 z-30 flex w-[420px] flex-wrap items-center gap-1.5'
-              : 'mt-2 flex flex-wrap items-center gap-1.5 border-t border-white/10 pt-2'
+              : 'relative z-10 mt-2 flex flex-wrap items-center gap-1.5 border-t border-[#c99b56]/25 pt-2'
           }
         >
           {statuses.map((st, idx) => {

@@ -11,6 +11,11 @@ import {
   type ShopDragZone,
   type StagedShopSwap,
 } from './asyncShopModel.js';
+import {
+  BATTLE_TIER2_PILL,
+  BATTLE_TIER3_PANEL,
+  BATTLE_TIER3_SUBTLE_CARD,
+} from './battleTheme.js';
 import { SkillCardView } from './SkillCardView.js';
 
 const BLOCKING_ASYNC_SHOP_KINDS = new Set<GameStateProto.PendingAction_Kind>([
@@ -402,8 +407,8 @@ export function AsyncCardShop({
         title={hasOffer ? '点击打开雀卡商店' : self.asyncDrawDone ? '本轮已选购雀卡，回合结束后上架新卡' : '暂无可上架的新雀卡'}
         className={`pointer-events-auto absolute bottom-2 z-[34] inline-flex h-[46px] items-center gap-2 rounded-full border-2 px-4 text-sm font-black backdrop-blur-md transition focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-300 ${
           hasOffer
-            ? 'mh-shop-ready border-amber-400/80 bg-slate-950/90 text-amber-200 hover:scale-105 hover:border-amber-300'
-            : 'border-slate-700/80 bg-slate-950/85 text-slate-300 hover:border-slate-500 hover:text-white'
+            ? 'mh-shop-ready border-amber-400/80 bg-[#1a120a]/90 text-amber-200 hover:scale-105 hover:border-amber-300'
+            : `${BATTLE_TIER2_PILL} hover:border-[#e6be78] hover:text-white`
         }`}
       >
         {hasOffer && !open && (
@@ -431,7 +436,7 @@ export function AsyncCardShop({
       {open && !hasOffer && (
         <div
           style={{ right: `${edgeInset}px` }}
-          className="pointer-events-auto absolute bottom-[60px] z-[35] flex max-w-[300px] items-start gap-2.5 rounded-2xl border border-slate-700/80 bg-slate-950/95 px-4 py-3 text-xs font-medium leading-relaxed text-slate-200 shadow-2xl backdrop-blur-xl"
+          className={`pointer-events-auto absolute bottom-[60px] z-[35] flex max-w-[300px] items-start gap-2.5 rounded-2xl px-4 py-3 text-xs font-medium leading-relaxed text-[#f6e7cb] ${BATTLE_TIER3_PANEL}`}
         >
           <span className="flex-1">
             {self.asyncDrawDone
@@ -451,9 +456,9 @@ export function AsyncCardShop({
 
       {/* 展开的商店面板（随时开关、拖拽即换、无“跳过”锁死） */}
       {open && hasOffer && (
-        <div className="pointer-events-auto absolute bottom-[64px] left-1/2 z-[35] w-[820px] max-w-[92%] -translate-x-1/2 select-none rounded-3xl border-2 border-amber-400/70 bg-slate-950/90 p-3.5 shadow-[0_20px_60px_rgba(0,0,0,0.9),0_0_28px_rgba(251,191,36,0.2)] backdrop-blur-xl">
+        <div className={`pointer-events-auto absolute bottom-[64px] left-1/2 z-[35] w-[820px] max-w-[92%] -translate-x-1/2 select-none rounded-3xl p-3.5 ${BATTLE_TIER3_PANEL}`}>
           {/* 顶部标题与操作栏 */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-slate-800/80 pb-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-[#c99b56]/25 pb-2.5">
             <div className="min-w-0">
               <div className="flex items-center gap-2">
                 <span className="inline-flex items-center gap-1 rounded-full bg-amber-400/20 px-2.5 py-0.5 text-xs font-black text-amber-300 ring-1 ring-amber-400/50">
@@ -599,7 +604,7 @@ export function AsyncCardShop({
           </div>
 
           {/* 下排：3 个备用槽（拖至此收入或直接替换；刚换入的牌高亮可拖回） */}
-          <div className="mt-2.5 rounded-2xl border border-slate-800/90 bg-slate-900/80 px-4 py-2.5">
+          <div className={`mt-2.5 rounded-2xl px-4 py-2.5 ${BATTLE_TIER3_SUBTLE_CARD}`}>
             <div className="mb-1.5 flex items-center justify-between text-xs font-bold">
               <span className="text-slate-300">我的备用雀卡</span>
               <span className={staged ? 'text-amber-200' : 'text-slate-400'}>

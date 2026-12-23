@@ -36,6 +36,13 @@ import {
 import { sfx } from '../audio/sfxManager.js';
 import { calcBattleEdgeInset } from '../battle/battleStageScale.js';
 import { AsyncCardShop } from '../battle/AsyncCardShop.js';
+import {
+  BATTLE_FOOTER_RAIL,
+  BATTLE_RESERVE_EMPTY_SLOT,
+  BATTLE_TIER2_PILL,
+  BATTLE_TIER2_PILL_ACTIVE,
+  BATTLE_TIER3_PANEL,
+} from '../battle/battleTheme.js';
 import { BattleVfxLayer } from '../battle/BattleVfxLayer.js';
 import { CutInBanner } from '../battle/CutInBanner.js';
 import { DrawGameTransition } from '../battle/DrawGameTransition.js';
@@ -605,30 +612,38 @@ function BattleStageContent() {
       transition={{ duration: 0.36, ease: 'easeOut' }}
       className="relative flex h-full w-full flex-col overflow-hidden"
     >
-      {/* 暗调雀室环境背景 */}
+      {/* 方案 A：暖木和风学院部室环境背景 + 复古暖咖边缘暗角 */}
       <img
-        src={BACKGROUNDS.battle}
-        alt="对局室背景"
-        className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-20 blur-[1px]"
+        src={BACKGROUNDS.battleClubroom}
+        alt="学院部室背景"
+        draggable={false}
+        className="pointer-events-none absolute inset-0 h-full w-full object-cover opacity-90"
       />
       <div
         className="pointer-events-none absolute inset-0"
         style={{
           background:
-            'radial-gradient(ellipse at 50% 42%, rgba(16,65,51,0.35) 0%, rgba(7,14,14,0.88) 72%, rgba(4,7,10,0.98) 100%)',
+            'radial-gradient(ellipse at 50% 44%, rgba(28,18,10,0.08) 0%, rgba(18,11,7,0.48) 68%, rgba(10,6,4,0.82) 100%)',
         }}
       />
+      {/* 右上角 Persona 风格漫画斜切角饰（透明抠图，pointer-events-none 绝不挡按钮） */}
+      <img
+        src={BATTLE_UI.cornerSlash}
+        alt=""
+        draggable={false}
+        className="pointer-events-none absolute right-0 top-0 z-[15] w-[300px] max-w-[24%] object-contain opacity-85 drop-shadow-[0_6px_14px_rgba(0,0,0,0.75)]"
+      />
 
-      {/* ============ 顶部精简信息条（锁定 56px 高度，放大触控热区与字号） ============ */}
+      {/* ============ 顶部精简信息条（锁定 56px 高度，方案 A 实木漆器黄铜徽章） ============ */}
       <header className="relative z-30 flex h-[56px] shrink-0 items-center justify-between gap-3 px-5 pt-1.5">
-        {/* 左上：局次与阶段胶囊 */}
-        <div className="flex h-[44px] items-center gap-2.5 rounded-full border border-amber-300/30 bg-slate-950/80 px-4 text-base backdrop-blur-md">
-          <span className="font-black text-amber-300">
+        {/* 左上：局次与阶段铭牌 */}
+        <div className={`flex h-[44px] items-center gap-2.5 rounded-full px-4 text-base ${BATTLE_TIER2_PILL}`}>
+          <span className="font-black text-[#f6d388]">
             {windName(stateSync.prevalentWind)} {stateSync.roundInWind} 局
           </span>
-          <span className="text-slate-500">|</span>
-          <span className="text-slate-200">第 {stateSync.turnIndex} 回合</span>
-          <span className="text-slate-500">|</span>
+          <span className="text-[#c99b56]/45">|</span>
+          <span className="text-[#f6e7cb]">第 {stateSync.turnIndex} 回合</span>
+          <span className="text-[#c99b56]/45">|</span>
           <span className="font-bold text-emerald-300">
             {phaseName(stateSync.phase)} · {seatNicknames[stateSync.currentSeat] || `座位${stateSync.currentSeat}`}
           </span>
@@ -639,8 +654,8 @@ function BattleStageContent() {
           <div
             className={`flex h-[44px] max-w-xl items-center truncate rounded-full border px-5 text-base font-bold shadow backdrop-blur ${
               lastActionAck && lastActionAck.code !== CommonProto.ErrorCode.ERR_OK
-                ? 'border-amber-400/70 bg-amber-950/90 text-amber-200'
-                : 'border-emerald-400/35 bg-slate-950/80 text-emerald-200'
+                ? 'border-amber-400/75 bg-[#2d170b]/90 text-amber-200'
+                : 'border-[#c99b56]/55 bg-[#16100c]/85 text-[#f6e7cb]'
             }`}
           >
             <span className="truncate">{bannerText}</span>
@@ -649,22 +664,22 @@ function BattleStageContent() {
 
         {/* 右上：音频控制/战报/诊断/大厅（表情入口已移至点击左下角自身头像） */}
         <div className="flex items-center gap-2">
-          <AudioControlButton />
+          <AudioControlButton variant="battle" />
           <button
             onClick={() => setShowLogDrawer((v) => !v)}
-            className={`inline-flex h-[44px] items-center gap-1.5 rounded-full border px-4 text-base font-bold backdrop-blur transition ${
+            className={`inline-flex h-[44px] items-center gap-1.5 rounded-full px-4 text-base font-bold transition ${
               showLogDrawer
-                ? 'border-sky-400/70 bg-sky-500/20 text-sky-200'
-                : 'border-slate-700/80 bg-slate-950/75 text-slate-200 hover:text-white'
+                ? BATTLE_TIER2_PILL_ACTIVE
+                : `${BATTLE_TIER2_PILL} hover:border-[#e6be78] hover:text-white`
             }`}
           >
-            <ScrollText className="h-5 w-5 text-sky-300" />
+            <ScrollText className="h-5 w-5 text-[#e6be78]" />
             战报 ({battleLogs.length})
           </button>
           {IS_DEV_TOOLS_ENABLED && (
             <button
               onClick={() => setDevDrawerOpen(true)}
-              className="inline-flex h-[44px] items-center gap-1.5 rounded-full border border-slate-700/80 bg-slate-950/75 px-4 text-base font-bold text-slate-200 backdrop-blur hover:text-white"
+              className={`inline-flex h-[44px] items-center gap-1.5 rounded-full px-4 text-base font-bold transition hover:border-[#e6be78] hover:text-white ${BATTLE_TIER2_PILL}`}
             >
               <Wrench className="h-5 w-5 text-emerald-400" />
               诊断
@@ -675,7 +690,7 @@ function BattleStageContent() {
               sfx.play('click', 0.65);
               setShowExitConfirm(true);
             }}
-            className="inline-flex h-[44px] items-center gap-1.5 rounded-full border border-slate-700/80 bg-slate-950/75 px-4 text-base font-bold text-slate-200 backdrop-blur hover:border-rose-500/50 hover:text-rose-200"
+            className={`inline-flex h-[44px] items-center gap-1.5 rounded-full px-4 text-base font-bold transition hover:border-rose-400/75 hover:text-rose-200 ${BATTLE_TIER2_PILL}`}
           >
             <LogOut className="h-5 w-5" />
             大厅
@@ -949,9 +964,9 @@ function BattleStageContent() {
         {showLogDrawer && (
           <aside
             style={{ left: `${edgeInset}px` }}
-            className="absolute bottom-2 z-30 flex max-h-[340px] w-[440px] flex-col overflow-hidden rounded-2xl border border-slate-700/90 bg-slate-950/95 shadow-2xl backdrop-blur-xl"
+            className={`absolute bottom-2 z-30 flex max-h-[340px] w-[440px] flex-col overflow-hidden rounded-2xl ${BATTLE_TIER3_PANEL}`}
           >
-            <div className="flex items-center justify-between border-b border-slate-800 px-4 py-2.5 text-base font-black text-white">
+            <div className="flex items-center justify-between border-b border-[#c99b56]/25 px-4 py-2.5 text-base font-black text-[#fff3d6]">
               <span className="flex items-center gap-2">
                 <MessageSquare className="h-4 w-4 text-sky-400" />
                 实时战报
@@ -1169,7 +1184,7 @@ function BattleStageContent() {
             )}
 
             {!isSkillPending && !isDiscardPending && (
-              <span className="inline-flex h-[40px] items-center rounded-full border border-slate-700/80 bg-slate-950/90 px-5 text-sm font-semibold text-slate-200 backdrop-blur-md">
+              <span className={`inline-flex h-[40px] items-center rounded-full px-5 text-sm font-semibold ${BATTLE_TIER2_PILL}`}>
                 {isTributeOfferPending
                   ? '上贡阶段：请在下方手牌点击 1 张牌上贡'
                   : `等待 ${seatNicknames[stateSync.currentSeat] || `座位${stateSync.currentSeat}`} 行动...`}
@@ -1192,8 +1207,8 @@ function BattleStageContent() {
         />
       </main>
 
-      {/* ============ 一体化「雀魂式」底栏：左自家名牌 | 中加大手牌 | 右 3 张备用卡（锁定 152px 高度） ============ */}
-      <footer className="relative z-30 h-[152px] shrink-0 overflow-visible border-t border-amber-300/20 bg-gradient-to-t from-slate-950 via-slate-950/95 to-slate-950/80 px-4 pb-[14px] pt-[6px] backdrop-blur-md">
+      {/* ============ 一体化红木铜沿底栏：左自家名牌 | 中加大手牌 | 右 3 张备用卡（锁定 152px 高度） ============ */}
+      <footer className={`relative z-30 h-[152px] shrink-0 overflow-visible px-4 pb-[14px] pt-[6px] ${BATTLE_FOOTER_RAIL}`}>
         <div className="mx-auto flex h-full w-full max-w-[1720px] items-end justify-between gap-3">
           {/* 左侧：自家名牌 */}
           <div className="shrink-0">
@@ -1380,7 +1395,7 @@ function BattleStageContent() {
               {Array.from({ length: Math.max(0, 3 - self.holdCards.length) }).map((_, i) => (
                 <div
                   key={`empty-${i}`}
-                  className="flex aspect-[5/7] w-[76px] items-center justify-center rounded-[10px] border border-dashed border-slate-700/80 bg-slate-900/40 text-xs font-bold text-slate-600"
+                  className={`flex aspect-[5/7] w-[76px] items-center justify-center rounded-[10px] text-xs font-bold ${BATTLE_RESERVE_EMPTY_SLOT}`}
                 >
                   空槽
                 </div>

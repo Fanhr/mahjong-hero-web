@@ -24,14 +24,16 @@ function friendlyTrackName(rawName: string | null): string | null {
  */
 interface AudioControlButtonProps {
   size?: 'default' | 'compact';
+  variant?: 'default' | 'battle';
 }
 
-export function AudioControlButton({ size = 'default' }: AudioControlButtonProps) {
+export function AudioControlButton({ size = 'default', variant = 'default' }: AudioControlButtonProps) {
   const [snap, setSnap] = useState<AudioSnapshot>(() => sfx.getSnapshot());
   const [open, setOpen] = useState(false);
   const rootRef = useRef<HTMLDivElement>(null);
   const trackLabel = friendlyTrackName(snap.currentTrackName);
   const isCompact = size === 'compact';
+  const isBattle = variant === 'battle';
 
   useEffect(() => sfx.subscribe(() => setSnap(sfx.getSnapshot())), []);
 
@@ -52,18 +54,30 @@ export function AudioControlButton({ size = 'default' }: AudioControlButtonProps
         type="button"
         onClick={() => setOpen((v) => !v)}
         title={snap.muted ? '声音已静音（点击调整）' : `音频设置${trackLabel ? ` · ${trackLabel}` : ''}`}
-        className={`inline-flex items-center gap-1.5 rounded-full border leading-none backdrop-blur transition focus:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400/70 ${
+        className={`inline-flex items-center gap-1.5 rounded-full border leading-none backdrop-blur transition focus:outline-none focus-visible:ring-2 ${
+          isBattle
+            ? 'focus-visible:ring-[#e6be78]/70'
+            : 'focus-visible:ring-emerald-400/70'
+        } ${
           isCompact ? 'h-[32px] px-3 text-xs font-bold' : 'h-[44px] px-4 text-base font-bold'
         } ${
-          open
-            ? 'border-emerald-400/70 bg-emerald-500/20 text-emerald-200'
-            : 'border-slate-700/80 bg-slate-950/75 text-slate-300 hover:text-white'
+          isBattle
+            ? open
+              ? 'border-[#e6be78]/85 bg-[#2a1d11]/90 text-[#fff3d6] shadow-[0_0_14px_rgba(212,165,90,0.35),inset_0_1px_0_rgba(255,235,186,0.3)]'
+              : 'border-[#c99b56]/50 bg-[#16100c]/85 text-[#f6e7cb] shadow-[0_4px_14px_rgba(0,0,0,0.55),inset_0_1px_0_rgba(255,226,166,0.2)] hover:border-[#e6be78] hover:text-white'
+            : open
+              ? 'border-emerald-400/70 bg-emerald-500/20 text-emerald-200'
+              : 'border-slate-700/80 bg-slate-950/75 text-slate-300 hover:text-white'
         }`}
       >
         {snap.muted ? (
-          <VolumeX className={`${isCompact ? 'h-3.5 w-3.5' : 'h-5 w-5'} shrink-0 text-slate-500`} />
+          <VolumeX className={`${isCompact ? 'h-3.5 w-3.5' : 'h-5 w-5'} shrink-0 text-stone-500`} />
         ) : (
-          <Volume2 className={`${isCompact ? 'h-3.5 w-3.5' : 'h-5 w-5'} shrink-0 text-emerald-400`} />
+          <Volume2
+            className={`${isCompact ? 'h-3.5 w-3.5' : 'h-5 w-5'} shrink-0 ${
+              isBattle ? 'text-[#e6be78]' : 'text-emerald-400'
+            }`}
+          />
         )}
         <span className={`inline font-bold opacity-95 ${isCompact ? 'text-xs' : 'text-sm'}`}>
           {snap.muted ? '静音' : '音效'}
@@ -72,9 +86,11 @@ export function AudioControlButton({ size = 'default' }: AudioControlButtonProps
 
       {open && (
         <div
-          className={`absolute right-0 z-50 w-[310px] rounded-2xl border border-amber-400/35 bg-slate-950/95 p-4 text-sm text-slate-200 shadow-2xl backdrop-blur-md ${
-            isCompact ? 'top-10' : 'top-12'
-          }`}
+          className={`absolute right-0 z-50 w-[310px] rounded-2xl border p-4 text-sm shadow-2xl backdrop-blur-md ${
+            isBattle
+              ? 'border-[#d4a55a]/60 bg-[#140e0b]/95 text-[#f6e7cb]'
+              : 'border-amber-400/35 bg-slate-950/95 text-slate-200'
+          } ${isCompact ? 'top-10' : 'top-12'}`}
         >
           <div className="mb-2.5 flex items-center justify-between border-b border-slate-800 pb-2">
             <span className="flex items-center gap-1.5 font-bold text-white">

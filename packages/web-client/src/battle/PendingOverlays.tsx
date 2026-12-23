@@ -13,6 +13,7 @@ import {
 } from '@mahjong-web/shared';
 import { BATTLE_UI } from '../assets/assetMap.js';
 import { useGameStore } from '../store/gameStore.js';
+import { BATTLE_TIER3_PANEL, BATTLE_TIER3_SECONDARY_CIRCLE } from './battleTheme.js';
 import type { SkillCastRequest } from './InputCollectorModal.js';
 import { SkillCardView } from './SkillCardView.js';
 import type { TutorialStepGuide } from './tutorialGuide.js';
@@ -85,8 +86,8 @@ export function PendingOverlays({
   // 1. InspectHandResult Modal (卡8 我要验牌)
   if (inspectResult) {
     return (
-      <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md">
-        <div className="w-[1040px] max-w-[90%] rounded-3xl border-2 border-sky-400/55 bg-slate-950/95 p-6 shadow-2xl space-y-5 backdrop-blur-xl">
+      <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md">
+        <div className={`w-[1040px] max-w-[90%] space-y-5 rounded-3xl p-6 ${BATTLE_TIER3_PANEL}`}>
           <div className="flex items-center justify-between">
             <h3 className="text-xl font-black text-sky-300">
               验牌结果：{seatNicknames[inspectResult.targetSeat] || `座位${inspectResult.targetSeat}`} 的非安全手牌
@@ -345,7 +346,7 @@ export function PendingOverlays({
         <button
           disabled={guideTsumo}
           onClick={() => declareTsumo(false)}
-          className="flex h-[76px] w-[76px] items-center justify-center rounded-full border-2 border-slate-400/70 bg-slate-950/90 text-lg font-black text-slate-200 shadow-xl backdrop-blur-md hover:bg-slate-800 hover:text-white disabled:cursor-not-allowed disabled:opacity-35"
+          className={`flex h-[76px] w-[76px] items-center justify-center rounded-full text-lg font-black transition disabled:cursor-not-allowed disabled:opacity-35 ${BATTLE_TIER3_SECONDARY_CIRCLE}`}
         >
           跳过
         </button>
@@ -362,7 +363,7 @@ export function PendingOverlays({
     return (
       <div className="absolute bottom-[168px] right-8 z-30 flex flex-col items-end gap-3">
         {/* 被响应弃牌提示徽章 */}
-        <div className="flex items-center gap-3 rounded-full border-2 border-amber-400/65 bg-slate-950/95 px-5 py-2.5 shadow-xl backdrop-blur-md">
+        <div className="flex items-center gap-3 rounded-full border-2 border-[#d4a55a]/75 bg-[#140e0b]/95 px-5 py-2.5 shadow-xl backdrop-blur-md">
           <TileSprite tile={opt.discardedTile} size="md" variant="flat" />
           <span className="text-base font-black text-amber-200">
             {seatNicknames[opt.fromSeat] || `座位${opt.fromSeat}`} 打出【{tileName(opt.discardedTile)}】
@@ -502,9 +503,9 @@ export function PendingOverlays({
           : null);
 
     return (
-      <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md">
-        <div className="w-[1040px] max-w-[90%] rounded-3xl border-2 border-amber-400/60 bg-slate-950/95 p-6 shadow-2xl space-y-5 backdrop-blur-xl">
-          <h3 className="text-xl font-black text-amber-300">
+      <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md">
+        <div className={`w-[1040px] max-w-[90%] space-y-5 rounded-3xl p-6 ${BATTLE_TIER3_PANEL}`}>
+          <h3 className="text-xl font-black text-[#f6d388]">
             上贡换牌：{guideSwap ? tutorialGuide?.coachText : '可选择 1 张上贡牌与自己的手牌交换'}
           </h3>
 
@@ -598,8 +599,8 @@ export function PendingOverlays({
   // 8. PENDING_CHOOSE_QUE (小幺定缺第 2 步：选定缺门 万/筒/条)
   if (kind === GameStateProto.PendingAction_Kind.PENDING_CHOOSE_QUE) {
     return (
-      <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md">
-        <div className="w-[680px] rounded-3xl border-2 border-rose-400/55 bg-slate-950/95 p-6 shadow-2xl space-y-5 text-center backdrop-blur-xl">
+      <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md">
+        <div className={`w-[680px] space-y-5 rounded-3xl p-6 text-center ${BATTLE_TIER3_PANEL}`}>
           <h3 className="text-xl font-black text-rose-300">定缺 · 选择本局定缺花色</h3>
           <p className="text-base text-slate-300">持有定缺花色期间无法和牌</p>
           <div className="grid grid-cols-3 gap-4">
@@ -706,7 +707,7 @@ export function PendingOverlays({
   // 10. PENDING_TRIBUTE_OFFER 轻量提示条（直接在主手牌点击 1 张上贡）
   if (kind === GameStateProto.PendingAction_Kind.PENDING_TRIBUTE_OFFER) {
     return (
-      <div className="absolute bottom-[168px] left-1/2 z-30 -translate-x-1/2 rounded-2xl border-2 border-amber-400 bg-slate-950/95 px-7 py-4 shadow-2xl backdrop-blur">
+      <div className={`absolute bottom-[168px] left-1/2 z-30 -translate-x-1/2 rounded-2xl px-7 py-4 ${BATTLE_TIER3_PANEL}`}>
         <div className="flex items-center gap-2.5 text-lg font-black text-amber-300">
           <Shield className="h-5 w-5" />
           上贡出牌：请在下方手牌中点击 1 张牌作为上贡牌
