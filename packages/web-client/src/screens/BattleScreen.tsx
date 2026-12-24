@@ -38,6 +38,8 @@ import { BattleActionDock } from '../battle/BattleActionDock.js';
 import {
   BATTLE_FOOTER_RAIL,
   BATTLE_RESERVE_EMPTY_SLOT,
+  BATTLE_SCRIM_MODAL,
+  BATTLE_SCRIM_TABLE_FOCUS,
   BATTLE_TIER2_PILL,
   BATTLE_TIER2_PILL_ACTIVE,
   BATTLE_TIER3_PANEL,
@@ -785,7 +787,7 @@ function BattleStageContent() {
             onClick={() => {
               if (activeSeatTargeting.cancelable) setTargetingCast(null);
             }}
-            className={`absolute inset-0 z-[28] bg-black/50 backdrop-blur-[1px] ${
+            className={`${BATTLE_SCRIM_TABLE_FOCUS} z-[28] ${
               activeSeatTargeting.cancelable ? 'cursor-pointer' : 'cursor-default'
             }`}
           />
@@ -1472,7 +1474,7 @@ function BattleStageContent() {
 
       {/* 新手教学开场原版配音浮窗（拉宽加大立绘与字体） */}
       {isTutorialMatch && activeIntroSlide && (
-        <div className="absolute inset-0 z-[58] flex items-center justify-center bg-black/75 backdrop-blur-md">
+        <div className={`${BATTLE_SCRIM_MODAL} z-[58]`}>
           <div className="flex w-[920px] flex-col gap-5 rounded-3xl border-2 border-amber-400/90 bg-slate-950/95 p-7 shadow-[0_24px_72px_rgba(0,0,0,0.92),0_0_40px_rgba(251,191,36,0.28)] backdrop-blur-xl">
             <div className="flex items-start gap-6">
               <img
@@ -1569,7 +1571,7 @@ function BattleStageContent() {
       {/* 返回大厅二次确认弹窗（新手局确认退出时解散当前房间） */}
       {showExitConfirm && (
         <div
-          className="absolute inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md"
+          className={`${BATTLE_SCRIM_MODAL} z-50`}
           onClick={() => setShowExitConfirm(false)}
         >
           <div

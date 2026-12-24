@@ -1,9 +1,34 @@
 import { useState } from 'react';
-import { CheckCircle2, KeyRound, ShieldCheck, UserCog, X } from 'lucide-react';
+import { Check, CheckCircle2, Copy, KeyRound, ShieldCheck, UserCog, X } from 'lucide-react';
+import { MENU_SCRIM_MODAL } from '../styles/p5Theme.js';
 import { useGameStore } from '../store/gameStore.js';
 
 interface AccountModalProps {
   onClose: () => void;
+}
+
+async function copyText(text: string): Promise<boolean> {
+  try {
+    if (typeof navigator !== 'undefined' && navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // fallback below
+  }
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.select();
+    const ok = document.execCommand('copy');
+    document.body.removeChild(ta);
+    return ok;
+  } catch {
+    return false;
+  }
 }
 
 /**
@@ -22,10 +47,11 @@ export function AccountModal({ onClose }: AccountModalProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
+  const [copiedKey, setCopiedKey] = useState<'code' | 'display' | null>(null);
 
   if (!authProfile) {
     return (
-      <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/75 p-4 backdrop-blur-sm">
+      <div className={`${MENU_SCRIM_MODAL} z-50`}>
         <div className="w-[420px] rounded-2xl border-2 border-zinc-700 bg-zinc-950 p-6 text-slate-200 shadow-2xl">
           <div className="mb-3 flex items-center justify-between">
             <h3 className="flex items-center gap-2 text-base font-black text-white">
@@ -43,6 +69,17 @@ export function AccountModal({ onClose }: AccountModalProps) {
       </div>
     );
   }
+
+  const displayStudentCode = authProfile.studentCode || authProfile.playerId;
+
+  const handleCopy = async (key: 'code' | 'display', value: string) => {
+    const ok = await copyText(value);
+    if (!ok) return;
+    setCopiedKey(key);
+    window.setTimeout(() => {
+      setCopiedKey((cur) => (cur === key ? null : cur));
+    }, 1600);
+  };
 
   const handleUpgrade = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -79,29 +116,71 @@ export function AccountModal({ onClose }: AccountModalProps) {
   };
 
   return (
-    <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md">
-      <div className="flex max-h-[660px] w-[580px] flex-col overflow-hidden rounded-3xl border-2 border-rose-500/80 bg-zinc-950/95 shadow-2xl backdrop-blur-xl">
-        <div className="flex shrink-0 items-center justify-between border-b border-zinc-800 bg-gradient-to-r from-rose-950/60 via-zinc-950 to-zinc-950 px-6 py-4">
-          <div className="flex items-center gap-2 text-lg font-black text-white">
+    <div className={`${MENU_SCRIM_MODAL} z-50`}>
+      <div className="flex max-h-[660px] w-[580px] flex-col overflow-hidden border-2 border-white bg-[#0d0a0d]/95 shadow-[10px_10px_0_rgba(0,0,0,0.9)] backdrop-blur-xl">
+        <div className="p5-halftone-crimson flex shrink-0 items-center justify-between border-b-2 border-white/85 bg-gradient-to-r from-[#b91c1c] via-[#9f1239] to-[#110c11] px-6 py-4">
+          <div className="flex items-center gap-2 text-lg font-black italic text-white">
             {isGuest ? <KeyRound className="h-5 w-5 text-amber-300" /> : <ShieldCheck className="h-5 w-5 text-emerald-400" />}
             {isGuest ? '升级绑定正式账号' : '账号安全与资料'}
           </div>
-          <button onClick={onClose} className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-400 hover:bg-zinc-800 hover:text-white">
+          <button onClick={onClose} className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-200 hover:bg-black/40 hover:text-white">
             <X className="h-5 w-5" />
           </button>
         </div>
 
         <div className="space-y-4 overflow-y-auto p-6">
           <div className="rounded-2xl border border-zinc-800 bg-zinc-900/80 px-4 py-3.5 text-sm">
-            <div className="flex items-center justify-between">
+            <div className="flex items-center justify-between gap-2">
               <span className="text-slate-400">当前展示名</span>
-              <span className="font-mono font-bold text-white">{authProfile.displayName}</span>
+              <div className="flex items-center gap-2">
+                <span className="font-mono font-bold text-white">{authProfile.displayName}</span>
+                <button
+                  type="button"
+                  onClick={() => void handleCopy('display', authProfile.displayName)}
+                  title="复制 姓名#编号"
+                  className="inline-flex items-center gap-1 rounded border border-zinc-700 bg-zinc-950 px-2 py-0.5 text-[11px] font-bold text-slate-200 transition hover:border-amber-400 hover:text-amber-200"
+                >
+                  {copiedKey === 'display' ? (
+                    <>
+                      <Check className="h-3 w-3 text-emerald-400" />
+                      已复制
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3 w-3" />
+                      复制
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
-            <div className="mt-1.5 flex items-center justify-between">
+            <div className="mt-2 flex items-center justify-between gap-2">
               <span className="text-slate-400">学籍编号</span>
-              <span className="font-mono text-slate-300">{authProfile.playerId}</span>
+              <div className="flex items-center gap-2">
+                <span className="font-mono text-base font-black tracking-wider text-amber-300">
+                  {displayStudentCode}
+                </span>
+                <button
+                  type="button"
+                  onClick={() => void handleCopy('code', displayStudentCode)}
+                  title="复制纯数字学籍编号"
+                  className="inline-flex items-center gap-1 rounded border border-amber-400/50 bg-amber-500/15 px-2 py-0.5 text-[11px] font-bold text-amber-200 transition hover:border-amber-300 hover:bg-amber-500/25"
+                >
+                  {copiedKey === 'code' ? (
+                    <>
+                      <Check className="h-3 w-3 text-emerald-400" />
+                      已复制
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3 w-3" />
+                      复制编号
+                    </>
+                  )}
+                </button>
+              </div>
             </div>
-            <div className="mt-1.5 flex items-center justify-between">
+            <div className="mt-2 flex items-center justify-between">
               <span className="text-slate-400">账号状态</span>
               <span
                 className={`rounded-full px-2 py-0.5 text-[10px] font-bold ${

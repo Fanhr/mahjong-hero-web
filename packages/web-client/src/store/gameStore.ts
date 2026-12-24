@@ -61,6 +61,13 @@ import {
   apiUpgradeGuest,
   type AuthProfile,
 } from '../net/authClient.js';
+import {
+  apiGetOnlineCount,
+  apiSocialHeartbeat,
+  type FriendInviteItem,
+  type FriendRoomSnapshot,
+  type SocialScreen,
+} from '../net/socialClient.js';
 import type { ClockSyncSnapshot } from '../net/ClockSync.js';
 import { SessionClient, type FrameTraceEntry } from '../net/SessionClient.js';
 import type { TransportState } from '../net/WsTransport.js';
@@ -233,6 +240,13 @@ export interface GameStoreState {
   roomState: RoomProto.RoomStateNotify | null;
   seatNicknames: Record<number, string>;
 
+  // Social & Friend Room state
+  onlineCount: number | null;
+  pendingFriendRequests: number;
+  pendingFriendInvites: FriendInviteItem[];
+  currentFriendRoom: FriendRoomSnapshot | null;
+  friendRoomModalOpen: boolean;
+
   // Authoritative Battle state
   gameStart: RoomProto.GameStartNotify | null;
   stateSync: GameStateProto.StateSync | null;
@@ -298,11 +312,17 @@ export interface GameStoreState {
   // Lobby & Room actions
   setLobbyHero: (heroId: number) => void;
   selectHero: (heroId: number) => void;
-  joinMatch: (mode: CommonProto.MatchMode, heroId?: number) => void;
+  joinMatch: (mode: CommonProto.MatchMode, heroId?: number, friendRoomCode?: string) => void;
   cancelMatch: () => void;
   sendReady: (ready?: boolean) => void;
   returnToLobby: () => void;
   abandonTutorialToLobby: () => void;
+
+  // Social & Friend Room actions
+  syncSocialHeartbeat: () => Promise<void>;
+  setFriendRoomModalOpen: (open: boolean) => void;
+  setCurrentFriendRoom: (room: FriendRoomSnapshot | null) => void;
+  dismissLocalInvite: (inviteId: string) => void;
 
   // 12 In-Game ClientAction senders
   chooseDrawCard: (chosen: CommonProto.CardId, replaceTarget?: CommonProto.CardId) => void;
@@ -354,7 +374,9 @@ function isRawPlayerId(value?: string | null): boolean {
 }
 let pendingLoginAccount = '';
 let triedAutoRegisterFallback = false;
-let pendingMatchAfterLogin: { heroId: number; mode: CommonProto.MatchMode } | null = null;
+let pendingMatchAfterLogin: { heroId: number; mode: CommonProto.MatchMode; friendRoomCode?: string } | null = null;
+let lastLaunchedFriendToken = '';
+const dismissedInviteIds = new Set<string>();
 
 function nowClockStr(): string {
   const d = new Date();
@@ -516,7 +538,11 @@ export const useGameStore = create<GameStoreState>()(
               pushLog('info', '正在为你重返对局...', true);
               ensureClient().resumeGame(resp.resumableRoomId);
             } else if (queuedMatch) {
-              ensureClient().joinMatch(queuedMatch.heroId, queuedMatch.mode);
+              ensureClient().joinMatch(
+                queuedMatch.heroId,
+                queuedMatch.mode,
+                queuedMatch.friendRoomCode ?? '',
+              );
             }
           } else if (
             resp.code === CommonProto.ErrorCode.ERR_AUTH_FAILED &&
@@ -633,6 +659,8 @@ export const useGameStore = create<GameStoreState>()(
             matchStartedAt: null,
             matchFound: mf,
             seatNicknames: names,
+            friendRoomModalOpen: false,
+            currentFriendRoom: null,
             screen: 'room',
             lastError: null,
           });
@@ -1575,6 +1603,19 @@ export const useGameStore = create<GameStoreState>()(
       }
     };
 
+    const maybeLaunchFriendRoom = (room: FriendRoomSnapshot | null) => {
+      if (!room || room.status !== 'launching' || !room.launchToken) return;
+      if (room.launchToken === lastLaunchedFriendToken) return;
+      if (get().screen !== 'lobby') return;
+      lastLaunchedFriendToken = room.launchToken;
+      const selfId = get().authProfile?.playerId || get().playerId;
+      const me = room.members.find((m) => m.playerId === selfId);
+      const myHeroId =
+        me && me.heroId >= 1 && me.heroId <= 4 ? me.heroId : get().selectedHeroId;
+      get().selectHero(myHeroId);
+      get().joinMatch(CommonProto.MatchMode.MATCH_MODE_FRIEND, myHeroId, room.launchToken);
+    };
+
     return {
       screen: 'login',
       devDrawerOpen: false,
@@ -1613,6 +1654,12 @@ export const useGameStore = create<GameStoreState>()(
       matchFound: null,
       roomState: null,
       seatNicknames: {},
+
+      onlineCount: null,
+      pendingFriendRequests: 0,
+      pendingFriendInvites: [],
+      currentFriendRoom: null,
+      friendRoomModalOpen: false,
 
       gameStart: null,
       stateSync: null,
@@ -1877,6 +1924,8 @@ export const useGameStore = create<GameStoreState>()(
         battlePreloadSeq++;
         clearAllBattleTimersAndAudio();
         leftBattleToLobby = true;
+        lastLaunchedFriendToken = '';
+        dismissedInviteIds.clear();
         clearSavedSession();
         if (hadAuth) {
           void apiLogout(wsUrl).catch(() => {});
@@ -1890,6 +1939,10 @@ export const useGameStore = create<GameStoreState>()(
           authBusy: false,
           matching: false,
           roomState: null,
+          pendingFriendRequests: 0,
+          pendingFriendInvites: [],
+          currentFriendRoom: null,
+          friendRoomModalOpen: false,
           stateSync: null,
           settleDetail: null,
           gameOver: null,
@@ -2073,7 +2126,58 @@ export const useGameStore = create<GameStoreState>()(
 
       selectHero: (selectedHeroId) => set({ selectedHeroId }),
 
-      joinMatch: (mode, heroId) => {
+      syncSocialHeartbeat: async () => {
+        const snap = get();
+        const wsUrl = snap.wsUrl;
+        const token = snap.accessToken;
+        if (!token) {
+          try {
+            const res = await apiGetOnlineCount(wsUrl);
+            if (get().accessToken !== null) return;
+            set({ onlineCount: res.onlineCount });
+          } catch {
+            // 静默重试，不打扰玩家
+          }
+          return;
+        }
+
+        const socialScreen: SocialScreen =
+          snap.screen === 'battle' ? 'battle' : snap.screen === 'room' ? 'room' : 'lobby';
+        try {
+          const res = await apiSocialHeartbeat(wsUrl, token, socialScreen);
+          if (get().accessToken !== token) return;
+          const now = Date.now();
+          const filteredInvites = (res.pendingInvites ?? []).filter(
+            (inv) => !dismissedInviteIds.has(inv.inviteId) && inv.expiresAtMs > now,
+          );
+          const room = res.currentFriendRoom ?? null;
+          set({
+            onlineCount: res.onlineCount,
+            pendingFriendRequests: res.pendingFriendRequests,
+            pendingFriendInvites: filteredInvites,
+            currentFriendRoom: room,
+          });
+          maybeLaunchFriendRoom(room);
+        } catch {
+          // 静默重试，不打扰玩家
+        }
+      },
+
+      setFriendRoomModalOpen: (friendRoomModalOpen) => set({ friendRoomModalOpen }),
+
+      setCurrentFriendRoom: (room) => {
+        set({ currentFriendRoom: room });
+        maybeLaunchFriendRoom(room);
+      },
+
+      dismissLocalInvite: (inviteId) => {
+        dismissedInviteIds.add(inviteId);
+        set((s) => ({
+          pendingFriendInvites: s.pendingFriendInvites.filter((inv) => inv.inviteId !== inviteId),
+        }));
+      },
+
+      joinMatch: (mode, heroId, friendRoomCode) => {
         const hid = heroId ?? get().selectedHeroId;
         const isQueued = mode === CommonProto.MatchMode.MATCH_MODE_NORMAL;
         clearAllBattleTimersAndAudio();
@@ -2114,7 +2218,7 @@ export const useGameStore = create<GameStoreState>()(
             return;
           }
           pendingLoginAccount = loginId;
-          pendingMatchAfterLogin = { heroId: hid, mode };
+          pendingMatchAfterLogin = { heroId: hid, mode, friendRoomCode };
           triedAutoRegisterFallback = false;
           void get()
             .connect()
@@ -2133,7 +2237,7 @@ export const useGameStore = create<GameStoreState>()(
           return;
         }
 
-        ensureClient().joinMatch(hid, mode);
+        ensureClient().joinMatch(hid, mode, friendRoomCode ?? '');
       },
 
       cancelMatch: () => {

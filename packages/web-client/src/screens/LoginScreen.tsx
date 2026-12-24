@@ -15,8 +15,6 @@ import { getHeroLore } from '../data/heroLore.js';
 import { MENU_STAGE_PROFILE } from '../layout/stageLayout.js';
 import { StageViewport } from '../layout/StageViewport.js';
 import {
-  P5_CLIP_RIBBON,
-  P5_CLIP_TAG,
   P5_PRIMARY_CTA,
   P5_SECONDARY_CTA,
 } from '../styles/p5Theme.js';
@@ -130,9 +128,11 @@ export function LoginScreen() {
               <div className="flex items-center gap-2.5">
                 <span
                   className="inline-block border-2 border-white bg-[#0a070a] px-3.5 py-0.5 text-sm font-black italic tracking-[0.18em] text-amber-300 shadow-[4px_4px_0_#e11d48]"
-                  style={{ clipPath: P5_CLIP_TAG }}
+                  style={{ transform: 'skewX(-8deg)' }}
                 >
-                  开战！
+                  <span className="inline-block" style={{ transform: 'skewX(8deg)' }}>
+                    开战！
+                  </span>
                 </span>
                 <span
                   className={`inline-flex items-center gap-1.5 border-2 border-white px-3 py-0.5 text-xs font-black italic tracking-wider shadow-[3px_3px_0_#000] ${
@@ -163,9 +163,11 @@ export function LoginScreen() {
               </h1>
               <div
                 className="mt-2 inline-block border-2 border-white bg-[#0a070a] px-4 py-1 text-xs font-black italic tracking-[0.16em] text-white shadow-[4px_4px_0_rgba(0,0,0,0.95)]"
-                style={{ clipPath: P5_CLIP_RIBBON }}
+                style={{ transform: 'skewX(-8deg)' }}
               >
-                以牌为刃 · 4人英雄技能血战麻将
+                <span className="inline-block" style={{ transform: 'skewX(8deg)' }}>
+                  以牌为刃 · 4人英雄技能血战麻将
+                </span>
               </div>
             </div>
 

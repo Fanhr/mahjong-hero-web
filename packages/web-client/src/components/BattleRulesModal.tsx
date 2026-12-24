@@ -1,7 +1,7 @@
 import { useState } from 'react';
 import { BookOpen, Flame, Shield, Swords, Trophy, X } from 'lucide-react';
 import { CommonProto } from '@mahjong-web/shared';
-import { P5_HEADER_STRIP, P5_PANEL_FRAME } from '../styles/p5Theme.js';
+import { MENU_SCRIM_MODAL, P5_HEADER_STRIP, P5_PANEL_FRAME } from '../styles/p5Theme.js';
 import { TileSprite } from '../battle/TileSprite.js';
 
 type RuleTab = 'basics' | 'turn' | 'skills' | 'yaku';
@@ -134,7 +134,7 @@ export function BattleRulesModal({ onClose }: BattleRulesModalProps) {
   ];
 
   return (
-    <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md">
+    <div className={`${MENU_SCRIM_MODAL} z-50`}>
       <div className={`flex h-[640px] w-[1120px] flex-col overflow-hidden ${P5_PANEL_FRAME}`}>
         {/* Header (P5R Crimson Halftone Strip) */}
         <div className={`flex shrink-0 items-center justify-between px-6 py-4 ${P5_HEADER_STRIP}`}>

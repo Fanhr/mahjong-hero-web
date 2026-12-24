@@ -24,7 +24,7 @@ function parseCookies(header: string | undefined): Record<string, string> {
   return out;
 }
 
-function getBearerToken(req: http.IncomingMessage): string | null {
+export function getBearerToken(req: http.IncomingMessage): string | null {
   const auth = req.headers.authorization;
   if (!auth || !auth.startsWith('Bearer ')) return null;
   return auth.slice(7).trim() || null;
@@ -48,7 +48,11 @@ function shouldSetSecureCookie(req: http.IncomingMessage, mode: AuthHttpOptions[
   return Boolean((req.socket as { encrypted?: boolean }).encrypted);
 }
 
-function buildCorsHeaders(req: http.IncomingMessage, allowedOrigins: string[]): Record<string, string> {
+export function buildCorsHeaders(
+  req: http.IncomingMessage,
+  allowedOrigins: string[],
+  allowedMethods = 'GET, POST, PATCH, OPTIONS',
+): Record<string, string> {
   const origin = req.headers.origin;
   if (!origin) return {};
   if (allowedOrigins.length === 0 || allowedOrigins.includes(origin)) {
@@ -56,14 +60,14 @@ function buildCorsHeaders(req: http.IncomingMessage, allowedOrigins: string[]): 
       'access-control-allow-origin': origin,
       'access-control-allow-credentials': 'true',
       'access-control-allow-headers': 'Content-Type, Authorization',
-      'access-control-allow-methods': 'GET, POST, PATCH, OPTIONS',
+      'access-control-allow-methods': allowedMethods,
       vary: 'Origin',
     };
   }
   return {};
 }
 
-async function readJsonBody(req: http.IncomingMessage): Promise<Record<string, unknown>> {
+export async function readJsonBody(req: http.IncomingMessage): Promise<Record<string, unknown>> {
   return new Promise((resolve, reject) => {
     let size = 0;
     const chunks: Buffer[] = [];
@@ -96,7 +100,7 @@ async function readJsonBody(req: http.IncomingMessage): Promise<Record<string, u
   });
 }
 
-function sendJson(
+export function sendJson(
   res: http.ServerResponse,
   statusCode: number,
   body: unknown,

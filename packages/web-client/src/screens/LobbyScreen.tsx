@@ -32,21 +32,23 @@ import { SkillCardView } from '../battle/SkillCardView.js';
 import { AccountModal } from '../components/AccountModal.js';
 import { AudioControlButton } from '../components/AudioControlButton.js';
 import { BattleRulesModal } from '../components/BattleRulesModal.js';
+import { FriendInvitePopup } from '../components/FriendInvitePopup.js';
+import { FriendRoomModal } from '../components/FriendRoomModal.js';
+import { FriendsModal } from '../components/FriendsModal.js';
 import { MatchPrepOverlay } from '../components/MatchPrepOverlay.js';
 import { IS_DEV_TOOLS_ENABLED } from '../config/env.js';
 import { getHeroLore } from '../data/heroLore.js';
 import { MENU_STAGE_PROFILE } from '../layout/stageLayout.js';
 import { StageViewport } from '../layout/StageViewport.js';
 import {
-  P5_CLIP_RIBBON,
-  P5_CLIP_TAG,
+  MENU_SCRIM_MODAL,
   P5_HEADER_STRIP,
   P5_PANEL_FRAME,
   P5_SECONDARY_CTA,
 } from '../styles/p5Theme.js';
 import { useGameStore } from '../store/gameStore.js';
 
-type LobbyModal = null | 'archives' | 'cards' | 'rules' | 'account';
+type LobbyModal = null | 'archives' | 'cards' | 'rules' | 'account' | 'friends';
 
 /**
  * 1:1 还原原 KPL 客户端 Persona 潮酷漫画风主大厅：
@@ -69,6 +71,10 @@ export function LobbyScreen() {
     clock,
     resumableRoomId,
     lastError,
+    onlineCount,
+    pendingFriendRequests,
+    currentFriendRoom,
+    friendRoomModalOpen,
     setLobbyHero,
     selectHero,
     joinMatch,
@@ -76,6 +82,7 @@ export function LobbyScreen() {
     resumeGame,
     disconnect,
     setDevDrawerOpen,
+    setFriendRoomModalOpen,
   } = useGameStore();
 
   const [activeModal, setActiveModal] = useState<LobbyModal>(null);
@@ -204,6 +211,11 @@ export function LobbyScreen() {
                 <span className="truncate text-base font-black tracking-wide text-white">
                   {account?.nickname || account?.playerId}
                 </span>
+                {authProfile?.studentCode && (
+                  <span className="shrink-0 font-mono text-[11px] font-bold text-amber-300/90">
+                    #{authProfile.studentCode}
+                  </span>
+                )}
                 <span className="shrink-0 rounded bg-rose-600/85 px-1.5 py-0.5 text-xs font-black text-white">
                   {lobbyHero?.name ?? '咯哒'}
                 </span>
@@ -232,7 +244,7 @@ export function LobbyScreen() {
               points="1,1 338,1 322,91 1,91"
               fill="none"
               stroke="currentColor"
-              strokeWidth="2.5"
+              strokeWidth="2"
               vectorEffect="non-scaling-stroke"
             />
           </svg>
@@ -257,7 +269,8 @@ export function LobbyScreen() {
             {transportState === 'connected' ? (
               <>
                 <Wifi className="h-3.5 w-3.5 shrink-0" />
-                {IS_DEV_TOOLS_ENABLED && clock.synced ? `${clock.rttMs}ms` : '在线'}
+                {onlineCount !== null ? `在线 · ${onlineCount} 人` : '在线'}
+                {IS_DEV_TOOLS_ENABLED && clock.synced ? ` · ${clock.rttMs}ms` : ''}
               </>
             ) : (
               <>
@@ -425,39 +438,67 @@ export function LobbyScreen() {
             { src: LOBBY_UI.btnBag, label: '背包', w: 145, h: 74 },
             { src: LOBBY_UI.btnFriends, label: '好友', w: 149, h: 70 },
             { src: LOBBY_UI.btnEvents, label: '活动', w: 149, h: 69 },
-          ].map((item) => (
-            <button
-              key={item.label}
-              type="button"
-              onClick={() => showComingSoon(item.label)}
-              className="transition duration-150 hover:-translate-x-2 hover:scale-[1.03]"
-            >
-              <img
-                src={item.src}
-                alt={item.label}
-                draggable={false}
-                style={{ height: `${item.h}px`, width: `${item.w}px` }}
-                className="object-contain drop-shadow-[4px_6px_0_rgba(0,0,0,0.8)]"
-              />
-            </button>
-          ))}
+          ].map((item) => {
+            const isFriends = item.label === '好友';
+            return (
+              <button
+                key={item.label}
+                type="button"
+                onClick={() => {
+                  if (isFriends) {
+                    sfx.play('button', 0.8);
+                    setActiveModal('friends');
+                  } else {
+                    showComingSoon(item.label);
+                  }
+                }}
+                className="relative transition duration-150 hover:-translate-x-2 hover:scale-[1.03]"
+              >
+                <img
+                  src={item.src}
+                  alt={item.label}
+                  draggable={false}
+                  style={{ height: `${item.h}px`, width: `${item.w}px` }}
+                  className="object-contain drop-shadow-[4px_6px_0_rgba(0,0,0,0.8)]"
+                />
+                {isFriends && pendingFriendRequests > 0 && (
+                  <span className="pointer-events-none absolute -right-1 -top-1 inline-flex min-w-[24px] items-center justify-center rounded-full border-2 border-white bg-gradient-to-r from-[#dc2626] to-amber-400 px-1.5 py-0.5 font-mono text-xs font-black leading-none text-white shadow-[0_0_16px_rgba(245,158,11,0.85)] animate-pulse">
+                    {pendingFriendRequests > 99 ? '99+' : pendingFriendRequests}
+                  </span>
+                )}
+              </button>
+            );
+          })}
         </nav>
       </main>
 
       {/* ============ 底部：左下友人赛（敬请期待） | 中央留白完整展示看板娘 | 右下开始游戏·段位赛 ============ */}
       <footer className="relative z-20 flex items-end justify-between gap-4 px-7 pb-4">
-        {/* 左下：原版友人赛（暂未开放） */}
+        {/* 左下：友人赛 */}
         <button
           type="button"
-          onClick={() => showComingSoon('友人赛')}
-          className="relative transition duration-150 hover:scale-[1.02] opacity-85 hover:opacity-100"
+          onClick={() => {
+            sfx.play('button', 0.9);
+            setFriendRoomModalOpen(true);
+          }}
+          className="relative transition duration-150 hover:scale-[1.03] active:scale-95"
         >
           <img
             src={LOBBY_UI.btnFriend}
-            alt="友人赛（暂未开放）"
+            alt="友人赛"
             draggable={false}
             className="h-[104px] w-auto object-contain drop-shadow-[0_10px_20px_rgba(0,0,0,0.85)]"
           />
+          {currentFriendRoom && (
+            <span
+              className="pointer-events-none absolute -top-2 right-2 border-2 border-white bg-gradient-to-r from-[#dc2626] to-amber-400 px-3 py-0.5 text-xs font-black italic text-[#0d0a0d] shadow-[4px_4px_0_rgba(0,0,0,0.9)] animate-pulse"
+              style={{ transform: 'skewX(-8deg)' }}
+            >
+              <span style={{ transform: 'skewX(8deg)' }}>
+                房间中 · {currentFriendRoom.code}
+              </span>
+            </span>
+          )}
         </button>
 
         {/* 右下：原版「开始游戏 · 段位赛」——进入出战角色预选界面！ */}
@@ -495,7 +536,7 @@ export function LobbyScreen() {
 
       {/* ============ 段位赛匹配中浮层（P5R 横贯斜切战备条 + 英雄半身突破） ============ */}
       {matching && (
-        <div className="absolute inset-0 z-50 flex items-center justify-center overflow-hidden bg-black/80 p-4 backdrop-blur-md">
+        <div className={`${MENU_SCRIM_MODAL} z-50 overflow-hidden`}>
           <div className="p5-halftone-crimson pointer-events-none absolute inset-0 opacity-60" />
 
           {/* 背景斜切动感红黑宽带 */}
@@ -510,7 +551,7 @@ export function LobbyScreen() {
               <div
                 aria-hidden="true"
                 className="absolute inset-x-2 bottom-2 top-8 border-2 border-white bg-gradient-to-br from-[#dc2626] via-[#881337] to-[#0d0a0d] shadow-[8px_8px_0_rgba(0,0,0,0.95)]"
-                style={{ clipPath: P5_CLIP_RIBBON, transform: 'skewX(-6deg)' }}
+                style={{ transform: 'skewX(-6deg)' }}
               />
               <img
                 src={matchingHeroArt.portraitHalf}
@@ -522,7 +563,9 @@ export function LobbyScreen() {
                 className="absolute -bottom-1 left-4 z-20 border-2 border-white bg-amber-400 px-3.5 py-0.5 text-xs font-black italic text-[#0d0a0d] shadow-[3px_3px_0_rgba(0,0,0,0.95)]"
                 style={{ transform: 'skewX(-8deg)' }}
               >
-                {matchingHero?.name}
+                <span className="inline-block" style={{ transform: 'skewX(8deg)' }}>
+                  {matchingHero?.name}
+                </span>
               </div>
             </div>
 
@@ -530,11 +573,13 @@ export function LobbyScreen() {
             <div className="flex flex-1 flex-col gap-4">
               <div>
                 <div
-                  className="mb-2 inline-flex items-center gap-1.5 border border-white/80 bg-[#dc2626] px-3.5 py-0.5 text-xs font-black italic tracking-[0.2em] text-amber-200 shadow-[3px_3px_0_rgba(0,0,0,0.95)]"
-                  style={{ clipPath: P5_CLIP_TAG, transform: 'skewX(-8deg)' }}
+                  className="mb-2 inline-flex items-center gap-1.5 border-2 border-white bg-[#dc2626] px-3.5 py-0.5 text-xs font-black italic tracking-[0.2em] text-amber-200 shadow-[3px_3px_0_rgba(0,0,0,0.95)]"
+                  style={{ transform: 'skewX(-8deg)' }}
                 >
-                  <Swords className="h-3.5 w-3.5 animate-pulse" />
-                  RANKED MATCH
+                  <span className="inline-flex items-center gap-1.5" style={{ transform: 'skewX(8deg)' }}>
+                    <Swords className="h-3.5 w-3.5 animate-pulse" />
+                    RANKED MATCH
+                  </span>
                 </div>
                 <h3 className="text-4xl font-black italic tracking-wide text-white drop-shadow-[4px_4px_0_#dc2626]">
                   MATCHING...
@@ -605,7 +650,7 @@ export function LobbyScreen() {
         const isCurrentLobbyHero = viewId === (lobbyHero?.heroId ?? lobbyHeroId);
 
         return (
-          <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md">
+          <div className={`${MENU_SCRIM_MODAL} z-50`}>
             <div className={`flex h-[660px] w-[1140px] flex-col overflow-hidden ${P5_PANEL_FRAME}`}>
               <div className={`flex shrink-0 items-center justify-between px-6 py-3.5 ${P5_HEADER_STRIP}`}>
                 <span className="flex items-center gap-2 text-lg font-black italic text-white">
@@ -817,7 +862,7 @@ export function LobbyScreen() {
           zoomedCodexCardId !== null ? serverCards.find((c) => c.id === zoomedCodexCardId) ?? null : null;
 
         return (
-          <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md">
+          <div className={`${MENU_SCRIM_MODAL} z-50`}>
             <div className={`flex h-[660px] w-[1180px] flex-col overflow-hidden ${P5_PANEL_FRAME}`}>
               {/* 顶部标题 + 图例 */}
               <div className={`flex shrink-0 flex-wrap items-center justify-between gap-2 px-6 py-3.5 ${P5_HEADER_STRIP}`}>
@@ -948,6 +993,31 @@ export function LobbyScreen() {
 
       {/* ============ 账号中心弹窗（游客升级绑定 / 改昵称） ============ */}
       {activeModal === 'account' && <AccountModal onClose={() => setActiveModal(null)} />}
+
+      {/* ============ 好友弹窗（纯好友关系与在线状态，无聊天） ============ */}
+      {activeModal === 'friends' && (
+        <FriendsModal
+          onClose={() => setActiveModal(null)}
+          onOpenFriendRoom={() => {
+            setActiveModal(null);
+            setFriendRoomModalOpen(true);
+          }}
+        />
+      )}
+
+      {/* ============ 友人赛房间弹窗 ============ */}
+      {friendRoomModalOpen && (
+        <FriendRoomModal
+          onClose={() => setFriendRoomModalOpen(false)}
+          onOpenFriends={() => {
+            setFriendRoomModalOpen(false);
+            setActiveModal('friends');
+          }}
+        />
+      )}
+
+      {/* ============ 友人赛邀请浮窗 ============ */}
+      <FriendInvitePopup />
     </div>
     </StageViewport>
   );

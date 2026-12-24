@@ -153,6 +153,13 @@ export function generateDiscriminator(): string {
   return String(n).padStart(4, '0');
 }
 
+/**
+ * 6 位纯数字学籍编号（首位非零，范围 100000..999999）
+ */
+export function generateStudentCode(): string {
+  return String(crypto.randomInt(100000, 1000000));
+}
+
 const GUEST_NICKNAMES = [
   '雀坛新生',
   '听牌学长',

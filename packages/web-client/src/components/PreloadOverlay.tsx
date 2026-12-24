@@ -1,6 +1,5 @@
 import { Sparkles } from 'lucide-react';
 import { P5_UI } from '../assets/assetMap.js';
-import { P5_CLIP_RIBBON } from '../styles/p5Theme.js';
 
 interface PreloadOverlayProps {
   title?: string;
@@ -41,9 +40,11 @@ export function PreloadOverlay({
       <div className="relative z-10 w-[760px] max-w-[90%] border-2 border-white/95 bg-[#0d0a0d]/95 px-12 py-9 shadow-[12px_12px_0_rgba(0,0,0,0.92),0_0_40px_rgba(225,29,72,0.3)] backdrop-blur-md">
         <div
           className="absolute -left-3 -top-5 border-2 border-white bg-[#dc2626] px-5 py-1 text-xs font-black italic tracking-[0.22em] text-amber-200 shadow-[4px_4px_0_rgba(0,0,0,0.95)]"
-          style={{ clipPath: P5_CLIP_RIBBON, transform: 'skewX(-8deg)' }}
+          style={{ transform: 'skewX(-8deg)' }}
         >
-          NOW LOADING...
+          <span className="inline-block" style={{ transform: 'skewX(8deg)' }}>
+            NOW LOADING...
+          </span>
         </div>
 
         <div className="mb-6 flex items-center gap-4">

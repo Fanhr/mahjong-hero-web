@@ -4,6 +4,7 @@ export interface AuthProfile {
   playerId: string;
   nickname: string;
   discriminator: string;
+  studentCode: string;
   displayName: string;
   accountType: AuthAccountType;
   username: string | null;

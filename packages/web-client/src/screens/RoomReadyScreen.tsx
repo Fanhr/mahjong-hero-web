@@ -5,9 +5,6 @@ import { getHeroArt, P5_UI } from '../assets/assetMap.js';
 import { MENU_STAGE_PROFILE } from '../layout/stageLayout.js';
 import { StageViewport } from '../layout/StageViewport.js';
 import {
-  P5_CLIP_CARD_SLANT,
-  P5_CLIP_RIBBON,
-  P5_CLIP_TAG,
   P5_PRIMARY_CTA,
   P5_SECONDARY_CTA,
 } from '../styles/p5Theme.js';
@@ -30,7 +27,11 @@ export function RoomReadyScreen() {
   const seats = roomState?.seats ?? [];
   const mySeat = seats.find((s) => s.playerId === playerId);
   const modeLabel =
-    roomState?.mode === CommonProto.MatchMode.MATCH_MODE_TUTORIAL ? '新手实战局' : '正式血战局';
+    roomState?.mode === CommonProto.MatchMode.MATCH_MODE_TUTORIAL
+      ? '新手实战局'
+      : roomState?.mode === CommonProto.MatchMode.MATCH_MODE_FRIEND
+        ? '友人赛'
+        : '正式血战局';
   const preloadPending = battlePreload.active && !battlePreload.ready;
   const preloadTotal = Math.max(1, battlePreload.total);
   const preloadPct =
@@ -66,9 +67,9 @@ export function RoomReadyScreen() {
           <div className="relative flex items-center gap-4">
             <div
               className="border-2 border-white bg-[#dc2626] px-6 py-2.5 shadow-[6px_6px_0_rgba(0,0,0,0.95)]"
-              style={{ clipPath: P5_CLIP_RIBBON, transform: 'skewX(-6deg)' }}
+              style={{ transform: 'skewX(-8deg)' }}
             >
-              <div className="flex items-center gap-2.5" style={{ transform: 'skewX(6deg)' }}>
+              <div className="flex items-center gap-2.5" style={{ transform: 'skewX(8deg)' }}>
                 <Swords className="h-6 w-6 text-amber-200" />
                 <div>
                   <div className="text-[11px] font-black italic tracking-[0.22em] text-amber-200">
@@ -81,10 +82,12 @@ export function RoomReadyScreen() {
               </div>
             </div>
             <span
-              className="hidden bg-white px-4 py-1 text-sm font-black italic text-[#0d0a0d] shadow-[4px_4px_0_#e11d48] sm:inline-block"
-              style={{ clipPath: P5_CLIP_TAG, transform: 'skewX(-6deg)' }}
+              className="hidden border-2 border-white bg-white px-4 py-1 text-sm font-black italic text-[#0d0a0d] shadow-[4px_4px_0_#e11d48] sm:inline-block"
+              style={{ transform: 'skewX(-8deg)' }}
             >
-              四名雀士已入座
+              <span className="inline-block" style={{ transform: 'skewX(8deg)' }}>
+                四名雀士已入座
+              </span>
             </span>
           </div>
 
@@ -141,7 +144,7 @@ export function RoomReadyScreen() {
                 {/* 平行四边形角色主卡 */}
                 <div
                   className="relative h-full w-full overflow-hidden border-2 border-white bg-[#140e14]"
-                  style={{ clipPath: P5_CLIP_CARD_SLANT }}
+                  style={{ transform: 'skewX(-4deg)' }}
                 >
                   {/* 英雄色 + 漫画网点背景 */}
                   <div
@@ -156,6 +159,7 @@ export function RoomReadyScreen() {
                   <span
                     aria-hidden="true"
                     className="pointer-events-none absolute -right-2 top-3 font-serif text-[138px] font-black leading-none text-white/15 select-none"
+                    style={{ transform: 'skewX(4deg)' }}
                   >
                     {windChar}
                   </span>
@@ -165,7 +169,8 @@ export function RoomReadyScreen() {
                     src={art.portraitHalf}
                     alt={displayName}
                     draggable={false}
-                    className="relative z-10 h-full w-full translate-y-4 scale-110 object-cover object-top drop-shadow-[0_12px_20px_rgba(0,0,0,0.85)]"
+                    className="relative z-10 h-full w-full object-cover object-top drop-shadow-[0_12px_20px_rgba(0,0,0,0.85)]"
+                    style={{ transform: 'skewX(4deg) translateY(1rem) scale(1.14)' }}
                   />
 
                   {/* 底部暗幕渐变保证昵称清晰 */}

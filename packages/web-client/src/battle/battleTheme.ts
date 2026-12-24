@@ -99,6 +99,16 @@ export const BATTLE_TIER3_SUBTLE_CARD =
 export const BATTLE_TIER3_SECONDARY_CIRCLE =
   'border-2 border-[#c99b56]/60 bg-[#16100c]/90 text-[#f3e3c3] shadow-[0_10px_24px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,226,166,0.2)] backdrop-blur-md hover:border-[#e6be78] hover:bg-[#2a1d11] hover:text-white';
 
+/** 战局遮罩层级语义令牌（Tailwind v3 透明度后缀严格使用 5 的倍数） */
+export const BATTLE_SCRIM_HAND_VISIBLE =
+  'absolute inset-x-0 top-0 bottom-[152px] flex items-center justify-center bg-black/35 p-4 backdrop-blur-[1px]';
+
+export const BATTLE_SCRIM_TABLE_FOCUS =
+  'absolute inset-0 bg-black/45 backdrop-blur-[1px]';
+
+export const BATTLE_SCRIM_MODAL =
+  'absolute inset-0 flex items-center justify-center bg-black/60 p-4 backdrop-blur-sm';
+
 /**
  * 统一操作区圆章/胶囊按钮视觉令牌（主动技、反应技、吃碰杠、荣和/自摸、过/结束技能共用）
  * 所有 Tailwind 透明度后缀严格使用 5 的倍数。

@@ -9,7 +9,11 @@ import {
 } from '@mahjong-web/shared';
 import { BATTLE_UI } from '../assets/assetMap.js';
 import { useGameStore } from '../store/gameStore.js';
-import { BATTLE_TIER3_PANEL } from './battleTheme.js';
+import {
+  BATTLE_SCRIM_HAND_VISIBLE,
+  BATTLE_SCRIM_MODAL,
+  BATTLE_TIER3_PANEL,
+} from './battleTheme.js';
 import { SkillCardView } from './SkillCardView.js';
 import type { TutorialStepGuide } from './tutorialGuide.js';
 import { TileSprite } from './TileSprite.js';
@@ -75,8 +79,8 @@ export function PendingOverlays({
   // 1. InspectHandResult Modal (卡8 我要验牌)
   if (inspectResult) {
     return (
-      <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md">
-        <div className={`w-[1040px] max-w-[90%] space-y-5 rounded-3xl p-6 ${BATTLE_TIER3_PANEL}`}>
+      <div className={`${BATTLE_SCRIM_HAND_VISIBLE} z-40`}>
+        <div className={`max-h-full w-[1040px] max-w-[90%] space-y-5 overflow-y-auto rounded-3xl p-6 ${BATTLE_TIER3_PANEL}`}>
           <div className="flex items-center justify-between">
             <h3 className="text-xl font-black text-sky-300">
               验牌结果：{seatNicknames[inspectResult.targetSeat] || `座位${inspectResult.targetSeat}`} 的非安全手牌
@@ -118,7 +122,7 @@ export function PendingOverlays({
       hoveredReserveCardIdx !== null ? self.holdCards[hoveredReserveCardIdx] ?? null : null;
     const hoveredOldInfo = hoveredOldCid !== null ? cardMap.get(hoveredOldCid) : undefined;
     return (
-      <div className="absolute inset-0 z-30 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md">
+      <div className={`${BATTLE_SCRIM_MODAL} z-30`}>
         <div className="flex max-h-[840px] w-[1260px] max-w-[92%] flex-col gap-5 overflow-y-auto rounded-3xl border-2 border-amber-400/55 bg-slate-950/95 p-6 shadow-[0_24px_70px_rgba(0,0,0,0.92)] backdrop-blur-xl">
           <div className="flex flex-wrap items-center justify-between gap-3 border-b border-slate-800/80 pb-4">
             <div>
@@ -334,7 +338,7 @@ export function PendingOverlays({
           : null);
 
     return (
-      <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md">
+      <div className={`${BATTLE_SCRIM_MODAL} z-40`}>
         <div className={`w-[1040px] max-w-[90%] space-y-5 rounded-3xl p-6 ${BATTLE_TIER3_PANEL}`}>
           <h3 className="text-xl font-black text-[#f6d388]">
             上贡换牌：{guideSwap ? tutorialGuide?.coachText : '可选择 1 张上贡牌与自己的手牌交换'}
@@ -429,21 +433,47 @@ export function PendingOverlays({
 
   // 8. PENDING_CHOOSE_QUE (小幺定缺第 2 步：选定缺门 万/筒/条)
   if (kind === GameStateProto.PendingAction_Kind.PENDING_CHOOSE_QUE) {
+    const suitOptions = [
+      CommonProto.Suit.SUIT_WAN,
+      CommonProto.Suit.SUIT_TONG,
+      CommonProto.Suit.SUIT_TIAO,
+    ];
+    const suitCounts = suitOptions.map((s) => ({
+      suit: s,
+      count: self.handTiles.filter((t) => t.suit === s).length,
+    }));
+    const minCount = Math.min(...suitCounts.map((item) => item.count));
+
     return (
-      <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/75 p-4 backdrop-blur-md">
+      <div className={`${BATTLE_SCRIM_HAND_VISIBLE} z-40`}>
         <div className={`w-[680px] space-y-5 rounded-3xl p-6 text-center ${BATTLE_TIER3_PANEL}`}>
           <h3 className="text-xl font-black text-rose-300">定缺 · 选择本局定缺花色</h3>
-          <p className="text-base text-slate-300">持有定缺花色期间无法和牌</p>
+          <p className="text-base text-slate-300">持有定缺花色期间无法和牌（已保留下方手牌清晰可见）</p>
           <div className="grid grid-cols-3 gap-4">
-            {[CommonProto.Suit.SUIT_WAN, CommonProto.Suit.SUIT_TONG, CommonProto.Suit.SUIT_TIAO].map((s) => (
-              <button
-                key={s}
-                onClick={() => skillTargetResponse({ chosenSuit: s })}
-                className="rounded-2xl border-2 border-rose-500/55 bg-rose-500/15 py-6 text-2xl font-black text-rose-200 hover:bg-rose-500/30"
-              >
-                缺 {suitName(s)}
-              </button>
-            ))}
+            {suitCounts.map(({ suit: s, count }) => {
+              const isRecommended = count === minCount;
+              return (
+                <button
+                  key={s}
+                  onClick={() => skillTargetResponse({ chosenSuit: s })}
+                  className={`relative flex flex-col items-center justify-center gap-1.5 rounded-2xl border-2 py-5 text-rose-200 transition ${
+                    isRecommended
+                      ? 'border-amber-400/80 bg-rose-500/20 shadow-[0_0_20px_rgba(251,191,36,0.2)] hover:bg-rose-500/35'
+                      : 'border-rose-500/55 bg-rose-500/15 hover:bg-rose-500/30'
+                  }`}
+                >
+                  {isRecommended && (
+                    <span className="absolute -top-2.5 right-3 rounded-full border border-amber-200/80 bg-amber-400 px-2 py-0.5 text-[11px] font-black leading-none text-slate-950 shadow">
+                      推荐
+                    </span>
+                  )}
+                  <span className="text-2xl font-black">缺 {suitName(s)}</span>
+                  <span className="text-xs font-bold text-slate-200/90">
+                    当前手牌 {count} 张
+                  </span>
+                </button>
+              );
+            })}
           </div>
         </div>
       </div>
@@ -479,7 +509,7 @@ export function PendingOverlays({
         : `响应技能「懂你意思」· 请选择 ${needCount} 张手牌用于交换`;
 
     return (
-      <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md">
+      <div className={`${BATTLE_SCRIM_MODAL} z-40`}>
         <div className="w-[1040px] max-w-[90%] rounded-3xl border-2 border-amber-400/60 bg-slate-950/95 p-6 shadow-2xl space-y-5 backdrop-blur-xl">
           <div className="flex items-center justify-between">
             <h3 className="text-xl font-black text-amber-300">{heading}</h3>

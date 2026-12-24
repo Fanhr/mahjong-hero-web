@@ -12,6 +12,7 @@ import {
   type ServerCardRow,
 } from '@mahjong-web/shared';
 import { BATTLE_UI, getHeroArt, getTileArtByKind } from '../assets/assetMap.js';
+import { BATTLE_SCRIM_MODAL } from './battleTheme.js';
 import { SkillCardView } from './SkillCardView.js';
 import { TileSprite } from './TileSprite.js';
 import type { TutorialStepGuide } from './tutorialGuide.js';
@@ -247,7 +248,7 @@ export function InputCollectorModal({
   const [hoverCardPreview, setHoverCardPreview] = useState(false);
 
   return (
-    <div className="absolute inset-0 z-40 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md">
+    <div className={`${BATTLE_SCRIM_MODAL} z-40`}>
       <div className="flex max-h-[820px] w-[1040px] max-w-[90%] flex-col overflow-hidden rounded-3xl border-2 border-emerald-500/45 bg-slate-950/95 shadow-2xl backdrop-blur-xl">
         {/* Header */}
         <div className="flex items-center justify-between border-b border-slate-800 bg-slate-900/85 px-6 py-4">

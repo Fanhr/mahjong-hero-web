@@ -4,6 +4,7 @@ import { CommonProto, formatX10, yakuName } from '@mahjong-web/shared';
 import { BATTLE_UI, getHeroArt } from '../assets/assetMap.js';
 import { sfx } from '../audio/sfxManager.js';
 import { useGameStore } from '../store/gameStore.js';
+import { BATTLE_SCRIM_MODAL } from './battleTheme.js';
 import { organizeWinningHand } from './settleHand.js';
 import { TileSprite } from './TileSprite.js';
 import { TUTORIAL_SETTLE_TEXT, TUTORIAL_SETTLE_VOICE } from './tutorialGuide.js';
@@ -60,7 +61,7 @@ export function SettleModal() {
   };
 
   return (
-    <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md">
+    <div className={`${BATTLE_SCRIM_MODAL} z-50`}>
       <div className="flex max-h-[840px] w-[1440px] max-w-[94%] flex-1 overflow-hidden rounded-3xl border-2 border-amber-400/55 bg-slate-950/95 shadow-[0_28px_90px_rgba(0,0,0,0.95)] backdrop-blur-xl">
         {/* 左侧：大图角色立绘展示栏 */}
         <aside className="flex w-[340px] shrink-0 flex-col items-center justify-between border-r border-slate-800 bg-gradient-to-b from-emerald-950/60 via-slate-950 to-slate-950 p-5">

@@ -6,9 +6,6 @@ import { getHeroArt, getHeroSkillIcon, P5_UI } from '../assets/assetMap.js';
 import { sfx } from '../audio/sfxManager.js';
 import { getHeroLore } from '../data/heroLore.js';
 import {
-  P5_CLIP_CARD_SLANT,
-  P5_CLIP_RIBBON,
-  P5_CLIP_TAG,
   P5_HEADER_STRIP,
   P5_PANEL_FRAME,
   P5_PRIMARY_CTA,
@@ -89,9 +86,9 @@ export function MatchPrepOverlay({
         <div className="flex items-center gap-4">
           <div
             className="border-2 border-white bg-[#dc2626] px-6 py-2 shadow-[6px_6px_0_rgba(0,0,0,0.95)]"
-            style={{ clipPath: P5_CLIP_RIBBON, transform: 'skewX(-6deg)' }}
+            style={{ transform: 'skewX(-8deg)' }}
           >
-            <div className="flex items-center gap-2.5" style={{ transform: 'skewX(6deg)' }}>
+            <div className="flex items-center gap-2.5" style={{ transform: 'skewX(8deg)' }}>
               <Swords className="h-6 w-6 text-amber-200" />
               <div>
                 <div className="text-[11px] font-black italic tracking-[0.22em] text-amber-200">
@@ -104,10 +101,12 @@ export function MatchPrepOverlay({
             </div>
           </div>
           <span
-            className="hidden bg-white px-4 py-1 text-sm font-black italic text-[#0d0a0d] shadow-[4px_4px_0_#e11d48] sm:inline-block"
-            style={{ clipPath: P5_CLIP_TAG, transform: 'skewX(-6deg)' }}
+            className="hidden border-2 border-white bg-white px-4 py-1 text-sm font-black italic text-[#0d0a0d] shadow-[4px_4px_0_#e11d48] sm:inline-block"
+            style={{ transform: 'skewX(-8deg)' }}
           >
-            4人血战 · 75 HP · 雀卡商店
+            <span className="inline-block" style={{ transform: 'skewX(8deg)' }}>
+              4人血战 · 75 HP · 雀卡商店
+            </span>
           </span>
         </div>
 
@@ -146,13 +145,12 @@ export function MatchPrepOverlay({
                   sfx.play('click', 0.78);
                   setDraftHeroId(h.heroId);
                 }}
-                className={`group relative flex h-[106px] w-full items-center gap-3.5 border-2 px-3.5 text-left transition-all duration-150 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 ${
+                className={`group relative flex h-[106px] w-full items-center gap-3.5 overflow-hidden border-2 px-3.5 text-left transition-all duration-150 focus:outline-none disabled:cursor-not-allowed disabled:opacity-50 ${
                   selected
                     ? 'translate-x-2.5 border-white bg-[#170f15]/95 shadow-[8px_8px_0_rgba(225,29,72,0.95),0_0_24px_rgba(251,191,36,0.3)]'
                     : 'border-white/35 bg-[#0e0a0e]/85 hover:translate-x-1 hover:border-white/80 hover:bg-[#1a1118]/90'
                 }`}
                 style={{
-                  clipPath: P5_CLIP_RIBBON,
                   transform: selected ? 'skewX(-6deg) translateX(10px)' : 'skewX(-6deg)',
                 }}
               >
@@ -238,7 +236,7 @@ export function MatchPrepOverlay({
           <div
             aria-hidden="true"
             className="pointer-events-none absolute bottom-10 h-[420px] w-[390px] border-2 border-white/25 bg-[#120b12]/60"
-            style={{ clipPath: P5_CLIP_CARD_SLANT }}
+            style={{ transform: 'skewX(-6deg)' }}
           />
 
           {/* 动态半身大立绘 */}
@@ -261,7 +259,7 @@ export function MatchPrepOverlay({
           {/* 底部悬浮名牌与语录带 */}
           <div
             className="absolute bottom-2 z-20 w-[92%] max-w-[500px] border-2 border-white bg-[#0d0a0d]/95 px-5 py-3 shadow-[8px_8px_0_rgba(0,0,0,0.95)]"
-            style={{ clipPath: P5_CLIP_RIBBON, transform: 'skewX(-6deg)' }}
+            style={{ transform: 'skewX(-6deg)' }}
           >
             <div style={{ transform: 'skewX(6deg)' }}>
               <div className="flex items-baseline justify-between gap-2">

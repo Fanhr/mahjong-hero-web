@@ -17,6 +17,10 @@ import {
 import { handleAuthHttpRequest } from './auth/authHttpHandler.js';
 import { AuthService, type VerifiedWsTicket } from './auth/authService.js';
 import type { GatewayConfig } from './config.js';
+import { FriendRoomService } from './social/friendRoomService.js';
+import { PresenceTracker } from './social/presenceTracker.js';
+import { handleSocialHttpRequest } from './social/socialHttpHandler.js';
+import { SocialService } from './social/socialService.js';
 
 export interface GatewayStats {
   activeConnections: number;
@@ -53,6 +57,9 @@ export class WsTcpGateway {
   private readonly httpServer: http.Server;
   private readonly wss: WebSocketServer;
   private readonly authService: AuthService | null;
+  private readonly presenceTracker: PresenceTracker;
+  private readonly socialService: SocialService | null;
+  private readonly friendRoomService: FriendRoomService | null;
   private readonly startedAt = Date.now();
   private readonly activeSockets = new Set<{ ws: WebSocket; tcp: net.Socket }>();
   private readonly stats: GatewayStats = {
@@ -80,6 +87,22 @@ export class WsTcpGateway {
         })
       : null;
 
+    this.presenceTracker = new PresenceTracker();
+    if (this.authService) {
+      this.socialService = new SocialService(this.authService, this.presenceTracker);
+      this.friendRoomService = new FriendRoomService(
+        this.authService,
+        this.presenceTracker,
+        this.socialService,
+      );
+      this.socialService.setFriendRoomCodeResolver((playerId) =>
+        this.friendRoomService!.getPlayerRoomCode(playerId),
+      );
+    } else {
+      this.socialService = null;
+      this.friendRoomService = null;
+    }
+
     this.wss = new WebSocketServer({
       noServer: true,
       maxPayload: 4 * 1024 * 1024 + 8,
@@ -106,6 +129,18 @@ export class WsTcpGateway {
 
   getAuthService(): AuthService | null {
     return this.authService;
+  }
+
+  getPresenceTracker(): PresenceTracker {
+    return this.presenceTracker;
+  }
+
+  getSocialService(): SocialService | null {
+    return this.socialService;
+  }
+
+  getFriendRoomService(): FriendRoomService | null {
+    return this.friendRoomService;
   }
 
   async start(): Promise<{ host: string; port: number }> {
@@ -150,6 +185,22 @@ export class WsTcpGateway {
         refreshTokenTtlSec: this.config.refreshTokenTtlSec,
       });
       if (handled) return;
+
+      if (this.socialService && this.friendRoomService) {
+        const socialHandled = await handleSocialHttpRequest(
+          req,
+          res,
+          url,
+          {
+            auth: this.authService,
+            presence: this.presenceTracker,
+            social: this.socialService,
+            friendRooms: this.friendRoomService,
+          },
+          { allowedOrigins: this.config.allowedOrigins },
+        );
+        if (socialHandled) return;
+      }
     }
 
     if (url.pathname === '/healthz') {
@@ -236,6 +287,7 @@ export class WsTcpGateway {
     this.activeSockets.add(pair);
     this.stats.activeConnections = this.activeSockets.size;
     this.stats.totalConnections++;
+    this.presenceTracker.onConnectionOpen(connId, verifiedAuth?.playerId ?? null);
 
     const decoder = new WireFrameStreamDecoder();
     const pendingBeforeConnect: Uint8Array[] = [];
@@ -276,6 +328,7 @@ export class WsTcpGateway {
       clearTimeout(connectTimer);
       this.activeSockets.delete(pair);
       this.stats.activeConnections = this.activeSockets.size;
+      this.presenceTracker.onConnectionClose(connId);
 
       if (!tcp.destroyed) {
         tcp.destroy();
@@ -359,6 +412,7 @@ export class WsTcpGateway {
 
                 if (resp.code === CommonProto.ErrorCode.ERR_OK) {
                   this.authService.markCppProvisioned(verifiedAuth.playerId, true);
+                  this.presenceTracker.onConnectionAuth(connId, verifiedAuth.playerId);
                   // 用 Auth 库中最新的独立展示昵称覆写下行 AccountInfo.nickname（C++ 零改动即可支持改名）
                   try {
                     const latest = this.authService.getProfile(verifiedAuth.playerId);
@@ -372,6 +426,10 @@ export class WsTcpGateway {
                 }
               }
             } else if (decodedHeader.msgId === MsgId.S_MATCH_FOUND) {
+              if (verifiedAuth) {
+                this.friendRoomService?.clearPlayerRoomOnMatchStart(verifiedAuth.playerId);
+                this.presenceTracker.setScreen(verifiedAuth.playerId, 'battle');
+              }
               try {
                 const packet = decodeServerPacket(frame);
                 if (packet.msgId === MsgId.S_MATCH_FOUND) {
@@ -389,6 +447,20 @@ export class WsTcpGateway {
                 }
               } catch {
                 // ignore nickname rewrite failure
+              }
+            } else if (decodedHeader.msgId === MsgId.S_GAME_START) {
+              if (verifiedAuth) {
+                this.friendRoomService?.clearPlayerRoomOnMatchStart(verifiedAuth.playerId);
+                this.presenceTracker.setScreen(verifiedAuth.playerId, 'battle');
+              }
+            } else if (verifiedAuth && decodedHeader.msgId === MsgId.S_SERVER_MESSAGE) {
+              try {
+                const packet = decodeServerPacket(frame);
+                if (packet.msgId === MsgId.S_SERVER_MESSAGE && packet.body.gameOver) {
+                  this.presenceTracker.setScreen(verifiedAuth.playerId, 'lobby');
+                }
+              } catch {
+                // ignore presence state parse failure
               }
             } else if (decodedHeader.msgId === MsgId.S_ROOM_STATE) {
               try {

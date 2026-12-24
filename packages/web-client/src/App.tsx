@@ -19,7 +19,8 @@ import { RoomReadyScreen } from './screens/RoomReadyScreen.js';
 import { useGameStore } from './store/gameStore.js';
 
 export function App() {
-  const { screen, setStaticData, tryAutoReconnectOnBoot } = useGameStore();
+  const { screen, accessToken, setStaticData, tryAutoReconnectOnBoot, syncSocialHeartbeat } =
+    useGameStore();
   const [bootPreload, setBootPreload] = useState({
     done: false,
     loaded: 0,
@@ -81,6 +82,16 @@ export function App() {
   useEffect(() => {
     sfx.setBgmScene(screen === 'battle' ? 'battle' : 'lobby');
   }, [screen]);
+
+  // 在线人数 / 好友申请 / 友人房邀请与状态保活心跳（大厅 4s，房间/对局/登录 12s）
+  useEffect(() => {
+    void syncSocialHeartbeat();
+    const intervalMs = screen === 'lobby' ? 4000 : 12000;
+    const id = window.setInterval(() => {
+      void syncSocialHeartbeat();
+    }, intervalMs);
+    return () => window.clearInterval(id);
+  }, [screen, accessToken, syncSocialHeartbeat]);
 
   return (
     <>

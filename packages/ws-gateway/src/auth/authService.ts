@@ -3,6 +3,7 @@ import {
   generateGuestNickname,
   generateOpaqueToken,
   generatePlayerId,
+  generateStudentCode,
   generateUuid,
   hashPassword,
   sha256Hex,
@@ -25,7 +26,8 @@ export interface AuthProfile {
   playerId: string;
   nickname: string;
   discriminator: string;
-  displayName: string; // "nickname#discriminator"
+  studentCode: string;
+  displayName: string; // "nickname#studentCode"
   accountType: AccountType;
   username: string | null;
   cppProvisioned: boolean;
@@ -156,6 +158,10 @@ export class AuthService {
     this.db.close();
   }
 
+  getDatabase(): AuthDatabase {
+    return this.db;
+  }
+
   private allocateDiscriminator(nickname: string): string {
     for (let i = 0; i < 20; i++) {
       const disc = generateDiscriminator();
@@ -164,7 +170,20 @@ export class AuthService {
     return String(Math.floor(Date.now() % 10000)).padStart(4, '0');
   }
 
-  private isUserActive(user: UserRow, nowMs = Date.now()): boolean {
+  private allocateStudentCode(): string {
+    for (let i = 0; i < 50; i++) {
+      const code = generateStudentCode();
+      if (!this.db.studentCodeExists(code)) return code;
+    }
+    const base = Number.parseInt(generateStudentCode(), 10);
+    for (let offset = 1; offset < 900000; offset++) {
+      const candidate = String(100000 + ((base - 100000 + offset) % 900000));
+      if (!this.db.studentCodeExists(candidate)) return candidate;
+    }
+    throw new AuthError(500, 'STUDENT_CODE_EXHAUSTED', '学籍编号已耗尽');
+  }
+
+  isUserActive(user: UserRow, nowMs = Date.now()): boolean {
     if (user.status === 'deleted') return false;
     if (user.status === 'banned') {
       if (user.ban_until_ms !== null && user.ban_until_ms <= nowMs) return true;
@@ -180,13 +199,76 @@ export class AuthService {
       playerId: user.player_id,
       nickname: user.nickname,
       discriminator: user.discriminator,
-      displayName: `${user.nickname}#${user.discriminator}`,
+      studentCode: user.student_code,
+      displayName: `${user.nickname}#${user.student_code}`,
       accountType: user.account_type,
       username: usernameId?.identifier ?? null,
       cppProvisioned: user.cpp_provisioned === 1,
       createdAtMs: user.created_at_ms,
       lastLoginMs: user.last_login_ms,
     };
+  }
+
+  /**
+   * 按好友检索条件解析目标用户：
+   * - 支持全角 ＃ 归一化为 #，纯数字前导 # 自动去除
+   * - 纯数字：按 student_code 精确查找
+   * - nickname#code：优先按 student_code 查找；若为 4 位且未命中则回退 (nickname, discriminator)
+   *   若编号命中但昵称不匹配（忽略大小写），抛出 NICKNAME_MISMATCH
+   */
+  resolveUserByFriendQuery(rawQuery: string): UserRow {
+    if (typeof rawQuery !== 'string') {
+      throw new AuthError(400, 'INVALID_FRIEND_QUERY', '请输入 6 位学籍编号或 昵称#编号');
+    }
+    let normalized = rawQuery.trim().replace(/\uFF03/g, '#');
+    if (/^#\d+$/.test(normalized)) {
+      normalized = normalized.slice(1);
+    }
+    if (!normalized) {
+      throw new AuthError(400, 'INVALID_FRIEND_QUERY', '请输入 6 位学籍编号或 昵称#编号');
+    }
+
+    if (/^\d+$/.test(normalized)) {
+      if (normalized.length !== 6) {
+        throw new AuthError(400, 'INVALID_FRIEND_QUERY', '请输入 6 位数字学籍编号，或 昵称#编号');
+      }
+      const user = this.db.findUserByStudentCode(normalized);
+      if (!user || !this.isUserActive(user)) {
+        throw new AuthError(404, 'USER_NOT_FOUND', '未找到该学籍编号对应的雀士');
+      }
+      return user;
+    }
+
+    const hashIdx = normalized.lastIndexOf('#');
+    if (hashIdx === -1) {
+      throw new AuthError(400, 'INVALID_FRIEND_QUERY', '格式不正确，请输入 6 位学籍编号或 昵称#编号');
+    }
+
+    const nickPart = normalized.slice(0, hashIdx).trim();
+    const codePart = normalized.slice(hashIdx + 1).trim();
+    if (!nickPart || !/^\d+$/.test(codePart)) {
+      throw new AuthError(400, 'INVALID_FRIEND_QUERY', '格式不正确，请输入 6 位学籍编号或 昵称#编号');
+    }
+
+    const byCode = this.db.findUserByStudentCode(codePart);
+    if (byCode) {
+      if (!this.isUserActive(byCode)) {
+        throw new AuthError(404, 'USER_NOT_FOUND', '未找到该雀士');
+      }
+      if (byCode.nickname.trim().toLowerCase() !== nickPart.toLowerCase()) {
+        throw new AuthError(400, 'NICKNAME_MISMATCH', '昵称与该学籍编号不匹配，请核对后重试');
+      }
+      return byCode;
+    }
+
+    if (codePart.length === 4) {
+      const legacy = this.db.findUserByNickAndDisc(nickPart, codePart);
+      if (legacy && this.isUserActive(legacy)) {
+        return legacy;
+      }
+    }
+
+    throw new AuthError(404, 'USER_NOT_FOUND', '未找到该雀士，请核对昵称与学籍编号');
   }
 
   private issueTokens(
@@ -239,6 +321,7 @@ export class AuthService {
     }
     const nickname = generateGuestNickname();
     const discriminator = this.allocateDiscriminator(nickname);
+    const studentCode = this.allocateStudentCode();
     const guestIdentifier = generateOpaqueToken(18);
 
     this.db.transaction(() => {
@@ -246,6 +329,7 @@ export class AuthService {
         player_id: playerId,
         nickname,
         discriminator,
+        student_code: studentCode,
         account_type: 'guest',
         status: 'active',
         created_at_ms: nowMs,
@@ -303,12 +387,14 @@ export class AuthService {
       playerId = generatePlayerId();
     }
     const discriminator = this.allocateDiscriminator(nickname);
+    const studentCode = this.allocateStudentCode();
 
     this.db.transaction(() => {
       this.db.insertUser({
         player_id: playerId,
         nickname,
         discriminator,
+        student_code: studentCode,
         account_type: 'registered',
         status: 'active',
         created_at_ms: nowMs,

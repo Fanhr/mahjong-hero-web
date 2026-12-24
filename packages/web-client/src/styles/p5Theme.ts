@@ -16,6 +16,12 @@ export const P5_PRIMARY_CTA =
 export const P5_SECONDARY_CTA =
   'border-2 border-white/85 bg-[#120d12] text-white font-black tracking-wide shadow-[4px_4px_0_rgba(225,29,72,0.85)] transition hover:-translate-y-0.5 hover:bg-white hover:text-[#120d12] active:translate-y-0';
 
+export const MENU_SCRIM_MODAL =
+  'absolute inset-0 flex items-center justify-center bg-black/65 p-4 backdrop-blur-sm';
+
+/** @deprecated 切边 clipPath 会裁断 CSS border-2；请改用 skewX + border-2 + overflow-hidden */
 export const P5_CLIP_RIBBON = 'polygon(0 0, 100% 0, 96% 100%, 2% 100%)';
+/** @deprecated 切边 clipPath 会裁断 CSS border-2；请改用 skewX + border-2 + overflow-hidden */
 export const P5_CLIP_CARD_SLANT = 'polygon(6% 0, 100% 0, 94% 100%, 0 100%)';
+/** @deprecated 切边 clipPath 会裁断 CSS border-2；请改用 skewX + border-2 + overflow-hidden */
 export const P5_CLIP_TAG = 'polygon(8% 0, 100% 0, 92% 100%, 0 100%)';
