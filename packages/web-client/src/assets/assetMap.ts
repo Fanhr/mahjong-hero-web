@@ -244,6 +244,24 @@ export function getTileArtByKind(kindIndex: number): string {
   return encodeURI(assetUrl(`/assets/tiles/${tileNameFromKind(kindIndex)}.webp`));
 }
 
+/** 一体化 3D 正交雕刻烘焙直立手牌贴图（零贴纸分层） */
+export function getHandTileArt(tile: Pick<CommonProto.Tile, 'suit' | 'rank' | 'tileId'> | undefined): string {
+  return encodeURI(assetUrl(`/assets/tiles/hand/${tileName(tile)}.webp`));
+}
+
+export function getHandTileArtByKind(kindIndex: number): string {
+  return encodeURI(assetUrl(`/assets/tiles/hand/${tileNameFromKind(kindIndex)}.webp`));
+}
+
+/** 一体化 3D 正交雕刻烘焙平放瓷牌贴图（弹窗/结算/规则手册） */
+export function getFlatTileArt(tile: Pick<CommonProto.Tile, 'suit' | 'rank' | 'tileId'> | undefined): string {
+  return encodeURI(assetUrl(`/assets/tiles/flat/${tileName(tile)}.webp`));
+}
+
+export function getFlatTileArtByKind(kindIndex: number): string {
+  return encodeURI(assetUrl(`/assets/tiles/flat/${tileNameFromKind(kindIndex)}.webp`));
+}
+
 export function getTileBackArt(): string {
   return encodeURI(assetUrl('/assets/tiles/牌背.webp'));
 }

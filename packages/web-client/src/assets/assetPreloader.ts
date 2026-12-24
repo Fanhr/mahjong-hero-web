@@ -4,6 +4,8 @@ import {
   BATTLE_UI,
   DRAW_GAME_VIDEOS,
   getEmoteArt,
+  getFlatTileArtByKind,
+  getHandTileArtByKind,
   getHeroArt,
   getHeroSkillIcon,
   getHitCutInArt,
@@ -224,7 +226,7 @@ export function getLobbySecondaryPreloadUrls(): string[] {
     if (inactiveIcon) urls.push(inactiveIcon);
   }
   for (let kind = 0; kind < 34; kind++) {
-    urls.push(getTileArtByKind(kind));
+    urls.push(getTileArtByKind(kind), getFlatTileArtByKind(kind));
   }
   for (let cardId = 1; cardId <= 20; cardId++) {
     urls.push(getSkillCardIllustrationArt(cardId));
@@ -311,7 +313,7 @@ export function getBattleCommonPreloadUrls(): string[] {
     ...getCoreSfxUrls(),
   ];
   for (let kind = 0; kind < 34; kind++) {
-    urls.push(getTileArtByKind(kind));
+    urls.push(getTileArtByKind(kind), getHandTileArtByKind(kind), getFlatTileArtByKind(kind));
   }
   for (let cardId = 1; cardId <= 20; cardId++) {
     urls.push(getSkillCardIllustrationArt(cardId));
