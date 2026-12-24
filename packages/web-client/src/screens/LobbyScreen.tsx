@@ -5,9 +5,11 @@ import {
   Crosshair,
   KeyRound,
   LogOut,
+  MapPin,
   RotateCcw,
   ShieldAlert,
   Sparkles,
+  Star,
   Swords,
   UserCog,
   Wifi,
@@ -30,7 +32,9 @@ import { SkillCardView } from '../battle/SkillCardView.js';
 import { AccountModal } from '../components/AccountModal.js';
 import { AudioControlButton } from '../components/AudioControlButton.js';
 import { BattleRulesModal } from '../components/BattleRulesModal.js';
+import { MatchPrepOverlay } from '../components/MatchPrepOverlay.js';
 import { IS_DEV_TOOLS_ENABLED } from '../config/env.js';
+import { getHeroLore } from '../data/heroLore.js';
 import { MENU_STAGE_PROFILE } from '../layout/stageLayout.js';
 import { StageViewport } from '../layout/StageViewport.js';
 import {
@@ -56,6 +60,7 @@ export function LobbyScreen() {
     authProfile,
     heroes,
     serverCards,
+    lobbyHeroId,
     selectedHeroId,
     matching,
     matchQueueSize,
@@ -64,6 +69,7 @@ export function LobbyScreen() {
     clock,
     resumableRoomId,
     lastError,
+    setLobbyHero,
     selectHero,
     joinMatch,
     cancelMatch,
@@ -73,15 +79,27 @@ export function LobbyScreen() {
   } = useGameStore();
 
   const [activeModal, setActiveModal] = useState<LobbyModal>(null);
+  const [matchPrepOpen, setMatchPrepOpen] = useState(false);
+  const [codexHeroId, setCodexHeroId] = useState<number>(lobbyHeroId);
   const [codexSchoolFilter, setCodexSchoolFilter] = useState<'all' | SkillCardSchoolKey>('all');
   const [zoomedCodexCardId, setZoomedCodexCardId] = useState<number | null>(null);
   const [toastText, setToastText] = useState<string | null>(null);
   const [matchElapsedSec, setMatchElapsedSec] = useState(0);
 
   const playableHeroes = heroes.filter((h) => h.heroId >= 1 && h.heroId <= 4);
-  const activeHero =
+  const lobbyHero =
+    playableHeroes.find((h) => h.heroId === lobbyHeroId) ?? playableHeroes[0] ?? heroes[0];
+  const lobbyHeroArt = getHeroArt(lobbyHero?.heroId ?? 3);
+  const lobbyHeroLore = getHeroLore(lobbyHero?.heroId ?? 3);
+
+  const matchingHero =
     playableHeroes.find((h) => h.heroId === selectedHeroId) ?? playableHeroes[0] ?? heroes[0];
-  const heroArt = getHeroArt(activeHero?.heroId ?? 3);
+  const matchingHeroArt = getHeroArt(matchingHero?.heroId ?? 3);
+
+  const openArchivesModal = () => {
+    setCodexHeroId(lobbyHero?.heroId ?? lobbyHeroId);
+    setActiveModal('archives');
+  };
 
   // 实时刷新段位赛匹配等待秒数（提示 15 秒未满 4 人自动由 AI 校友补位开局）
   useEffect(() => {
@@ -95,13 +113,16 @@ export function LobbyScreen() {
     return () => window.clearInterval(id);
   }, [matching, matchStartedAt]);
 
-  const showComingSoon = (name: string) => {
-    sfx.play('button', 0.7);
-    const msg = `【${name}】暂未开放，敬请期待！`;
+  const showToast = (msg: string) => {
     setToastText(msg);
     window.setTimeout(() => {
       setToastText((cur) => (cur === msg ? null : cur));
     }, 2200);
+  };
+
+  const showComingSoon = (name: string) => {
+    sfx.play('button', 0.7);
+    showToast(`【${name}】暂未开放，敬请期待！`);
   };
 
   const rankScoreNum = Number(account?.rankScore ?? 0n);
@@ -141,9 +162,9 @@ export function LobbyScreen() {
         <div className="relative flex h-[610px] w-[580px] shrink-0 items-end justify-center">
           <AnimatePresence mode="wait">
             <motion.img
-              key={activeHero?.heroId ?? 3}
-              src={heroArt.portraitHalf}
-              alt={activeHero?.name ?? '出战英雄'}
+              key={lobbyHero?.heroId ?? 3}
+              src={lobbyHeroArt.portraitHalf}
+              alt={lobbyHero?.name ?? '看板娘'}
               draggable={false}
               initial={{ opacity: 0, x: 24 }}
               animate={{ opacity: 1, x: 0 }}
@@ -161,9 +182,9 @@ export function LobbyScreen() {
         <div
           onClick={() => {
             sfx.play('click', 0.7);
-            setActiveModal('archives');
+            openArchivesModal();
           }}
-          title="点击打开伙伴档案切换出战英雄"
+          title="点击打开伙伴档案，查看角色物语或切换大厅看板娘"
           className="group relative h-[92px] w-[340px] shrink-0 cursor-pointer transition hover:-translate-y-0.5"
           style={{ filter: 'drop-shadow(6px 6px 0 rgba(0,0,0,0.85))' }}
         >
@@ -173,8 +194,8 @@ export function LobbyScreen() {
           >
             <div className="relative h-[72px] w-[72px] shrink-0 overflow-hidden rounded-lg border-2 border-rose-400/80 bg-zinc-900">
               <img
-                src={heroArt.avatar}
-                alt={activeHero?.name ?? '头像'}
+                src={lobbyHeroArt.avatar}
+                alt={lobbyHero?.name ?? '头像'}
                 className="h-full w-full object-cover"
               />
             </div>
@@ -184,11 +205,11 @@ export function LobbyScreen() {
                   {account?.nickname || account?.playerId}
                 </span>
                 <span className="shrink-0 rounded bg-rose-600/85 px-1.5 py-0.5 text-xs font-black text-white">
-                  {activeHero?.name ?? '咯哒'}
+                  {lobbyHero?.name ?? '咯哒'}
                 </span>
               </div>
               <div className="mt-0.5 flex items-center justify-between text-sm text-slate-200">
-                <span className="truncate">旁听生 · {heroArt.academyTag.split('·')[0]?.trim()}</span>
+                <span className="truncate">旁听生 · {lobbyHeroLore.academyName}</span>
                 <span className="shrink-0 font-mono font-bold text-rose-400">
                   {rankScoreNum}/1000
                 </span>
@@ -366,7 +387,7 @@ export function LobbyScreen() {
             type="button"
             onClick={() => {
               sfx.play('button', 0.8);
-              setActiveModal('archives');
+              openArchivesModal();
             }}
             className="transition duration-150 hover:translate-x-2 hover:scale-[1.03]"
           >
@@ -423,7 +444,7 @@ export function LobbyScreen() {
         </nav>
       </main>
 
-      {/* ============ 底部：左下友人赛（敬请期待） | 中间 4 英雄快捷切换 | 右下开始游戏·段位赛 ============ */}
+      {/* ============ 底部：左下友人赛（敬请期待） | 中央留白完整展示看板娘 | 右下开始游戏·段位赛 ============ */}
       <footer className="relative z-20 flex items-end justify-between gap-4 px-7 pb-4">
         {/* 左下：原版友人赛（暂未开放） */}
         <button
@@ -439,44 +460,13 @@ export function LobbyScreen() {
           />
         </button>
 
-        {/* 中下：固定宽度的 4 英雄快捷切换条 */}
-        <div className="flex h-[56px] items-center gap-2.5 rounded-full border-2 border-rose-500/60 bg-zinc-950/90 px-3.5 shadow-[0_10px_28px_rgba(0,0,0,0.85)] backdrop-blur-md">
-          <span className="pl-1 text-xs font-black text-rose-300">出战伙伴</span>
-          {playableHeroes.map((h) => {
-            const art = getHeroArt(h.heroId);
-            const active = h.heroId === activeHero?.heroId;
-            return (
-              <button
-                key={h.heroId}
-                type="button"
-                onClick={() => {
-                  sfx.play('click', 0.75);
-                  selectHero(h.heroId);
-                }}
-                className={`flex h-[42px] w-[98px] items-center justify-center gap-1.5 rounded-full border text-sm font-black transition ${
-                  active
-                    ? 'border-amber-400 bg-rose-600/35 text-white shadow-[0_0_12px_rgba(251,191,36,0.5)]'
-                    : 'border-zinc-700 bg-zinc-900/90 text-slate-300 hover:border-rose-400'
-                }`}
-              >
-                <img
-                  src={art.avatar}
-                  alt={h.name}
-                  className="h-7 w-7 shrink-0 rounded-full object-cover"
-                />
-                <span className="truncate">{h.name}</span>
-              </button>
-            );
-          })}
-        </div>
-
-        {/* 右下：原版「开始游戏 · 段位赛」——直接开启段位赛匹配！ */}
+        {/* 右下：原版「开始游戏 · 段位赛」——进入出战角色预选界面！ */}
         <button
           type="button"
           disabled={matching}
           onClick={() => {
             sfx.play('button', 0.95);
-            joinMatch(CommonProto.MatchMode.MATCH_MODE_NORMAL, activeHero?.heroId ?? 3);
+            setMatchPrepOpen(true);
           }}
           className="group relative transition duration-150 hover:scale-105 active:scale-95 disabled:opacity-50"
         >
@@ -488,6 +478,20 @@ export function LobbyScreen() {
           />
         </button>
       </footer>
+
+      {/* ============ 段位赛出战角色预选界面（主流 PVP × P5R） ============ */}
+      {matchPrepOpen && (
+        <MatchPrepOverlay
+          heroes={heroes}
+          initialHeroId={selectedHeroId}
+          disabled={matching}
+          onConfirmMatch={(heroId) => {
+            selectHero(heroId);
+            joinMatch(CommonProto.MatchMode.MATCH_MODE_NORMAL, heroId);
+          }}
+          onClose={() => setMatchPrepOpen(false)}
+        />
+      )}
 
       {/* ============ 段位赛匹配中浮层（P5R 横贯斜切战备条 + 英雄半身突破） ============ */}
       {matching && (
@@ -509,8 +513,8 @@ export function LobbyScreen() {
                 style={{ clipPath: P5_CLIP_RIBBON, transform: 'skewX(-6deg)' }}
               />
               <img
-                src={heroArt.portraitHalf}
-                alt={activeHero?.name ?? '出战伙伴'}
+                src={matchingHeroArt.portraitHalf}
+                alt={matchingHero?.name ?? '出战伙伴'}
                 draggable={false}
                 className="relative z-10 h-full w-full -translate-y-3 object-contain object-bottom drop-shadow-[0_14px_24px_rgba(0,0,0,0.9)]"
               />
@@ -518,7 +522,7 @@ export function LobbyScreen() {
                 className="absolute -bottom-1 left-4 z-20 border-2 border-white bg-amber-400 px-3.5 py-0.5 text-xs font-black italic text-[#0d0a0d] shadow-[3px_3px_0_rgba(0,0,0,0.95)]"
                 style={{ transform: 'skewX(-8deg)' }}
               >
-                {activeHero?.name}
+                {matchingHero?.name}
               </div>
             </div>
 
@@ -591,123 +595,217 @@ export function LobbyScreen() {
         </div>
       )}
 
-      {/* ============ 伙伴档案弹窗（P5R 黑白红锋锐画框） ============ */}
-      {activeModal === 'archives' && (
-        <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md">
-          <div className={`flex h-[640px] w-[1120px] flex-col overflow-hidden ${P5_PANEL_FRAME}`}>
-            <div className={`flex shrink-0 items-center justify-between px-6 py-3.5 ${P5_HEADER_STRIP}`}>
-              <span className="flex items-center gap-2 text-lg font-black italic text-white">
-                <Sparkles className="h-5 w-5 text-amber-200" />
-                伙伴档案 · 选择出战校友
-              </span>
-              <button
-                type="button"
-                onClick={() => setActiveModal(null)}
-                className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-400 hover:bg-zinc-800 hover:text-white"
-              >
-                <X className="h-5 w-5" />
-              </button>
-            </div>
+      {/* ============ 伙伴档案 / 角色图鉴弹窗（P5R 黑白红锋锐画框 + 世界观物语 + 看板娘切换） ============ */}
+      {activeModal === 'archives' && (() => {
+        const codexHero =
+          playableHeroes.find((h) => h.heroId === codexHeroId) ?? lobbyHero ?? heroes[0];
+        const viewId = codexHero?.heroId ?? 3;
+        const viewArt = getHeroArt(viewId);
+        const viewLore = getHeroLore(viewId);
+        const isCurrentLobbyHero = viewId === (lobbyHero?.heroId ?? lobbyHeroId);
 
-            <div className="grid min-h-0 flex-1 grid-cols-12 gap-6 p-5">
-              {/* 左侧固定尺寸立绘与 4 英雄选择栏 */}
-              <div className="col-span-5 flex flex-col justify-between">
-                <div className="flex h-[380px] w-full items-end justify-center overflow-hidden rounded-2xl border border-zinc-800/80 bg-gradient-to-b from-rose-950/35 to-zinc-900/70 p-2">
-                  <img
-                    src={heroArt.portraitHalf}
-                    alt={activeHero?.name ?? ''}
-                    className="h-full w-full object-contain object-bottom drop-shadow-[0_14px_24px_rgba(0,0,0,0.85)]"
-                  />
-                </div>
-                <div className="grid h-[104px] w-full grid-cols-4 gap-2.5 pt-3">
-                  {playableHeroes.map((h) => {
-                    const art = getHeroArt(h.heroId);
-                    const active = h.heroId === activeHero?.heroId;
-                    return (
-                      <button
-                        key={h.heroId}
-                        type="button"
-                        onClick={() => {
-                          sfx.play('click', 0.75);
-                          selectHero(h.heroId);
-                        }}
-                        className={`flex h-full flex-col items-center justify-center gap-1 rounded-xl border-2 p-1.5 transition ${
-                          active
-                            ? 'border-amber-400 bg-rose-500/20 text-white'
-                            : 'border-zinc-800 bg-zinc-900/90 text-slate-300 hover:border-rose-500/60'
-                        }`}
-                      >
-                        <img
-                          src={art.avatar}
-                          alt={h.name}
-                          className="h-14 w-14 shrink-0 rounded-full object-cover"
-                        />
-                        <span className="text-sm font-black">{h.name}</span>
-                      </button>
-                    );
-                  })}
-                </div>
+        return (
+          <div className="absolute inset-0 z-50 flex items-center justify-center bg-black/80 p-4 backdrop-blur-md">
+            <div className={`flex h-[660px] w-[1140px] flex-col overflow-hidden ${P5_PANEL_FRAME}`}>
+              <div className={`flex shrink-0 items-center justify-between px-6 py-3.5 ${P5_HEADER_STRIP}`}>
+                <span className="flex items-center gap-2 text-lg font-black italic text-white">
+                  <Sparkles className="h-5 w-5 text-amber-200" />
+                  伙伴档案 · 角色图鉴
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setActiveModal(null)}
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-400 hover:bg-zinc-800 hover:text-white"
+                >
+                  <X className="h-5 w-5" />
+                </button>
               </div>
 
-              {/* 右侧固定区滚动技能详情 */}
-              <div className="col-span-7 flex min-h-0 flex-col">
-                <div className="shrink-0 space-y-2 border-b border-zinc-800 pb-3">
-                  <div className="flex items-center gap-3">
-                    <h4 className="text-3xl font-black text-white">{activeHero?.name}</h4>
-                    <span className="rounded-full border border-rose-500/50 bg-rose-500/15 px-3 py-1 text-sm font-bold text-rose-300">
-                      {heroArt.academyTag}
+              <div className="grid min-h-0 flex-1 grid-cols-12 gap-6 p-5">
+                {/* 左侧固定尺寸立绘与 4 英雄浏览栏 */}
+                <div className="col-span-5 flex flex-col justify-between">
+                  <div className="relative flex h-[400px] w-full items-end justify-center overflow-hidden rounded-2xl border border-zinc-800/80 bg-gradient-to-b from-rose-950/35 to-zinc-900/70 p-2">
+                    <span
+                      aria-hidden="true"
+                      className="pointer-events-none absolute right-4 top-2 font-serif text-[128px] font-black leading-none text-white/10 select-none"
+                    >
+                      {viewLore.watermarkChar}
                     </span>
+                    <img
+                      src={viewArt.portraitHalf}
+                      alt={codexHero?.name ?? viewLore.name}
+                      className="relative z-10 h-full w-full object-contain object-bottom drop-shadow-[0_14px_24px_rgba(0,0,0,0.85)]"
+                    />
                   </div>
-                  {activeHero && (
-                    <div className="flex gap-3 font-mono text-sm font-bold text-amber-300">
-                      <span>基础血量 {formatX10(activeHero.hpMaxX10)}</span>
-                      <span>·</span>
-                      <span>
-                        初始雀灵 {activeHero.apInit} · 上限 {activeHero.apMax}
-                      </span>
-                    </div>
-                  )}
+                  <div className="grid h-[108px] w-full grid-cols-4 gap-2.5 pt-3">
+                    {playableHeroes.map((h) => {
+                      const art = getHeroArt(h.heroId);
+                      const isViewing = h.heroId === viewId;
+                      const isLobby = h.heroId === (lobbyHero?.heroId ?? lobbyHeroId);
+                      return (
+                        <button
+                          key={h.heroId}
+                          type="button"
+                          onClick={() => {
+                            sfx.play('click', 0.75);
+                            setCodexHeroId(h.heroId);
+                          }}
+                          className={`relative flex h-full flex-col items-center justify-center gap-1 rounded-xl border-2 p-1.5 transition ${
+                            isViewing
+                              ? 'border-amber-400 bg-rose-500/20 text-white'
+                              : 'border-zinc-800 bg-zinc-900/90 text-slate-300 hover:border-rose-500/60'
+                          }`}
+                        >
+                          {isLobby && (
+                            <span className="absolute -right-1 -top-1.5 rounded bg-amber-400 px-1.5 py-0.5 text-[10px] font-black leading-none text-[#0d0a0d] shadow">
+                              看板
+                            </span>
+                          )}
+                          <img
+                            src={art.avatar}
+                            alt={h.name}
+                            className="h-14 w-14 shrink-0 rounded-full object-cover"
+                          />
+                          <span className="text-sm font-black">{h.name}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
                 </div>
 
-                <div className="mt-3 flex-1 space-y-3 overflow-y-auto pr-1">
-                  {activeHero?.skills.map((sk) => {
-                    const iconUrl = getHeroSkillIcon(sk.skillId, true);
-                    return (
-                      <div
-                        key={sk.skillId}
-                        className="flex min-h-[104px] items-start gap-3.5 rounded-2xl border border-zinc-800 bg-zinc-900/90 p-4"
-                      >
-                        {iconUrl && (
-                          <img
-                            src={iconUrl}
-                            alt={sk.name}
-                            className="h-14 w-14 shrink-0 rounded-xl border-2 border-[#d4a55a]/55 bg-[#0f0b0e] object-contain p-1 shadow-[3px_3px_0_rgba(0,0,0,0.85)]"
-                          />
-                        )}
-                        <div className="min-w-0 flex-1">
-                          <div className="flex items-center gap-2">
-                            <span className="text-base font-black text-white">{sk.name}</span>
-                            <span
-                              className={`rounded px-2 py-0.5 text-xs font-bold ${
-                                sk.passive
-                                  ? 'bg-zinc-800 text-slate-300'
-                                  : 'bg-amber-500/20 text-amber-300'
-                              }`}
-                            >
-                              {sk.passive ? '被动' : sk.apCost > 0 ? `主动 · ${sk.apCost} AP` : '主动'}
-                            </span>
-                          </div>
-                          <p className="mt-1.5 text-sm leading-relaxed text-slate-200">{sk.desc}</p>
-                        </div>
+                {/* 右侧角色详情：标题 + 看板娘切换 + 世界观物语 + 技能列表 */}
+                <div className="col-span-7 flex min-h-0 flex-col">
+                  <div className="shrink-0 space-y-2 border-b border-zinc-800 pb-3">
+                    <div className="flex flex-wrap items-center justify-between gap-2">
+                      <div className="flex flex-wrap items-center gap-2.5">
+                        <h4 className="text-3xl font-black text-white">{codexHero?.name ?? viewLore.name}</h4>
+                        <span className="rounded-full border border-rose-500/50 bg-rose-500/15 px-3 py-0.5 text-xs font-bold text-rose-300">
+                          {viewLore.academyTag}
+                        </span>
+                        <span className="rounded-full border border-amber-400/50 bg-amber-500/15 px-2.5 py-0.5 text-xs font-bold text-amber-200">
+                          {viewLore.archetype}
+                        </span>
                       </div>
-                    );
-                  })}
+
+                      {isCurrentLobbyHero ? (
+                        <span className="inline-flex h-[38px] items-center gap-1.5 rounded-full border-2 border-amber-300/80 bg-gradient-to-r from-rose-600/40 to-amber-500/30 px-4 text-xs font-black text-amber-200">
+                          <Star className="h-3.5 w-3.5 fill-amber-300 text-amber-300" />
+                          当前大厅看板娘
+                        </span>
+                      ) : (
+                        <button
+                          type="button"
+                          onClick={() => {
+                            sfx.play('click', 0.8);
+                            setLobbyHero(viewId);
+                            showToast(`已将【${codexHero?.name ?? viewLore.name}】设为大厅看板娘`);
+                          }}
+                          className={`inline-flex h-[38px] items-center gap-1.5 px-4 text-xs italic ${P5_SECONDARY_CTA}`}
+                          style={{ transform: 'skewX(-6deg)' }}
+                        >
+                          <span className="inline-flex items-center gap-1" style={{ transform: 'skewX(6deg)' }}>
+                            <Star className="h-3.5 w-3.5 text-amber-300" />
+                            设为大厅看板娘
+                          </span>
+                        </button>
+                      )}
+                    </div>
+
+                    {codexHero && (
+                      <div className="flex flex-wrap items-center gap-3 font-mono text-xs font-bold text-amber-300">
+                        <span>基础血量 {formatX10(codexHero.hpMaxX10)}</span>
+                        <span>·</span>
+                        <span>
+                          初始雀灵 {codexHero.apInit} · 上限 {codexHero.apMax}
+                        </span>
+                        <span>·</span>
+                        <span className="inline-flex items-center gap-1 font-sans text-slate-300">
+                          难度
+                          <span className="inline-flex items-center gap-0.5">
+                            {Array.from({ length: 4 }).map((_, i) => (
+                              <Star
+                                key={i}
+                                className={`h-3 w-3 ${
+                                  i < viewLore.difficulty
+                                    ? 'fill-amber-400 text-amber-400'
+                                    : 'text-zinc-700'
+                                }`}
+                              />
+                            ))}
+                          </span>
+                        </span>
+                      </div>
+                    )}
+                  </div>
+
+                  <div className="mt-3 flex-1 space-y-3 overflow-y-auto pr-1">
+                    {/* 架空世界观角色物语 */}
+                    <div className="rounded-2xl border border-amber-400/35 bg-gradient-to-br from-rose-950/35 via-zinc-900/95 to-zinc-950/95 p-4">
+                      <div className="flex flex-wrap items-center justify-between gap-2">
+                        <span className="inline-flex items-center gap-1.5 text-xs font-black tracking-wide text-amber-300">
+                          <Sparkles className="h-3.5 w-3.5" />
+                          角色物语
+                        </span>
+                        <span className="inline-flex items-center gap-1 rounded-full border border-zinc-700 bg-zinc-950/90 px-2.5 py-0.5 text-xs font-bold text-rose-200">
+                          <MapPin className="h-3 w-3 text-rose-400" />
+                          出身地：{viewLore.homeland}
+                        </span>
+                      </div>
+                      <p className="mt-2 border-l-2 border-amber-400/70 pl-3 text-sm font-bold italic text-amber-100">
+                        {viewLore.quote}
+                      </p>
+                      <p className="mt-2 text-sm leading-relaxed text-slate-200">
+                        {viewLore.story}
+                      </p>
+                    </div>
+
+                    {/* 专属技能列表 */}
+                    {codexHero?.skills.map((sk) => {
+                      const iconUrl = getHeroSkillIcon(sk.skillId, true);
+                      const skillBadge = sk.passive
+                        ? '被动'
+                        : sk.skillId === 1303
+                          ? '主动 · 6 HP'
+                          : sk.apCost > 0
+                            ? `主动 · ${sk.apCost} AP`
+                            : '主动';
+                      return (
+                        <div
+                          key={sk.skillId}
+                          className="flex min-h-[96px] items-start gap-3.5 rounded-2xl border border-zinc-800 bg-zinc-900/90 p-3.5"
+                        >
+                          {iconUrl && (
+                            <img
+                              src={iconUrl}
+                              alt={sk.name}
+                              className="h-14 w-14 shrink-0 rounded-xl border-2 border-[#d4a55a]/55 bg-[#0f0b0e] object-contain p-1 shadow-[3px_3px_0_rgba(0,0,0,0.85)]"
+                            />
+                          )}
+                          <div className="min-w-0 flex-1">
+                            <div className="flex items-center gap-2">
+                              <span className="text-base font-black text-white">{sk.name}</span>
+                              <span
+                                className={`rounded px-2 py-0.5 text-xs font-bold ${
+                                  sk.passive
+                                    ? 'bg-zinc-800 text-slate-300'
+                                    : 'bg-amber-500/20 text-amber-300'
+                                }`}
+                              >
+                                {skillBadge}
+                              </span>
+                            </div>
+                            <p className="mt-1.5 text-sm leading-relaxed text-slate-200">{sk.desc}</p>
+                          </div>
+                        </div>
+                      );
+                    })}
+                  </div>
                 </div>
               </div>
             </div>
           </div>
-        </div>
-      )}
+        );
+      })()}
 
       {/* ============ 雀卡档案弹窗（拉宽至 1180×660px，4 区卡面 + 流派筛选） ============ */}
       {activeModal === 'cards' && (() => {

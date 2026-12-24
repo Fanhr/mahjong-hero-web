@@ -267,10 +267,10 @@ export function BattleRulesModal({ onClose }: BattleRulesModalProps) {
               <div className="rounded-2xl border border-zinc-700/80 bg-zinc-900/90 p-5 space-y-2 backdrop-blur-md">
                 <h4 className="text-base font-black text-rose-300">英雄专属流派</h4>
                 <ul className="space-y-1.5 text-sm leading-relaxed text-slate-100">
-                  <li><b className="text-rose-300">小幺（川麻定缺）</b>：换三张定缺、高攻强压，主打快节奏猛攻。</li>
-                  <li><b className="text-sky-300">汐金（闽麻炼金）</b>：操控「金」牌百搭与三金倒，擅长反制抢牌。</li>
-                  <li><b className="text-amber-300">咯哒（贵州捉鸡）</b>：冲锋鸡全场爆伤、翻鸡与生蛋回 AP。</li>
-                  <li><b className="text-emerald-300">澪（日麻立直）</b>：立直锁定与防守减伤，后手爆发极强。</li>
+                  <li><b className="text-rose-300">小幺（烈焰学院）</b>：换三张定缺、高攻强压，主打快节奏猛攻。</li>
+                  <li><b className="text-sky-300">汐金（观澜学院）</b>：操控「金」牌百搭与三金倒，擅长夺牌化形与反制。</li>
+                  <li><b className="text-amber-300">咯哒（山鸣学院）</b>：冲锋鸡全场爆伤、翻鸡与生蛋回 AP。</li>
+                  <li><b className="text-emerald-300">澪（静水学院）</b>：门清立直锁定与防守减伤，蓄势反杀极强。</li>
                 </ul>
               </div>
 

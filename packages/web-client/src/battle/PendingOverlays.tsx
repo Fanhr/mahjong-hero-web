@@ -2,19 +2,14 @@ import { useEffect, useMemo, useState } from 'react';
 import { RefreshCw, Shield, Sparkles, X } from 'lucide-react';
 import {
   CommonProto,
-  GameActionProto,
   GameStateProto,
   sortHandTiles,
   suitName,
-  tileName,
-  tileNameFromKind,
-  tileKindFromId,
   type ServerCardRow,
 } from '@mahjong-web/shared';
 import { BATTLE_UI } from '../assets/assetMap.js';
 import { useGameStore } from '../store/gameStore.js';
-import { BATTLE_TIER3_PANEL, BATTLE_TIER3_SECONDARY_CIRCLE } from './battleTheme.js';
-import type { SkillCastRequest } from './InputCollectorModal.js';
+import { BATTLE_TIER3_PANEL } from './battleTheme.js';
 import { SkillCardView } from './SkillCardView.js';
 import type { TutorialStepGuide } from './tutorialGuide.js';
 import { TileSprite } from './TileSprite.js';
@@ -23,7 +18,6 @@ interface PendingOverlaysProps {
   stateSync: GameStateProto.StateSync;
   cardMap: Map<number, ServerCardRow>;
   tutorialGuide?: TutorialStepGuide | null;
-  onOpenSkillModal: (req: SkillCastRequest) => void;
 }
 
 function GuidePointerBadge({ className = '-bottom-5 left-1/2 -translate-x-1/2' }: { className?: string }) {
@@ -41,7 +35,6 @@ export function PendingOverlays({
   stateSync,
   cardMap,
   tutorialGuide = null,
-  onOpenSkillModal,
 }: PendingOverlaysProps) {
   const {
     seatNicknames,
@@ -49,10 +42,6 @@ export function PendingOverlays({
     inspectResult,
     chooseDrawCard,
     redrawCard,
-    endSkillPhase,
-    declareTsumo,
-    respondMeld,
-    playHeroSkill,
     tributeDecide,
     skillTargetResponse,
     dismissInspectResult,
@@ -329,165 +318,7 @@ export function PendingOverlays({
     );
   }
 
-  // 3. PENDING_DRAW_TILE (《雀魂》风格浮空自摸大按钮)
-  if (kind === GameStateProto.PendingAction_Kind.PENDING_DRAW_TILE) {
-    const guideTsumo = tutorialGuide?.actionKind === 'declare_tsumo';
-    return (
-      <div className="absolute bottom-[168px] right-8 z-30 flex items-center gap-4">
-        <button
-          onClick={() => declareTsumo(true)}
-          className={`relative flex h-[104px] w-[104px] flex-col items-center justify-center rounded-full border-2 border-amber-200 bg-gradient-to-br from-rose-600 via-orange-500 to-amber-500 text-3xl font-black text-white shadow-[0_0_36px_rgba(245,158,11,0.85)] transition hover:scale-105 ${
-            guideTsumo ? 'ring-4 ring-amber-300' : ''
-          }`}
-        >
-          自摸
-          {guideTsumo && <GuidePointerBadge className="-bottom-7 left-1/2 -translate-x-1/2" />}
-        </button>
-        <button
-          disabled={guideTsumo}
-          onClick={() => declareTsumo(false)}
-          className={`flex h-[76px] w-[76px] items-center justify-center rounded-full text-lg font-black transition disabled:cursor-not-allowed disabled:opacity-35 ${BATTLE_TIER3_SECONDARY_CIRCLE}`}
-        >
-          跳过
-        </button>
-      </div>
-    );
-  }
-
-  // 4. PENDING_RESPOND_MELD (《雀魂》风格浮空圆章按钮：荣和/夺金/明杠/碰/吃/过)
-  if (kind === GameStateProto.PendingAction_Kind.PENDING_RESPOND_MELD && pending.meldOptions) {
-    const opt = pending.meldOptions;
-    const RT = GameActionProto.RespondMeldAction_RespondType;
-    const guideRon = tutorialGuide?.actionKind === 'respond_ron';
-    const guidePass = tutorialGuide?.actionKind === 'respond_pass';
-    return (
-      <div className="absolute bottom-[168px] right-8 z-30 flex flex-col items-end gap-3">
-        {/* 被响应弃牌提示徽章 */}
-        <div className="flex items-center gap-3 rounded-full border-2 border-[#d4a55a]/75 bg-[#140e0b]/95 px-5 py-2.5 shadow-xl backdrop-blur-md">
-          <TileSprite tile={opt.discardedTile} size="md" variant="flat" />
-          <span className="text-base font-black text-amber-200">
-            {seatNicknames[opt.fromSeat] || `座位${opt.fromSeat}`} 打出【{tileName(opt.discardedTile)}】
-            {opt.sourceKind === GameStateProto.MeldOptions_SourceKind.SOURCE_ADDED_KAN ? ' · 可抢杠！' : ''}
-          </span>
-        </div>
-
-        <div className="flex flex-wrap items-center justify-end gap-3.5">
-          {opt.canRon && (
-            <button
-              disabled={guidePass}
-              onClick={() => respondMeld(RT.RESPOND_RON)}
-              className={`relative flex h-[104px] w-[104px] items-center justify-center rounded-full border-2 border-amber-200 bg-gradient-to-br from-rose-600 via-red-600 to-amber-500 text-3xl font-black text-white shadow-[0_0_34px_rgba(244,63,94,0.85)] transition hover:scale-105 disabled:cursor-not-allowed disabled:opacity-35 ${
-                guideRon ? 'ring-4 ring-amber-300' : ''
-              }`}
-            >
-              荣和
-              {guideRon && <GuidePointerBadge className="-bottom-7 left-1/2 -translate-x-1/2" />}
-            </button>
-          )}
-
-          {opt.usableHeroSkills
-            .filter((s) => s.usable)
-            .map((hs) => (
-              <button
-                key={hs.skillId}
-                disabled={guideRon || guidePass}
-                onClick={() => onOpenSkillModal({ kind: 'hero', heroSkill: hs })}
-                className="flex h-[88px] flex-col items-center justify-center rounded-full border-2 border-sky-200/80 bg-gradient-to-br from-sky-500 to-blue-700 px-7 text-base font-black text-white shadow-[0_0_24px_rgba(56,189,248,0.65)] transition hover:scale-105 disabled:cursor-not-allowed disabled:opacity-35"
-              >
-                <span>{hs.name}</span>
-                <span className="font-mono text-xs text-sky-100">{hs.apCost} AP</span>
-              </button>
-            ))}
-
-          {opt.canKan && (
-            <button
-              disabled={guideRon || guidePass}
-              onClick={() => respondMeld(RT.RESPOND_KAN)}
-              className="flex h-[88px] w-[88px] items-center justify-center rounded-full border-2 border-indigo-200/80 bg-gradient-to-br from-indigo-500 to-violet-700 text-2xl font-black text-white shadow-[0_0_24px_rgba(129,140,248,0.65)] transition hover:scale-105 disabled:cursor-not-allowed disabled:opacity-35"
-            >
-              杠
-            </button>
-          )}
-
-          {opt.canPon && (
-            <button
-              disabled={guideRon || guidePass}
-              onClick={() => respondMeld(RT.RESPOND_PON)}
-              className="flex h-[88px] w-[88px] items-center justify-center rounded-full border-2 border-emerald-200/80 bg-gradient-to-br from-emerald-500 to-teal-700 text-2xl font-black text-white shadow-[0_0_24px_rgba(16,185,129,0.65)] transition hover:scale-105 disabled:cursor-not-allowed disabled:opacity-35"
-            >
-              碰
-            </button>
-          )}
-
-          {opt.chiOptions.map((chi, idx) => {
-            const names = chi.tileIds.map((id) => tileNameFromKind(tileKindFromId(id))).join('');
-            return (
-              <button
-                key={idx}
-                disabled={guideRon || guidePass}
-                onClick={() => respondMeld(RT.RESPOND_CHI, chi.tileIds)}
-                className="flex h-[88px] flex-col items-center justify-center rounded-full border-2 border-teal-200/80 bg-gradient-to-br from-teal-500 to-cyan-700 px-6 text-white shadow-[0_0_22px_rgba(20,184,166,0.6)] transition hover:scale-105 disabled:cursor-not-allowed disabled:opacity-35"
-              >
-                <span className="text-2xl font-black leading-none">吃</span>
-                <span className="mt-1 text-xs font-bold text-teal-100">{names}</span>
-              </button>
-            );
-          })}
-
-          <button
-            disabled={guideRon}
-            onClick={() => respondMeld(RT.RESPOND_PASS)}
-            className={`relative flex h-[76px] w-[76px] items-center justify-center rounded-full border-2 bg-slate-950/90 text-lg font-black shadow-xl backdrop-blur-md transition hover:bg-slate-800 hover:text-white disabled:cursor-not-allowed disabled:opacity-35 ${
-              guidePass
-                ? 'border-amber-300 text-amber-200 ring-4 ring-amber-300 shadow-[0_0_24px_rgba(251,191,36,0.85)]'
-                : 'border-slate-400/70 text-slate-200'
-            }`}
-          >
-            过
-            {guidePass && <GuidePointerBadge className="-bottom-7 left-1/2 -translate-x-1/2" />}
-          </button>
-        </div>
-      </div>
-    );
-  }
-
-  // 5. PENDING_HERO_SKILL_WINDOW (《雀魂》风格浮空英雄反应技按钮)
-  if (kind === GameStateProto.PendingAction_Kind.PENDING_HERO_SKILL_WINDOW) {
-    const guideActivate = tutorialGuide?.actionKind === 'hero_skill_activate';
-    const guideSkip = tutorialGuide?.actionKind === 'hero_skill_skip';
-    return (
-      <div className="absolute bottom-[168px] right-8 z-30 flex items-center gap-4">
-        {pending.usableHeroSkills.map((hs) => (
-          <button
-            key={hs.skillId}
-            disabled={!hs.usable || guideSkip}
-            onClick={() => playHeroSkill(hs.skillId)}
-            className={`relative flex h-[84px] flex-col items-center justify-center rounded-full border-2 border-amber-200/90 bg-gradient-to-br from-sky-500 to-indigo-600 px-8 text-white shadow-[0_0_28px_rgba(56,189,248,0.75)] transition hover:scale-105 disabled:cursor-not-allowed disabled:opacity-35 ${
-              guideActivate ? 'ring-4 ring-amber-300' : ''
-            }`}
-          >
-            <span className="text-lg font-black">发动【{hs.name}】</span>
-            <span className="font-mono text-xs text-amber-200">{hs.apCost} AP</span>
-            {guideActivate && <GuidePointerBadge className="-bottom-7 left-1/2 -translate-x-1/2" />}
-          </button>
-        ))}
-        <button
-          disabled={guideActivate}
-          onClick={endSkillPhase}
-          className={`relative flex h-[76px] w-[76px] items-center justify-center rounded-full border-2 bg-slate-950/90 text-lg font-black shadow-xl backdrop-blur-md transition disabled:cursor-not-allowed disabled:opacity-35 ${
-            guideSkip
-              ? 'border-amber-300 text-amber-200 ring-4 ring-amber-300'
-              : 'border-slate-400/70 text-slate-200 hover:bg-slate-800 hover:text-white'
-          }`}
-        >
-          跳过
-          {guideSkip && <GuidePointerBadge className="-bottom-7 left-1/2 -translate-x-1/2" />}
-        </button>
-      </div>
-    );
-  }
-
-  // 6. PENDING_TRIBUTE_DECIDE (和牌者查看上贡牌并决定是否交换)
+  // 3. PENDING_TRIBUTE_DECIDE (和牌者查看上贡牌并决定是否交换；自摸/鸣牌/反应技按钮已统一收口至 BattleActionDock)
   if (kind === GameStateProto.PendingAction_Kind.PENDING_TRIBUTE_DECIDE) {
     const offers = tributeReveal?.offers ?? [];
     const availableOffers = offers.filter((o) => !o.unavailable && o.tile && o.tile.tileId >= 0);

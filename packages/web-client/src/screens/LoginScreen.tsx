@@ -11,6 +11,7 @@ import {
 } from 'lucide-react';
 import { BACKGROUNDS, getHeroArt } from '../assets/assetMap.js';
 import { IS_DEV_TOOLS_ENABLED } from '../config/env.js';
+import { getHeroLore } from '../data/heroLore.js';
 import { MENU_STAGE_PROFILE } from '../layout/stageLayout.js';
 import { StageViewport } from '../layout/StageViewport.js';
 import {
@@ -22,10 +23,10 @@ import {
 import { useGameStore } from '../store/gameStore.js';
 
 const SPOTLIGHT_HEROES = [
-  { id: 3, name: '咯哒', tag: '山鸣学院 · 贵州捉鸡', accent: '#f59e0b' },
-  { id: 1, name: '小幺', tag: '烈焰学院 · 川麻定缺', accent: '#ef4444' },
-  { id: 2, name: '汐金', tag: '观澜学院 · 闽麻炼金', accent: '#38bdf8' },
-  { id: 4, name: '澪', tag: '静水学院 · 日麻立直', accent: '#34d399' },
+  { id: 3, name: '咯哒', tag: getHeroLore(3).academyTag, accent: '#f59e0b' },
+  { id: 1, name: '小幺', tag: getHeroLore(1).academyTag, accent: '#ef4444' },
+  { id: 2, name: '汐金', tag: getHeroLore(2).academyTag, accent: '#38bdf8' },
+  { id: 4, name: '澪', tag: getHeroLore(4).academyTag, accent: '#34d399' },
 ] as const;
 
 export function LoginScreen() {

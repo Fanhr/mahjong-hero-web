@@ -1,7 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import {
-  Check,
   ChevronDown,
   ChevronUp,
   Crosshair,
@@ -9,6 +8,7 @@ import {
   MessageSquare,
   ScrollText,
   Shield,
+  Sparkles,
   Volume2,
   Wrench,
 } from 'lucide-react';
@@ -17,7 +17,6 @@ import {
   GameStateProto,
   isNoDeadline,
   LoginProto,
-  meldTypeName,
   phaseName,
   sortHandTiles,
   tileKindFromId,
@@ -30,12 +29,12 @@ import {
   BACKGROUNDS,
   BATTLE_UI,
   getHeroArt,
-  getHeroSkillIcon,
   getTileArtByKind,
 } from '../assets/assetMap.js';
 import { sfx } from '../audio/sfxManager.js';
 import { calcBattleEdgeInset } from '../battle/battleStageScale.js';
 import { AsyncCardShop } from '../battle/AsyncCardShop.js';
+import { BattleActionDock } from '../battle/BattleActionDock.js';
 import {
   BATTLE_FOOTER_RAIL,
   BATTLE_RESERVE_EMPTY_SLOT,
@@ -59,6 +58,11 @@ import { PendingOverlays } from '../battle/PendingOverlays.js';
 import { SeatCard } from '../battle/SeatCard.js';
 import { SettleModal } from '../battle/SettleModal.js';
 import { SkillCardView } from '../battle/SkillCardView.js';
+import {
+  evaluateSkillPhaseAutoSkip,
+  SKILL_PHASE_AUTO_SKIP_DELAY_MS,
+  SKILL_PHASE_AUTO_SKIP_TOAST_MS,
+} from '../battle/skillPhaseAutoSkip.js';
 import { computeDiscardWaitMap } from '../battle/tenpaiHint.js';
 import { TileSprite } from '../battle/TileSprite.js';
 import { isTargetTile, resolveTutorialGuide, TUTORIAL_INTRO_SLIDES } from '../battle/tutorialGuide.js';
@@ -130,7 +134,6 @@ function BattleStageContent() {
     endSkillPhase,
     setSafeTiles,
     discardTile,
-    selfKan,
     tributeOffer,
     skillTargetResponse,
     sendEmote,
@@ -152,7 +155,21 @@ function BattleStageContent() {
   const [showExitConfirm, setShowExitConfirm] = useState(false);
   const [hoveredHoldCardIdx, setHoveredHoldCardIdx] = useState<number | null>(null);
   const [screenShake, setScreenShake] = useState<{ id: number; intensity: number } | null>(null);
+  const [isAsyncShopOpen, setIsAsyncShopOpen] = useState(false);
+  const [autoSkipPending, setAutoSkipPending] = useState(false);
+  const [autoSkipToast, setAutoSkipToast] = useState<{ id: number; text: string } | null>(null);
   const reserveAreaRef = useRef<HTMLDivElement>(null);
+  const lastAutoSkippedVersionRef = useRef<bigint | null>(null);
+  const autoSkipToastSeqRef = useRef(1);
+  const autoSkipToastTimerRef = useRef<number | null>(null);
+
+  useEffect(() => {
+    return () => {
+      if (autoSkipToastTimerRef.current !== null) {
+        window.clearTimeout(autoSkipToastTimerRef.current);
+      }
+    };
+  }, []);
 
   useEffect(() => {
     if (hoveredHoldCardIdx === null) return;
@@ -329,6 +346,61 @@ function BattleStageContent() {
     if (!stateSync || !stateSync.self) return new Map();
     return computeDiscardWaitMap(stateSync);
   }, [stateSync]);
+
+  // 非新手局进入技能阶段时，若 AP 不足以释放任意卡牌或技能，则弹出提示并自动跳过
+  const isAutoSkipBlockedByUi = Boolean(
+    activeSkillModal ||
+      targetingCast ||
+      inspectResult ||
+      activeWinVideo ||
+      drawGameTransitionActive ||
+      isAsyncShopOpen,
+  );
+  useEffect(() => {
+    if (pendingKind !== GameStateProto.PendingAction_Kind.PENDING_SKILL || !stateSync) {
+      setAutoSkipPending(false);
+      return;
+    }
+    const decision = evaluateSkillPhaseAutoSkip({
+      stateSync,
+      matchMode,
+      cardMap,
+      isBlockedByUi: isAutoSkipBlockedByUi,
+    });
+    if (!decision.shouldSkip || lastAutoSkippedVersionRef.current === stateSync.stateVersion) {
+      setAutoSkipPending(false);
+      return;
+    }
+
+    setAutoSkipPending(true);
+    const toastId = autoSkipToastSeqRef.current++;
+    setAutoSkipToast({ id: toastId, text: decision.reasonText });
+    if (autoSkipToastTimerRef.current !== null) {
+      window.clearTimeout(autoSkipToastTimerRef.current);
+    }
+    autoSkipToastTimerRef.current = window.setTimeout(() => {
+      setAutoSkipToast((cur) => (cur?.id === toastId ? null : cur));
+      autoSkipToastTimerRef.current = null;
+    }, SKILL_PHASE_AUTO_SKIP_TOAST_MS);
+
+    const skipVersion = stateSync.stateVersion;
+    const timerId = window.setTimeout(() => {
+      if (lastAutoSkippedVersionRef.current === skipVersion) return;
+      lastAutoSkippedVersionRef.current = skipVersion;
+      endSkillPhase({ silent: true, autoSkipNotice: decision.reasonText });
+    }, SKILL_PHASE_AUTO_SKIP_DELAY_MS);
+
+    return () => {
+      window.clearTimeout(timerId);
+    };
+  }, [
+    pendingKind,
+    stateSync,
+    matchMode,
+    cardMap,
+    isAutoSkipBlockedByUi,
+    endSkillPhase,
+  ]);
 
   if (!stateSync || !stateSync.self) {
     if (!battlePreload.ready) {
@@ -1042,7 +1114,20 @@ function BattleStageContent() {
           </div>
         )}
 
-        {/* ============ 阶段动作浮动操作栏（固定停靠牌桌下沿绿呢车道，全面放大触控热区） ============ */}
+        {/* AP 不足自动跳过技能阶段提示浮窗 */}
+        {autoSkipToast && (
+          <div
+            key={autoSkipToast.id}
+            className={`pointer-events-none absolute left-1/2 z-[57] flex -translate-x-1/2 items-center gap-2.5 rounded-full border-2 border-[#e6be78]/85 bg-[#16100c]/95 px-6 py-2.5 text-base font-black text-amber-100 shadow-[0_12px_32px_rgba(0,0,0,0.85),0_0_20px_rgba(251,191,36,0.28)] backdrop-blur-md ${
+              statusNotice ? 'top-[132px]' : 'top-16'
+            }`}
+          >
+            <Sparkles className="h-5 w-5 shrink-0 text-amber-300" />
+            <span>{autoSkipToast.text}</span>
+          </div>
+        )}
+
+        {/* ============ 阶段动作浮动操作栏（保留与手牌强耦合的安全牌/切出/等待提示；技能与吃碰杠已统一收口至右下角 BattleActionDock） ============ */}
         <div className="pointer-events-none absolute inset-x-0 bottom-2 z-30 flex flex-col items-center gap-2">
           {isSkillPending && selfHasJingu && (
             <div className="pointer-events-none flex items-center gap-2 rounded-full border-2 border-rose-400 bg-rose-950/90 px-4 py-1 text-sm font-black text-rose-100 shadow-[0_0_20px_rgba(244,63,94,0.6)] backdrop-blur-md">
@@ -1050,64 +1135,6 @@ function BattleStageContent() {
             </div>
           )}
           <div className="pointer-events-auto flex items-center justify-center gap-3">
-            {isSkillPending && (
-              <>
-                {(pending?.usableHeroSkills ?? []).map((hs) => {
-                  const icon = getHeroSkillIcon(hs.skillId, hs.usable);
-                  const lockedByTutorial = Boolean(tutorialGuide);
-                  return (
-                    <button
-                      key={hs.skillId}
-                      disabled={!hs.usable || lockedByTutorial}
-                      title={hs.usable ? `消耗 ${hs.apCost} 点雀灵` : friendlyErrorCode(hs.reason)}
-                      onClick={() => handleCastSkillRequest({ kind: 'hero', heroSkill: hs })}
-                      className="inline-flex h-[52px] items-center gap-2.5 border-2 border-[#d4a55a]/80 bg-[#140e0b]/95 px-3.5 text-sm font-black italic text-amber-100 shadow-[4px_4px_0_rgba(0,0,0,0.85)] backdrop-blur-md transition hover:-translate-y-0.5 hover:border-amber-300 hover:bg-[#241810] disabled:cursor-not-allowed disabled:opacity-40 disabled:grayscale"
-                      style={{ transform: 'skewX(-6deg)' }}
-                    >
-                      <span
-                        className="inline-flex items-center gap-2"
-                        style={{ transform: 'skewX(6deg)' }}
-                      >
-                        {icon && (
-                          <img
-                            src={icon}
-                            alt={hs.name}
-                            className="h-9 w-9 shrink-0 rounded-md object-contain drop-shadow"
-                          />
-                        )}
-                        <span className="whitespace-nowrap">{hs.name}</span>
-                        {hs.apCost > 0 && (
-                          <span className="rounded bg-amber-500/25 px-1.5 py-0.5 font-mono text-[11px] font-black text-amber-300 ring-1 ring-amber-400/50">
-                            {hs.apCost}AP
-                          </span>
-                        )}
-                      </span>
-                    </button>
-                  );
-                })}
-
-                <button
-                  disabled={tutorialGuide?.actionKind === 'cast_reserve_card'}
-                  onClick={endSkillPhase}
-                  className={`relative inline-flex h-[52px] items-center gap-2 rounded-full border-2 px-8 text-base font-black text-white transition disabled:cursor-not-allowed disabled:opacity-35 disabled:grayscale ${
-                    tutorialGuide?.actionKind === 'end_skill_phase'
-                      ? 'border-amber-200 bg-gradient-to-r from-emerald-500 to-teal-400 ring-2 ring-amber-300 shadow-[0_0_26px_rgba(251,191,36,0.75)] hover:scale-105'
-                      : 'border-emerald-300/70 bg-gradient-to-r from-emerald-600 to-teal-500 shadow-[0_0_22px_rgba(16,185,129,0.5)] hover:scale-105'
-                  }`}
-                >
-                  <Check className="h-5 w-5" />
-                  结束技能阶段（进入摸牌）
-                  {tutorialGuide?.actionKind === 'end_skill_phase' && (
-                    <img
-                      src={BATTLE_UI.tutorialHand}
-                      alt="引导点击"
-                      className="pointer-events-none absolute -right-4 -top-6 h-9 w-9 animate-bounce object-contain drop-shadow-[0_4px_8px_rgba(0,0,0,0.95)]"
-                    />
-                  )}
-                </button>
-              </>
-            )}
-
             {isDiscardPending && (
               <>
                 {tutorialSafeGateActive && (
@@ -1153,27 +1180,6 @@ function BattleStageContent() {
                   </button>
                 )}
 
-                {(pending?.selfKanOptions ?? []).map((opt, idx) => (
-                  <button
-                    key={idx}
-                    onClick={() => selfKan(opt.kanType, opt.tileIds)}
-                    className={`relative inline-flex h-[50px] items-center justify-center rounded-full border-2 bg-gradient-to-r from-indigo-600 to-violet-600 px-6 text-base font-black text-white shadow-lg transition hover:scale-105 ${
-                      tutorialGuide?.actionKind === 'self_kan'
-                        ? 'border-amber-200 ring-2 ring-amber-300 shadow-[0_0_24px_rgba(251,191,36,0.8)]'
-                        : 'border-indigo-300/70'
-                    }`}
-                  >
-                    {meldTypeName(opt.kanType)} · {tileNameFromKind(opt.kindIndex)}
-                    {tutorialGuide?.actionKind === 'self_kan' && (
-                      <img
-                        src={BATTLE_UI.tutorialHand}
-                        alt="引导暗杠"
-                        className="pointer-events-none absolute -right-4 -top-6 h-9 w-9 animate-bounce object-contain drop-shadow-[0_4px_8px_rgba(0,0,0,0.95)]"
-                      />
-                    )}
-                  </button>
-                ))}
-
                 {selectedHandTileId !== null && !safeMode && (
                   <button
                     onClick={() => {
@@ -1216,6 +1222,7 @@ function BattleStageContent() {
           drawGameTransitionActive={drawGameTransitionActive}
           hasActiveSkillModal={Boolean(activeSkillModal)}
           hasTargetingCast={Boolean(targetingCast)}
+          onOpenChange={setIsAsyncShopOpen}
         />
       </main>
 
@@ -1441,12 +1448,26 @@ function BattleStageContent() {
         <FullScreenWinVideo video={activeWinVideo} onComplete={completeWinVideo} />
       )}
 
-      {/* 各类 Pending 浮空按钮与弹窗 */}
+      {/* 统一右下角对局操作区：主动技能 / 反应技 / 吃碰杠 / 暗杠加杠 / 荣和 / 自摸 / 过 / 结束技能 */}
+      <BattleActionDock
+        stateSync={stateSync}
+        tutorialGuide={tutorialGuide}
+        edgeInset={edgeInset}
+        isTargeting={Boolean(activeSeatTargeting)}
+        autoSkipPending={autoSkipPending}
+        onCastHeroSkill={handleCastSkillRequest}
+        onManualEndSkillPhase={() => {
+          lastAutoSkippedVersionRef.current = stateSync.stateVersion;
+          setAutoSkipPending(false);
+          endSkillPhase();
+        }}
+      />
+
+      {/* 各类 Pending 居中弹窗与上贡提示条 */}
       <PendingOverlays
         stateSync={stateSync}
         cardMap={cardMap}
         tutorialGuide={tutorialGuide}
-        onOpenSkillModal={handleCastSkillRequest}
       />
 
       {/* 新手教学开场原版配音浮窗（拉宽加大立绘与字体） */}

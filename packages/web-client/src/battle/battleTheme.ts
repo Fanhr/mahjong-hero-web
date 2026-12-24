@@ -98,3 +98,26 @@ export const BATTLE_TIER3_SUBTLE_CARD =
 
 export const BATTLE_TIER3_SECONDARY_CIRCLE =
   'border-2 border-[#c99b56]/60 bg-[#16100c]/90 text-[#f3e3c3] shadow-[0_10px_24px_rgba(0,0,0,0.65),inset_0_1px_0_rgba(255,226,166,0.2)] backdrop-blur-md hover:border-[#e6be78] hover:bg-[#2a1d11] hover:text-white';
+
+/**
+ * 统一操作区圆章/胶囊按钮视觉令牌（主动技、反应技、吃碰杠、荣和/自摸、过/结束技能共用）
+ * 所有 Tailwind 透明度后缀严格使用 5 的倍数。
+ */
+export type BattleActionTone =
+  | 'win'
+  | 'skill'
+  | 'kan'
+  | 'pon'
+  | 'chi'
+  | 'pass'
+  | 'endSkill';
+
+export const BATTLE_ACTION_BUTTON_TONES: Record<BattleActionTone, string> = {
+  win: 'border-amber-200 bg-gradient-to-br from-rose-600 via-red-600 to-amber-500 text-white shadow-[0_10px_28px_rgba(244,63,94,0.55),0_4px_0_rgba(12,7,4,0.9),inset_0_1px_0_rgba(255,245,214,0.45)] hover:border-amber-100 hover:brightness-110',
+  skill: 'border-[#e6be78] bg-gradient-to-br from-[#2b1f14] via-[#1c324a] to-[#122033] text-[#fff3d6] shadow-[0_10px_24px_rgba(14,165,233,0.35),0_4px_0_rgba(10,6,3,0.92),inset_0_1px_0_rgba(255,232,180,0.35)] hover:border-amber-200 hover:brightness-115',
+  kan: 'border-[#d4a55a] bg-gradient-to-br from-indigo-600 via-violet-700 to-[#24163b] text-[#fff4de] shadow-[0_10px_22px_rgba(129,140,248,0.4),0_4px_0_rgba(10,6,3,0.92),inset_0_1px_0_rgba(255,232,180,0.3)] hover:border-amber-200 hover:brightness-115',
+  pon: 'border-[#d4a55a] bg-gradient-to-br from-emerald-600 via-teal-700 to-[#0d2e26] text-[#fff4de] shadow-[0_10px_22px_rgba(16,185,129,0.4),0_4px_0_rgba(10,6,3,0.92),inset_0_1px_0_rgba(255,232,180,0.3)] hover:border-amber-200 hover:brightness-115',
+  chi: 'border-[#d4a55a] bg-gradient-to-br from-teal-500 via-cyan-700 to-[#0c2a33] text-[#fff4de] shadow-[0_10px_22px_rgba(20,184,166,0.4),0_4px_0_rgba(10,6,3,0.92),inset_0_1px_0_rgba(255,232,180,0.3)] hover:border-amber-200 hover:brightness-115',
+  pass: 'border-[#c99b56]/70 bg-gradient-to-b from-[#231912]/95 to-[#120c08]/95 text-[#f3e3c3] shadow-[0_8px_18px_rgba(0,0,0,0.65),0_4px_0_rgba(10,6,3,0.92),inset_0_1px_0_rgba(255,226,166,0.2)] hover:border-[#e6be78] hover:text-white',
+  endSkill: 'border-emerald-300/80 bg-gradient-to-br from-emerald-600 via-teal-600 to-[#11332c] text-white shadow-[0_10px_24px_rgba(16,185,129,0.45),0_4px_0_rgba(10,6,3,0.92),inset_0_1px_0_rgba(255,255,255,0.3)] hover:border-amber-200 hover:brightness-110',
+};

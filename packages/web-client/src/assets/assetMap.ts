@@ -1,5 +1,6 @@
 import { CommonProto, tileName, tileNameFromKind, windName } from '@mahjong-web/shared';
 import { assetUrl } from '../config/env.js';
+import { getHeroLore } from '../data/heroLore.js';
 
 /**
  * 统一 WebP 美术资产路径映射表（自动适配本地 / 与 GitHub Pages 子路径）
@@ -85,7 +86,7 @@ const HERO_ART_MAP: Record<number, HeroArtBundle> = {
     portraitCard: assetUrl('/assets/characters/portrait/ypxiaoyao.webp'),
     loseIllustration: assetUrl('/assets/characters/state/Lose/losexiaoyao.webp'),
     accentColor: '#ef4444',
-    academyTag: '烈焰学院 · 川麻定缺',
+    academyTag: getHeroLore(1).academyTag,
   },
   2: {
     avatar: assetUrl('/assets/characters/avatar/txxijin.webp'),
@@ -94,7 +95,7 @@ const HERO_ART_MAP: Record<number, HeroArtBundle> = {
     portraitCard: assetUrl('/assets/characters/portrait/ypxijin.webp'),
     loseIllustration: assetUrl('/assets/characters/state/Lose/losexijin.webp'),
     accentColor: '#38bdf8',
-    academyTag: '观澜学院 · 闽麻炼金',
+    academyTag: getHeroLore(2).academyTag,
   },
   3: {
     avatar: assetUrl('/assets/characters/avatar/txgeda.webp'),
@@ -103,7 +104,7 @@ const HERO_ART_MAP: Record<number, HeroArtBundle> = {
     portraitCard: assetUrl('/assets/characters/portrait/ypgeda.webp'),
     loseIllustration: assetUrl('/assets/characters/state/Lose/losegeda.webp'),
     accentColor: '#f59e0b',
-    academyTag: '山鸣学院 · 贵州捉鸡',
+    academyTag: getHeroLore(3).academyTag,
   },
   4: {
     avatar: assetUrl('/assets/characters/avatar/txling.webp'),
@@ -112,7 +113,7 @@ const HERO_ART_MAP: Record<number, HeroArtBundle> = {
     portraitCard: assetUrl('/assets/characters/portrait/ypling.webp'),
     loseIllustration: assetUrl('/assets/characters/state/Lose/loseling.webp'),
     accentColor: '#34d399',
-    academyTag: '静水学院 · 日麻立直',
+    academyTag: getHeroLore(4).academyTag,
   },
   5: {
     avatar: assetUrl('/assets/characters/avatar/txaimae.webp'),
@@ -121,7 +122,7 @@ const HERO_ART_MAP: Record<number, HeroArtBundle> = {
     portraitCard: assetUrl('/assets/characters/npc/normal.webp'),
     loseIllustration: assetUrl('/assets/characters/state/Lose/loseame.webp'),
     accentColor: '#a78bfa',
-    academyTag: '学院陪练 · 爱麻鹅',
+    academyTag: getHeroLore(5).academyTag,
   },
 };
 

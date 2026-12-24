@@ -5,7 +5,8 @@ dist/
 *.log
 .vite/
 coverage/
-data/
+/data/
+packages/ws-gateway/data/
 replays/
 spool/
 backups/

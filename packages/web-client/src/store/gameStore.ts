@@ -45,6 +45,11 @@ import {
 import { TUTORIAL_VOICE_FILES } from '../battle/tutorialGuide.js';
 import { assetUrl, CONFIGURED_WS_URL } from '../config/env.js';
 import {
+  isValidPlayableHeroId,
+  loadSavedLobbyHeroId,
+  saveLobbyHeroId,
+} from '../data/heroLore.js';
+import {
   apiGuestLogin,
   apiIssueWsTicket,
   apiLogin,
@@ -218,6 +223,7 @@ export interface GameStoreState {
   assetsManifest: AssetsManifest | null;
 
   // Lobby & Room state
+  lobbyHeroId: number;
   selectedHeroId: number;
   matching: boolean;
   matchQueueSize: number;
@@ -290,6 +296,7 @@ export interface GameStoreState {
   remainingMs: (deadlineMs: bigint) => number | null;
 
   // Lobby & Room actions
+  setLobbyHero: (heroId: number) => void;
   selectHero: (heroId: number) => void;
   joinMatch: (mode: CommonProto.MatchMode, heroId?: number) => void;
   cancelMatch: () => void;
@@ -302,7 +309,7 @@ export interface GameStoreState {
   redrawCard: () => void;
   playSkillCard: (cardId: CommonProto.CardId, params?: Partial<GameActionProto.SkillParams>) => void;
   playHeroSkill: (heroSkillId: number, params?: Partial<GameActionProto.SkillParams>) => void;
-  endSkillPhase: () => void;
+  endSkillPhase: (opts?: { silent?: boolean; autoSkipNotice?: string }) => void;
   declareTsumo: (declare: boolean) => void;
   setSafeTiles: (safeTileIds: number[]) => void;
   discardTile: (tileId: number) => void;
@@ -489,6 +496,7 @@ export const useGameStore = create<GameStoreState>()(
             triedAutoRegisterFallback = false;
             const acct = resp.account ?? null;
             const preferredHero = acct && acct.lastHero >= 1 && acct.lastHero <= 4 ? acct.lastHero : 3;
+            const savedLobbyHero = loadSavedLobbyHeroId();
             saveSession(get().wsUrl, pendingLoginAccount || resp.playerId);
             const queuedMatch = pendingMatchAfterLogin;
             pendingMatchAfterLogin = null;
@@ -496,6 +504,7 @@ export const useGameStore = create<GameStoreState>()(
               playerId: resp.playerId,
               account: acct,
               heroes: resp.heroes,
+              lobbyHeroId: savedLobbyHero ?? preferredHero,
               selectedHeroId: queuedMatch ? queuedMatch.heroId : preferredHero,
               resumableRoomId: resp.resumableRoomId,
               lastError: null,
@@ -1595,6 +1604,7 @@ export const useGameStore = create<GameStoreState>()(
       serverCards: [],
       assetsManifest: null,
 
+      lobbyHeroId: loadSavedLobbyHeroId() ?? 3,
       selectedHeroId: 3,
       matching: false,
       matchQueueSize: 0,
@@ -2055,6 +2065,12 @@ export const useGameStore = create<GameStoreState>()(
       ping: () => ensureClient().ping(),
       remainingMs: (deadlineMs) => ensureClient().remainingMs(deadlineMs),
 
+      setLobbyHero: (heroId) => {
+        if (!isValidPlayableHeroId(heroId)) return;
+        saveLobbyHeroId(heroId);
+        set({ lobbyHeroId: heroId });
+      },
+
       selectHero: (selectedHeroId) => set({ selectedHeroId }),
 
       joinMatch: (mode, heroId) => {
@@ -2237,8 +2253,13 @@ export const useGameStore = create<GameStoreState>()(
         );
       },
 
-      endSkillPhase: () => {
-        sfx.play('button');
+      endSkillPhase: (opts) => {
+        if (!opts?.silent) {
+          sfx.play('button');
+        }
+        if (opts?.autoSkipNotice) {
+          pushLog('info', opts.autoSkipNotice, true);
+        }
         ensureClient().sendClientAction(
           { endSkillPhase: GameActionProto.EndSkillPhaseAction.create({}) },
           'EndSkillPhase',

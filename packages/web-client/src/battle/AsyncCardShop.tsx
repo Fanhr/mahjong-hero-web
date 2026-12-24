@@ -42,6 +42,7 @@ export interface ShouldShowAsyncCardShopArgs {
   drawGameTransitionActive: boolean;
   hasActiveSkillModal: boolean;
   hasTargetingCast: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
 
 /**
@@ -92,6 +93,7 @@ interface AsyncCardShopProps {
   drawGameTransitionActive: boolean;
   hasActiveSkillModal: boolean;
   hasTargetingCast: boolean;
+  onOpenChange?: (open: boolean) => void;
 }
 
 function hitTestSlot(
@@ -132,6 +134,7 @@ export function AsyncCardShop({
   drawGameTransitionActive,
   hasActiveSkillModal,
   hasTargetingCast,
+  onOpenChange,
 }: AsyncCardShopProps) {
   const { chooseDrawCard, redrawCard } = useGameStore();
   const self = stateSync.self;
@@ -141,6 +144,10 @@ export function AsyncCardShop({
   const hasOffer = hasAsyncCardOffer(candidates);
 
   const [open, setOpen] = useState(false);
+
+  useEffect(() => {
+    onOpenChange?.(open);
+  }, [open, onOpenChange]);
   const [staged, setStaged] = useState<StagedShopSwap | null>(null);
   const [remainingMs, setRemainingMs] = useState(0);
   const [selectedTopIndex, setSelectedTopIndex] = useState<number | null>(null);
