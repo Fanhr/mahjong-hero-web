@@ -44,7 +44,7 @@ const RIVER_PITCH_Z = TILE_D + RIVER_GAP_Z;
 const RIVER_INNER_DIST = 2.02;
 
 const STAND_TILE_SCALE = 0.88;
-const STAND_TILT_RAD = -0.14; // 微向后仰 8°，贴合真人视线
+const STAND_TILT_RAD = -0.12; // 翡翠绿背朝向桌面中央/摄像机，微向后仰 7°
 const STAND_PITCH = TILE_W * STAND_TILE_SCALE + 0.02;
 
 const WALL_TILE_SCALE = 0.82;
@@ -467,8 +467,8 @@ export function MahjongTable3DCanvas({
       }
     };
 
-    // 1. 四面双层 3D 牌山（背面朝上展现翡翠玉光泽，随 wallRemaining 动态消减）
-    const stacksPerSide = 14;
+    // 1. 四面双层 3D 牌山（每面 11 墩×2=22 张，开局余 83 张时四面完整对称环绕中宫风盘）
+    const stacksPerSide = 11;
     const totalWallTiles = Math.max(0, Math.min(stacksPerSide * 8, tableData.wallRemaining));
     let placedWall = 0;
     const sidesOrder: Array<'top' | 'right' | 'bottom' | 'left'> = ['bottom', 'right', 'top', 'left'];
@@ -507,12 +507,13 @@ export function MahjongTable3DCanvas({
 
       for (let i = 0; i < clamped; i++) {
         const idxOffset = (-(clamped - 1) / 2 + i) * STAND_PITCH;
+        // 牌体局部 -Y 为翡翠玉背，+Y 为象牙白瓷面；Rx(-Math.PI/2 + STAND_TILT_RAD) 让绿背严格朝向中央/摄像机
         if (side === 'top') {
           pushBodyOnly(
             idxOffset + shift,
             y,
             -railDist,
-            Math.PI / 2 + STAND_TILT_RAD,
+            -Math.PI / 2 + STAND_TILT_RAD,
             0,
             0,
             STAND_TILE_SCALE,
@@ -522,7 +523,7 @@ export function MahjongTable3DCanvas({
             -railDist,
             y,
             idxOffset - shift,
-            Math.PI / 2 + STAND_TILT_RAD,
+            -Math.PI / 2 + STAND_TILT_RAD,
             Math.PI / 2,
             0,
             STAND_TILE_SCALE,
@@ -532,7 +533,7 @@ export function MahjongTable3DCanvas({
             railDist,
             y,
             idxOffset + shift,
-            Math.PI / 2 + STAND_TILT_RAD,
+            -Math.PI / 2 + STAND_TILT_RAD,
             -Math.PI / 2,
             0,
             STAND_TILE_SCALE,

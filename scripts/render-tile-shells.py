@@ -1,10 +1,11 @@
 #!/usr/bin/env python3
 """
-离线光线步进（SDF Raymarching）渲染《雀魂》级圆润双层釉面麻将牌体底壳：
-- tile-hand-shell.webp (240x320): 直立微仰手牌壳体（清晰可见的圆润翡翠玉顶肩 + 温润高亮象牙白瓷面 + 柔和底座阴影）
-- tile-hand-back-shell.webp (240x320): 直立翡翠玉背牌壳（暗杠/牌背）
-- tile-flat-shell.webp (240x300): 俯视圆润平放瓷牌壳体（弹窗/结算/规则手册/牌例）
-- tile-flat-back-shell.webp (240x300): 俯视翡翠玉背平放牌壳
+离线正交光线步进（Orthographic SDF Raymarching）渲染《雀魂》级圆润双层釉面麻将牌体底壳：
+- 正交投影保证左右两条垂直边 100% 笔直平行，彻底消除透视倒梯形畸变与牌间 V 形黑缝
+- tile-hand-shell.webp (240x336): 直立手牌（顶部圆润翡翠玉肩 + 明亮奶油象牙白瓷面 + 柔和底影）
+- tile-hand-back-shell.webp (240x336): 直立翡翠玉背牌壳
+- tile-flat-shell.webp (240x308): 平放圆润瓷牌壳体（弹窗/结算/规则手册/牌例）
+- tile-flat-back-shell.webp (240x308): 平放翡翠玉背牌壳
 """
 
 from pathlib import Path
@@ -27,102 +28,87 @@ def sd_round_box(p: np.ndarray, b: np.ndarray, r: float) -> np.ndarray:
     return outside + inside - r
 
 
-def rot_x(p: np.ndarray, angle: float) -> np.ndarray:
-    c, s = np.cos(angle), np.sin(angle)
-    out = p.copy()
-    out[..., 1] = c * p[..., 1] - s * p[..., 2]
-    out[..., 2] = s * p[..., 1] + c * p[..., 2]
-    return out
-
-
-def shade_tile(
+def shade_tile_ortho(
     out_w: int,
     out_h: int,
     box_half: np.ndarray,
     bevel_r: float,
-    tilt_x_deg: float,
-    cam_pos: np.ndarray,
-    look_at: np.ndarray,
-    fov_deg: float,
-    seam_frac: float = -0.04,
+    elev_deg: float,
+    ortho_half_w: float,
+    ortho_half_h: float,
+    seam_frac: float = -0.10,
     is_back: bool = False,
-    shadow_offset: tuple[float, float] = (0.0, -0.06),
+    y_center_shift: float = 0.0,
 ) -> Image.Image:
     ss = 2
     W, H = out_w * ss, out_h * ss
-    aspect = W / H
 
     u = (np.linspace(0, W - 1, W) + 0.5) / W * 2.0 - 1.0
     v = 1.0 - (np.linspace(0, H - 1, H) + 0.5) / H * 2.0
     uu, vv = np.meshgrid(u, v)
 
-    forward = normalize(look_at - cam_pos)
-    right = normalize(np.cross(forward, np.array([0.0, 1.0, 0.0])))
+    elev = np.deg2rad(elev_deg)
+    cam_dir = normalize(np.array([0.0, np.sin(elev), np.cos(elev)], dtype=np.float32))
+    forward = -cam_dir
+    right = np.array([1.0, 0.0, 0.0], dtype=np.float32)
     up = np.cross(right, forward)
 
-    tan_half = np.tan(np.deg2rad(fov_deg) * 0.5)
-    rd = normalize(
-        uu[..., None] * aspect * tan_half * right
-        + vv[..., None] * tan_half * up
-        + forward
+    # 正交相机：每条光线方向严格平行，彻底消除倒梯形透视畸变！
+    ro = (
+        cam_dir * 4.5
+        + np.array([0.0, y_center_shift, 0.0], dtype=np.float32)
+        + uu[..., None] * ortho_half_w * right
+        + vv[..., None] * ortho_half_h * up
     )
-    ro = np.broadcast_to(cam_pos, rd.shape).copy()
+    rd = np.broadcast_to(forward, ro.shape).copy()
 
-    tilt = np.deg2rad(tilt_x_deg)
-
-    def sdf(p_world: np.ndarray) -> np.ndarray:
-        p = rot_x(p_world, -tilt)
+    def sdf(p: np.ndarray) -> np.ndarray:
         return sd_round_box(p, box_half, bevel_r)
 
     t = np.zeros((H, W), dtype=np.float32)
     hit = np.zeros((H, W), dtype=bool)
-    min_d = np.full((H, W), 10.0, dtype=np.float32)
 
-    for _ in range(60):
+    for _ in range(56):
         p = ro + rd * t[..., None]
         d = sdf(p)
-        min_d = np.minimum(min_d, d)
-        just_hit = (~hit) & (d < 0.0010)
+        just_hit = (~hit) & (d < 0.0008)
         hit |= just_hit
-        step = np.where(hit, 0.0, np.maximum(d * 0.90, 0.0009))
+        step = np.where(hit, 0.0, np.maximum(d * 0.92, 0.0008))
         t += step
-        if np.all(hit | (t > 12.0)):
+        if np.all(hit | (t > 9.0)):
             break
 
     rgba = np.zeros((H, W, 4), dtype=np.float32)
 
-    # 柔和接触阴影（仅贴底边缘，避免脏灰）
-    sx = uu - shadow_offset[0]
-    sy = vv - shadow_offset[1]
-    shadow_d = np.sqrt(
-        np.maximum(np.abs(sx) - 0.62, 0.0) ** 2 + np.maximum(np.abs(sy) - 0.72, 0.0) ** 2
-    )
-    shadow_a = np.clip(1.0 - shadow_d / 0.22, 0.0, 1.0) ** 2.3 * 0.34
+    # 柔和接触阴影（仅贴底边缘，左右边保持干净透明，避免邻牌叠加变脏）
+    sx = np.maximum(np.abs(uu) - 0.84, 0.0)
+    sy = np.maximum(np.abs(vv + 0.88) - 0.03, 0.0)
+    shadow_d = np.sqrt(sx * sx * 1.4 + sy * sy * 8.0)
+    shadow_a = np.clip(1.0 - shadow_d / 0.34, 0.0, 1.0) ** 2.2 * 0.34
     rgba[..., 3] = shadow_a
 
     if np.any(hit):
         hp = ro[hit] + rd[hit] * t[hit][..., None]
-        eps = 0.0016
+        eps = 0.0014
         nx = sdf(hp + np.array([eps, 0.0, 0.0])) - sdf(hp - np.array([eps, 0.0, 0.0]))
         ny = sdf(hp + np.array([0.0, eps, 0.0])) - sdf(hp - np.array([0.0, eps, 0.0]))
         nz = sdf(hp + np.array([0.0, 0.0, eps])) - sdf(hp - np.array([0.0, 0.0, eps]))
         n = normalize(np.stack([nx, ny, nz], axis=-1))
 
-        lp = rot_x(hp, -tilt)
         hz = float(box_half[2])
         seam_z = hz * seam_frac
-        blend = np.clip((lp[:, 2] - (seam_z - 0.018)) / 0.036, 0.0, 1.0)
+        blend = np.clip((hp[:, 2] - (seam_z - 0.016)) / 0.032, 0.0, 1.0)
 
-        # 《雀魂》级明亮奶油象牙白瓷 + 清润翡翠玉背
-        ivory_face = np.array([0.996, 0.986, 0.958], dtype=np.float32)
-        ivory_side = np.array([0.945, 0.916, 0.858], dtype=np.float32)
-        jade_seam = np.array([0.19, 0.66, 0.50], dtype=np.float32)
-        jade_deep = np.array([0.095, 0.43, 0.32], dtype=np.float32)
+        # 《雀魂》明亮温润奶油象牙白瓷 + 清润翡翠玉背
+        ivory_face = np.array([0.992, 0.980, 0.948], dtype=np.float32)
+        ivory_side = np.array([0.935, 0.905, 0.842], dtype=np.float32)
+        jade_seam = np.array([0.165, 0.565, 0.425], dtype=np.float32)
+        jade_deep = np.array([0.095, 0.405, 0.305], dtype=np.float32)
 
-        t_ivory = np.clip((lp[:, 2] - seam_z) / np.maximum(hz - seam_z, 1e-4), 0.0, 1.0)[..., None]
+        t_ivory = np.clip((hp[:, 2] - seam_z) / np.maximum(hz - seam_z, 1e-4), 0.0, 1.0)[..., None]
         c_ivory = ivory_side * (1.0 - t_ivory) + ivory_face * t_ivory
 
-        t_jade = np.clip((seam_z - lp[:, 2]) / np.maximum(hz + seam_z, 1e-4), 0.0, 1.0)[..., None]
+        t_jade = np.clip((seam_z - hp[:, 2]) / np.maximum(hz + seam_z, 1e-4), 0.0, 1.0)[..., None]
         c_jade = jade_seam * (1.0 - t_jade) + jade_deep * t_jade
 
         if is_back:
@@ -130,37 +116,26 @@ def shade_tile(
         else:
             albedo = c_jade * (1.0 - blend[..., None]) + c_ivory * blend[..., None]
 
-        # 柔和摄影棚高键补光，确保正面瓷面通透奶白，绝不发灰
+        # 高键摄影棚打光：正面奶白通透（~RGB 246, 241, 232），圆角倒角细腻有立体感
         v_dir = -rd[hit]
-        l_key = normalize(np.array([-0.32, 0.62, 0.72], dtype=np.float32))
-        l_fill = normalize(np.array([0.48, 0.28, 0.83], dtype=np.float32))
+        l_key = normalize(np.array([-0.28, 0.66, 0.70], dtype=np.float32))
+        l_fill = normalize(np.array([0.45, 0.32, 0.83], dtype=np.float32))
 
         ndotl_k = np.clip(np.sum(n * l_key, axis=-1), 0.0, 1.0)[..., None]
         ndotl_f = np.clip(np.sum(n * l_fill, axis=-1), 0.0, 1.0)[..., None]
-        hemi = (0.55 + 0.45 * np.clip(n[:, 1], -1.0, 1.0))[..., None]
-
-        # 正面保持温润奶油象牙白（~245,239,228，避免过曝成纯白丢掉倒角立体感）
+        hemi = (0.5 + 0.5 * np.clip(n[:, 1], -1.0, 1.0))[..., None]
         front_lift = np.clip(n[:, 2], 0.0, 1.0)[..., None]
-        light = (
-            0.52
-            + 0.14 * hemi
-            + 0.24 * ndotl_k
-            + 0.08 * ndotl_f
-            + 0.04 * front_lift
-        )
-        # 对远离正面 (+z) 的侧边/底缘倒角施加自然柔和的暖灰过渡
-        side_shade = 1.0 - 0.22 * (1.0 - front_lift) * np.clip(-n[:, 1] * 0.55 + 0.45, 0.0, 1.0)[..., None]
+
+        light = 0.62 + 0.12 * hemi + 0.22 * ndotl_k + 0.08 * ndotl_f
+        side_shade = 1.0 - 0.16 * (1.0 - front_lift) * np.clip(-n[:, 1] * 0.45 + 0.55, 0.0, 1.0)[..., None]
         color = albedo * light * side_shade
 
         # 清漆釉面高光（落在圆角顶肩与上唇倒角）
         h_key = normalize(l_key + v_dir)
-        spec_broad = (np.clip(np.sum(n * h_key, axis=-1), 0.0, 1.0) ** 28)[..., None] * 0.12
-        spec_sharp = (np.clip(np.sum(n * h_key, axis=-1), 0.0, 1.0) ** 90)[..., None] * 0.34
+        spec_broad = (np.clip(np.sum(n * h_key, axis=-1), 0.0, 1.0) ** 28)[..., None] * 0.10
+        spec_sharp = (np.clip(np.sum(n * h_key, axis=-1), 0.0, 1.0) ** 88)[..., None] * 0.30
 
-        h_fill = normalize(l_fill + v_dir)
-        spec_rim = (np.clip(np.sum(n * h_fill, axis=-1), 0.0, 1.0) ** 48)[..., None] * 0.06
-
-        color = np.clip(color + spec_broad + spec_sharp + spec_rim, 0.0, 1.0)
+        color = np.clip(color + spec_broad + spec_sharp, 0.0, 1.0)
 
         rgba[hit, 0] = color[:, 0]
         rgba[hit, 1] = color[:, 1]
@@ -173,69 +148,67 @@ def shade_tile(
 
 
 def main():
-    # 1. 直立微仰手牌（elevated camera + 正倾角展示圆润翡翠玉背顶肩 + 奶油象牙瓷面）
-    hand_front = shade_tile(
+    # 1. 直立手牌（正交 20° 俯角：左右边 100% 笔直平行 + 顶部圆润翡翠玉肩 + 明亮象牙瓷面）
+    # 牌体尺寸: width=1.36 (-0.68..+0.68), height=1.76 (-0.88..+0.88), depth=0.92 (-0.46..+0.46)
+    # 几乎无多余左右透明留白，仅留 2px 抗锯齿余量，方便无缝紧贴排列
+    hand_front = shade_tile_ortho(
         out_w=240,
-        out_h=320,
-        box_half=np.array([0.66, 0.86, 0.44], dtype=np.float32),
-        bevel_r=0.115,
-        tilt_x_deg=10.0,
-        cam_pos=np.array([0.0, 1.32, 3.68], dtype=np.float32),
-        look_at=np.array([0.0, 0.06, 0.0], dtype=np.float32),
-        fov_deg=34.5,
-        seam_frac=0.06,
+        out_h=336,
+        box_half=np.array([0.68, 0.88, 0.46], dtype=np.float32),
+        bevel_r=0.10,
+        elev_deg=21.0,
+        ortho_half_w=0.70,
+        ortho_half_h=0.98,
+        seam_frac=-0.02,
         is_back=False,
-        shadow_offset=(0.01, -0.09),
+        y_center_shift=-0.02,
     )
-    hand_front.save(OUT_DIR / "tile-hand-shell.webp", "WEBP", quality=93, method=6)
+    hand_front.save(OUT_DIR / "tile-hand-shell.webp", "WEBP", quality=94, method=6)
 
-    hand_back = shade_tile(
+    hand_back = shade_tile_ortho(
         out_w=240,
-        out_h=320,
-        box_half=np.array([0.66, 0.86, 0.44], dtype=np.float32),
-        bevel_r=0.115,
-        tilt_x_deg=10.0,
-        cam_pos=np.array([0.0, 1.32, 3.68], dtype=np.float32),
-        look_at=np.array([0.0, 0.06, 0.0], dtype=np.float32),
-        fov_deg=34.5,
-        seam_frac=0.06,
+        out_h=336,
+        box_half=np.array([0.68, 0.88, 0.46], dtype=np.float32),
+        bevel_r=0.10,
+        elev_deg=21.0,
+        ortho_half_w=0.70,
+        ortho_half_h=0.98,
+        seam_frac=-0.02,
         is_back=True,
-        shadow_offset=(0.01, -0.09),
+        y_center_shift=-0.02,
     )
-    hand_back.save(OUT_DIR / "tile-hand-back-shell.webp", "WEBP", quality=93, method=6)
+    hand_back.save(OUT_DIR / "tile-hand-back-shell.webp", "WEBP", quality=94, method=6)
 
-    # 2. 平放俯视圆润瓷牌（弹窗/结算/规则手册/牌例）
-    flat_front = shade_tile(
+    # 2. 平放圆润瓷牌（弹窗/结算/规则手册/牌例）
+    flat_front = shade_tile_ortho(
         out_w=240,
-        out_h=300,
+        out_h=308,
         box_half=np.array([0.68, 0.88, 0.36], dtype=np.float32),
-        bevel_r=0.11,
-        tilt_x_deg=0.0,
-        cam_pos=np.array([0.0, 0.24, 3.82], dtype=np.float32),
-        look_at=np.array([0.0, 0.0, 0.0], dtype=np.float32),
-        fov_deg=32.0,
-        seam_frac=-0.06,
+        bevel_r=0.10,
+        elev_deg=8.0,
+        ortho_half_w=0.71,
+        ortho_half_h=0.92,
+        seam_frac=-0.10,
         is_back=False,
-        shadow_offset=(0.02, -0.07),
+        y_center_shift=-0.01,
     )
-    flat_front.save(OUT_DIR / "tile-flat-shell.webp", "WEBP", quality=93, method=6)
+    flat_front.save(OUT_DIR / "tile-flat-shell.webp", "WEBP", quality=94, method=6)
 
-    flat_back = shade_tile(
+    flat_back = shade_tile_ortho(
         out_w=240,
-        out_h=300,
+        out_h=308,
         box_half=np.array([0.68, 0.88, 0.36], dtype=np.float32),
-        bevel_r=0.11,
-        tilt_x_deg=0.0,
-        cam_pos=np.array([0.0, 0.24, 3.82], dtype=np.float32),
-        look_at=np.array([0.0, 0.0, 0.0], dtype=np.float32),
-        fov_deg=32.0,
-        seam_frac=-0.06,
+        bevel_r=0.10,
+        elev_deg=8.0,
+        ortho_half_w=0.71,
+        ortho_half_h=0.92,
+        seam_frac=-0.10,
         is_back=True,
-        shadow_offset=(0.02, -0.07),
+        y_center_shift=-0.01,
     )
-    flat_back.save(OUT_DIR / "tile-flat-back-shell.webp", "WEBP", quality=93, method=6)
+    flat_back.save(OUT_DIR / "tile-flat-back-shell.webp", "WEBP", quality=94, method=6)
 
-    # 打印中心像素采样亮度以数值核验
+    # 输出数值校验（含左右透明边与正面中心亮度）
     for name in (
         "tile-hand-shell.webp",
         "tile-hand-back-shell.webp",
@@ -244,8 +217,17 @@ def main():
     ):
         p = OUT_DIR / name
         im = np.array(Image.open(p))
-        cy, cx = im.shape[0] // 2 + 12, im.shape[1] // 2
-        print(f"  {p.name}: {p.stat().st_size} bytes, center RGBA={tuple(int(v) for v in im[cy, cx])}")
+        mid_y = int(im.shape[0] * 0.56)
+        row_a = im[mid_y, :, 3]
+        solid_xs = np.where(row_a > 200)[0]
+        top_y = int(im.shape[0] * 0.30)
+        top_xs = np.where(im[top_y, :, 3] > 200)[0]
+        bot_y = int(im.shape[0] * 0.82)
+        bot_xs = np.where(im[bot_y, :, 3] > 200)[0]
+        print(
+            f"  {p.name}: {p.stat().st_size}B | center={tuple(int(v) for v in im[mid_y, im.shape[1]//2])} "
+            f"| width@top={top_xs[-1]-top_xs[0]+1} width@mid={solid_xs[-1]-solid_xs[0]+1} width@bot={bot_xs[-1]-bot_xs[0]+1}"
+        )
 
 
 if __name__ == "__main__":

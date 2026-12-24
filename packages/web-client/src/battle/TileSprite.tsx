@@ -35,34 +35,34 @@ export interface TileSpriteProps {
 }
 
 const SIZE_CLASSES: Record<NonNullable<TileSpriteProps['size']>, string> = {
-  xs: 'h-[36px] w-[27px]',
-  river: 'h-[42px] w-[32px]',
-  sm: 'h-[46px] w-[35px]',
-  md: 'h-[58px] w-[44px]',
-  lg: 'h-[76px] w-[58px]',
-  hand: 'h-[112px] w-[82px]',
+  xs: 'h-[36px] w-[26px]',
+  river: 'h-[42px] w-[31px]',
+  sm: 'h-[46px] w-[34px]',
+  md: 'h-[58px] w-[43px]',
+  lg: 'h-[76px] w-[56px]',
+  hand: 'h-[112px] w-[78px]',
 };
 
 /**
- * 圆润 3D 瓷牌壳体四周透明边约为左右 7%、上下 6%。
- * 使用精细负外边距使相邻手牌/弹窗牌组呈实体无缝靠拢感。
+ * 正交光线步进瓷牌壳体左右边缘笔直平行（每侧透明边仅约 1.4%）。
+ * 精准微小负外边距使相邻手牌沿整条垂直边无缝贴合，零 V 形缝隙、零遮挡。
  */
 const COMPACT_MARGIN_CLASSES: Record<NonNullable<TileSpriteProps['size']>, string> = {
-  xs: '-mx-[1.4px]',
-  river: '-mx-[1.6px]',
-  sm: '-mx-[1.8px]',
-  md: '-mx-[2.2px]',
-  lg: '-mx-[3px]',
-  hand: '-mx-[5px]',
+  xs: '-mx-[0.5px]',
+  river: '-mx-[0.5px]',
+  sm: '-mx-[0.5px]',
+  md: '-mx-[0.8px]',
+  lg: '-mx-[1px]',
+  hand: '-mx-[1px]',
 };
 
 const SEPARATED_MARGIN_CLASSES: Record<NonNullable<TileSpriteProps['size']>, string> = {
-  xs: 'ml-2 -mr-[1.4px]',
-  river: 'ml-2.5 -mr-[1.6px]',
-  sm: 'ml-3 -mr-[1.8px]',
-  md: 'ml-3.5 -mr-[2.2px]',
-  lg: 'ml-4 -mr-[3px]',
-  hand: 'ml-6 -mr-[5px]',
+  xs: 'ml-2 -mr-[0.5px]',
+  river: 'ml-2.5 -mr-[0.5px]',
+  sm: 'ml-3 -mr-[0.5px]',
+  md: 'ml-3.5 -mr-[0.8px]',
+  lg: 'ml-4 -mr-[1px]',
+  hand: 'ml-5 -mr-[1px]',
 };
 
 /**
@@ -188,14 +188,14 @@ export function TileSprite({
         }`}
       />
 
-      {/* 2. 正面牌面字迹（精准居中落在象牙白高台区，避开顶部圆润翡翠玉肩，multiply 无缝融于釉面） */}
+      {/* 2. 正面牌面字迹（居中贴合象牙白瓷面，避开顶部圆润翡翠玉肩，multiply + 白点提亮消除底纹色块） */}
       {!isBack && (
         <div
           aria-hidden
           className={`pointer-events-none absolute z-10 flex items-center justify-center overflow-hidden ${
             isHand
-              ? 'inset-x-[13%] top-[23%] bottom-[13%]'
-              : 'inset-x-[12%] top-[12%] bottom-[14%]'
+              ? 'inset-x-[10%] top-[21%] bottom-[10%]'
+              : 'inset-x-[10%] top-[12%] bottom-[12%]'
           }`}
         >
           {isWhiteDragon ? (
@@ -205,7 +205,7 @@ export function TileSprite({
               src={faceSrc}
               alt={label}
               draggable={false}
-              className="h-[118%] w-[118%] max-w-none object-contain mix-blend-multiply contrast-[1.06] brightness-[1.04]"
+              className="h-[118%] w-[118%] max-w-none object-contain mix-blend-multiply contrast-[1.18] brightness-[1.10]"
               style={{
                 clipPath: 'inset(11% 12% 11% 12%)',
               }}
