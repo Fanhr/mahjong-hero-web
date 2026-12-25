@@ -11,6 +11,7 @@ import {
   P5_PRIMARY_CTA,
   P5_SECONDARY_CTA,
 } from '../styles/p5Theme.js';
+import { GlossaryText } from './GlossaryText.js';
 
 interface MatchPrepOverlayProps {
   heroes: LoginProto.HeroConfig[];
@@ -321,7 +322,7 @@ export function MatchPrepOverlay({
                   </span>
                 </div>
                 <p className="mt-1 text-sm font-medium leading-relaxed text-amber-50/95">
-                  {lore.combatSummary}
+                  <GlossaryText text={lore.combatSummary} />
                 </p>
               </div>
 
@@ -354,7 +355,9 @@ export function MatchPrepOverlay({
                             {formatSkillBadge(sk)}
                           </span>
                         </div>
-                        <p className="mt-1 text-xs leading-relaxed text-slate-200">{sk.desc}</p>
+                        <p className="mt-1 text-xs leading-relaxed text-slate-200">
+                          <GlossaryText text={sk.desc} excludeTerms={[sk.name]} />
+                        </p>
                       </div>
                     </div>
                   );

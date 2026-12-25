@@ -72,6 +72,11 @@ export class WsTcpGateway {
     rejectedTickets: 0,
     overwrittenLogins: 0,
   };
+  private readonly roomMetaCache = new Map<
+    string,
+    { mode: CommonProto.MatchMode; heroes: Map<string, number>; updatedAtMs: number }
+  >();
+  private guestReclaimTimer: ReturnType<typeof setInterval> | null = null;
   private nextConnId = 1;
 
   constructor(config: GatewayConfig) {
@@ -98,6 +103,14 @@ export class WsTcpGateway {
       this.socialService.setFriendRoomCodeResolver((playerId) =>
         this.friendRoomService!.getPlayerRoomCode(playerId),
       );
+      this.guestReclaimTimer = setInterval(() => {
+        try {
+          this.authService?.reclaimInactiveGuests();
+        } catch (err) {
+          console.warn('[ws-gateway] guest UID reclaim failed:', err);
+        }
+      }, 6 * 60 * 60 * 1000);
+      this.guestReclaimTimer.unref();
     } else {
       this.socialService = null;
       this.friendRoomService = null;
@@ -159,6 +172,10 @@ export class WsTcpGateway {
   }
 
   async stop(): Promise<void> {
+    if (this.guestReclaimTimer) {
+      clearInterval(this.guestReclaimTimer);
+      this.guestReclaimTimer = null;
+    }
     for (const pair of this.activeSockets) {
       pair.ws.close(1001, 'Gateway shutting down');
       pair.tcp.destroy();
@@ -297,6 +314,41 @@ export class WsTcpGateway {
     let lastClientVer = 'web-0.3.0';
     let loginHealAttempted = false;
     let activeIsNewAccount = false;
+    let activeRoomId: string | null = null;
+    let activeMatchMode: CommonProto.MatchMode = CommonProto.MatchMode.MATCH_MODE_NORMAL;
+    let activeHeroId = 3;
+
+    const recordRoomMeta = (
+      roomId: string,
+      mode?: CommonProto.MatchMode,
+      heroEntries?: ReadonlyArray<{ playerId: string; heroId: number }>,
+    ) => {
+      if (!roomId) return;
+      const nowMs = Date.now();
+      if (this.roomMetaCache.size > 2000) {
+        const cutoff = nowMs - 3 * 60 * 60 * 1000;
+        for (const [k, v] of this.roomMetaCache) {
+          if (v.updatedAtMs < cutoff) this.roomMetaCache.delete(k);
+        }
+      }
+      const existing = this.roomMetaCache.get(roomId) ?? {
+        mode: mode ?? CommonProto.MatchMode.MATCH_MODE_NORMAL,
+        heroes: new Map<string, number>(),
+        updatedAtMs: nowMs,
+      };
+      if (mode !== undefined && mode !== CommonProto.MatchMode.MATCH_MODE_UNKNOWN) {
+        existing.mode = mode;
+      }
+      if (heroEntries) {
+        for (const entry of heroEntries) {
+          if (entry.playerId && entry.heroId > 0) {
+            existing.heroes.set(entry.playerId, entry.heroId);
+          }
+        }
+      }
+      existing.updatedAtMs = nowMs;
+      this.roomMetaCache.set(roomId, existing);
+    };
 
     const writeToTcp = (frame: Uint8Array): boolean => {
       if (!tcpConnected) {
@@ -449,6 +501,23 @@ export class WsTcpGateway {
                 // ignore nickname rewrite failure
               }
             } else if (decodedHeader.msgId === MsgId.S_GAME_START) {
+              try {
+                const packet = decodeServerPacket(frame);
+                if (packet.msgId === MsgId.S_GAME_START) {
+                  activeRoomId = packet.body.roomId || activeRoomId;
+                  recordRoomMeta(packet.body.roomId, undefined, packet.body.players);
+                  const cached = this.roomMetaCache.get(packet.body.roomId);
+                  if (cached) activeMatchMode = cached.mode;
+                  if (verifiedAuth) {
+                    const selfInit = packet.body.players.find(
+                      (p) => p.playerId === verifiedAuth.playerId,
+                    );
+                    if (selfInit && selfInit.heroId > 0) activeHeroId = selfInit.heroId;
+                  }
+                }
+              } catch {
+                // ignore game start meta parse failure
+              }
               if (verifiedAuth) {
                 this.friendRoomService?.clearPlayerRoomOnMatchStart(verifiedAuth.playerId);
                 this.presenceTracker.setScreen(verifiedAuth.playerId, 'battle');
@@ -456,8 +525,41 @@ export class WsTcpGateway {
             } else if (verifiedAuth && decodedHeader.msgId === MsgId.S_SERVER_MESSAGE) {
               try {
                 const packet = decodeServerPacket(frame);
-                if (packet.msgId === MsgId.S_SERVER_MESSAGE && packet.body.gameOver) {
-                  this.presenceTracker.setScreen(verifiedAuth.playerId, 'lobby');
+                if (packet.msgId === MsgId.S_SERVER_MESSAGE) {
+                  if (packet.body.stateSync) {
+                    if (packet.body.stateSync.roomId) {
+                      activeRoomId = packet.body.stateSync.roomId;
+                      const cached = this.roomMetaCache.get(packet.body.stateSync.roomId);
+                      if (cached) {
+                        activeMatchMode = cached.mode;
+                        const cachedHero = cached.heroes.get(verifiedAuth.playerId);
+                        if (cachedHero && cachedHero > 0) activeHeroId = cachedHero;
+                      }
+                    }
+                    const syncHeroId = packet.body.stateSync.self?.heroId;
+                    if (syncHeroId && syncHeroId > 0) {
+                      activeHeroId = syncHeroId;
+                    }
+                  }
+                  if (packet.body.settleDetail) {
+                    try {
+                      const cachedMeta = activeRoomId
+                        ? this.roomMetaCache.get(activeRoomId)
+                        : undefined;
+                      this.authService.recordMatchSettlement({
+                        playerId: verifiedAuth.playerId,
+                        roomId: activeRoomId || `match_${Date.now()}_${verifiedAuth.playerId}`,
+                        matchMode: cachedMeta?.mode ?? activeMatchMode,
+                        heroId: cachedMeta?.heroes.get(verifiedAuth.playerId) ?? activeHeroId,
+                        settleDetail: packet.body.settleDetail,
+                      });
+                    } catch (recordErr) {
+                      console.warn('[ws-gateway] failed to record match settlement:', recordErr);
+                    }
+                  }
+                  if (packet.body.gameOver) {
+                    this.presenceTracker.setScreen(verifiedAuth.playerId, 'lobby');
+                  }
                 }
               } catch {
                 // ignore presence state parse failure
@@ -466,6 +568,17 @@ export class WsTcpGateway {
               try {
                 const packet = decodeServerPacket(frame);
                 if (packet.msgId === MsgId.S_ROOM_STATE) {
+                  activeRoomId = packet.body.roomId || activeRoomId;
+                  if (packet.body.mode !== CommonProto.MatchMode.MATCH_MODE_UNKNOWN) {
+                    activeMatchMode = packet.body.mode;
+                  }
+                  recordRoomMeta(packet.body.roomId, packet.body.mode, packet.body.seats);
+                  if (verifiedAuth) {
+                    const selfSeat = packet.body.seats.find(
+                      (s) => s.playerId === verifiedAuth.playerId,
+                    );
+                    if (selfSeat && selfSeat.heroId > 0) activeHeroId = selfSeat.heroId;
+                  }
                   let changed = false;
                   for (const seat of packet.body.seats) {
                     const nick = this.authService.resolveNickname(seat.playerId);

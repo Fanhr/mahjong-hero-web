@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
 import { generateOpaqueToken } from '../auth/authCrypto.js';
+import { normalizeAvatarId } from '../auth/avatarCatalog.js';
 import { AuthError, type AuthService } from '../auth/authService.js';
 import type { PresenceTracker } from './presenceTracker.js';
 import type { SocialService } from './socialService.js';
@@ -8,6 +9,7 @@ export interface FriendRoomMemberSnapshot {
   playerId: string;
   nickname: string;
   studentCode: string;
+  avatarId: string;
   displayName: string;
   heroId: number;
   ready: boolean;
@@ -31,6 +33,7 @@ export interface FriendInviteItem {
   fromPlayerId: string;
   fromNickname: string;
   fromStudentCode: string;
+  fromAvatarId: string;
   fromDisplayName: string;
   toPlayerId: string;
   createdAtMs: number;
@@ -223,7 +226,8 @@ export class FriendRoomService {
         playerId: m.playerId,
         nickname,
         studentCode,
-        displayName: studentCode ? `${nickname}#${studentCode}` : nickname,
+        avatarId: normalizeAvatarId(user?.avatar_id),
+        displayName: nickname,
         heroId: m.heroId,
         ready: m.playerId === room.hostPlayerId ? true : m.ready,
         isHost: m.playerId === room.hostPlayerId,
@@ -251,7 +255,8 @@ export class FriendRoomService {
       fromPlayerId: fromUser.player_id,
       fromNickname: fromUser.nickname,
       fromStudentCode: fromUser.student_code,
-      fromDisplayName: `${fromUser.nickname}#${fromUser.student_code}`,
+      fromAvatarId: normalizeAvatarId(fromUser.avatar_id),
+      fromDisplayName: fromUser.nickname,
       toPlayerId: inv.toPlayerId,
       createdAtMs: inv.createdAtMs,
       expiresAtMs: inv.expiresAtMs,

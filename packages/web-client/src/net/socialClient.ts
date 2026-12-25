@@ -12,6 +12,7 @@ export interface FriendItem {
   playerId: string;
   nickname: string;
   studentCode: string;
+  avatarId?: string;
   displayName: string;
   status: PlayerPresenceStatus;
   friendRoomCode: string | null;
@@ -22,10 +23,12 @@ export interface FriendRequestItem {
   fromPlayerId: string;
   fromNickname: string;
   fromStudentCode: string;
+  fromAvatarId?: string;
   fromDisplayName: string;
   toPlayerId: string;
   toNickname: string;
   toStudentCode: string;
+  toAvatarId?: string;
   toDisplayName: string;
   status: string;
   createdAtMs: number;
@@ -35,6 +38,7 @@ export interface FriendRoomMember {
   playerId: string;
   nickname: string;
   studentCode: string;
+  avatarId?: string;
   displayName: string;
   heroId: number;
   ready: boolean;
@@ -58,6 +62,7 @@ export interface FriendInviteItem {
   fromPlayerId: string;
   fromNickname: string;
   fromStudentCode: string;
+  fromAvatarId?: string;
   fromDisplayName: string;
   toPlayerId: string;
   createdAtMs: number;
@@ -69,6 +74,7 @@ export interface SocialHeartbeatResponse {
   pendingFriendRequests: number;
   pendingInvites: FriendInviteItem[];
   currentFriendRoom: FriendRoomSnapshot | null;
+  unseenAvatarCount?: number;
 }
 
 export interface FriendsListResponse {

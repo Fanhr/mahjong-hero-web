@@ -5,14 +5,19 @@ set -euo pipefail
 # MahjongHero-Web GitHub Pages 前端发布脚本（gh-pages 分支）
 # 用法:
 #   bash deploy/publish-pages.sh
+# 必填环境变量:
+#   VITE_WS_URL=wss://game.example.com/ws
 # 可选环境变量:
 #   VITE_BASE_PATH=/mahjong-hero-web/
-#   VITE_WS_URL=wss://43.161.236.163.sslip.io/ws
 # ------------------------------------------------------------------------------
 
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 BASE_PATH="${VITE_BASE_PATH:-/mahjong-hero-web/}"
-WS_URL="${VITE_WS_URL:-wss://43.161.236.163.sslip.io/ws}"
+WS_URL="${VITE_WS_URL:-}"
+if [[ -z "${WS_URL}" ]]; then
+  echo "错误: 请先设置环境变量 VITE_WS_URL，例如: VITE_WS_URL=wss://game.example.com/ws npm run deploy:pages" >&2
+  exit 1
+fi
 REMOTE_URL="$(git -C "${ROOT_DIR}" remote get-url origin)"
 TMP_DIR="$(mktemp -d)"
 
@@ -38,7 +43,7 @@ touch "${TMP_DIR}/site/.nojekyll"
 
 cd "${TMP_DIR}/site"
 git init -b gh-pages
-git config user.name "$(git -C "${ROOT_DIR}" config user.name || echo 'Fanhr')"
+git config user.name "$(git -C "${ROOT_DIR}" config user.name || echo 'github-actions[bot]')"
 git config user.email "$(git -C "${ROOT_DIR}" config user.email || echo 'noreply@users.noreply.github.com')"
 git add -A
 git commit -m "deploy(pages): publish production frontend ($(git -C "${ROOT_DIR}" rev-parse --short HEAD))"

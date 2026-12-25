@@ -1,17 +1,21 @@
+import { useState } from 'react';
 import { Check, Sparkles } from 'lucide-react';
 import {
   GameActionProto,
   GameStateProto,
+  LoginProto,
   meldTypeName,
   tileKindFromId,
   tileName,
   tileNameFromKind,
 } from '@mahjong-web/shared';
 import { BATTLE_UI, getHeroSkillIcon } from '../assets/assetMap.js';
+import { GlossaryText } from '../components/GlossaryText.js';
 import { friendlyErrorCode, useGameStore } from '../store/gameStore.js';
 import {
   BATTLE_ACTION_BUTTON_TONES,
   BATTLE_TIER2_PILL,
+  BATTLE_TIER3_PANEL,
   type BattleActionTone,
 } from './battleTheme.js';
 import type { SkillCastRequest } from './InputCollectorModal.js';
@@ -128,9 +132,98 @@ export function BattleActionButton({
   );
 }
 
+interface HeroSkillActionButtonProps {
+  heroSkill: GameStateProto.UsableHeroSkill;
+  heroConfig?: LoginProto.HeroConfig;
+  disabled: boolean;
+  highlighted?: boolean;
+  showTutorialPointer?: boolean;
+  onClick: () => void;
+}
+
+function HeroSkillActionButton({
+  heroSkill,
+  heroConfig,
+  disabled,
+  highlighted = false,
+  showTutorialPointer = false,
+  onClick,
+}: HeroSkillActionButtonProps) {
+  const [hovered, setHovered] = useState(false);
+  const skillDef = heroConfig?.skills.find((s) => s.skillId === heroSkill.skillId);
+  const iconUrl = getHeroSkillIcon(heroSkill.skillId, heroSkill.usable);
+  const costLabel = formatHeroSkillCost(heroSkill);
+
+  return (
+    <div
+      className="relative"
+      onMouseEnter={() => setHovered(true)}
+      onMouseLeave={() => setHovered(false)}
+    >
+      <BattleActionButton
+        tone="skill"
+        size="pill"
+        label={heroSkill.name}
+        subLabel={costLabel}
+        iconUrl={iconUrl}
+        disabled={disabled}
+        highlighted={highlighted}
+        showTutorialPointer={showTutorialPointer}
+        title={
+          skillDef
+            ? undefined
+            : heroSkill.usable
+              ? `消耗 ${costLabel}`
+              : friendlyErrorCode(heroSkill.reason)
+        }
+        onClick={onClick}
+      />
+
+      {hovered && skillDef && (
+        <div className="pointer-events-auto absolute bottom-full right-0 z-50 pb-3">
+          <div className={`w-[320px] rounded-2xl p-3.5 text-left ${BATTLE_TIER3_PANEL}`}>
+            <div className="flex items-center gap-2.5">
+              {iconUrl ? (
+                <img
+                  src={iconUrl}
+                  alt={skillDef.name}
+                  className="h-10 w-10 shrink-0 rounded-lg border border-[#d4a55a]/55 bg-[#120d10] object-contain p-0.5 shadow"
+                />
+              ) : (
+                <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-lg bg-amber-500/20 text-amber-300">
+                  <Sparkles className="h-5 w-5" />
+                </span>
+              )}
+              <div className="min-w-0 flex-1">
+                <div className="flex items-center gap-2">
+                  <span className="truncate text-sm font-black text-white">{skillDef.name}</span>
+                  <span className="ml-auto shrink-0 rounded bg-amber-500/20 px-2 py-0.5 font-mono text-[11px] font-bold text-amber-200 ring-1 ring-amber-400/40">
+                    {costLabel}
+                  </span>
+                </div>
+              </div>
+            </div>
+            <p className="mt-2 text-xs leading-relaxed text-slate-100">
+              <GlossaryText text={skillDef.desc} excludeTerms={[skillDef.name]} />
+            </p>
+            {!heroSkill.usable && heroSkill.reason && (
+              <div className="mt-2 rounded-lg border border-rose-400/40 bg-rose-950/50 px-2.5 py-1 text-[11px] font-bold text-rose-200">
+                {friendlyErrorCode(heroSkill.reason)}
+              </div>
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
+
 interface BattleActionDockProps {
   stateSync: GameStateProto.StateSync;
+  heroConfig?: LoginProto.HeroConfig;
+  isTutorialMatch: boolean;
   tutorialGuide: TutorialStepGuide | null;
+  actionLocked?: boolean;
   edgeInset: number;
   isTargeting: boolean;
   autoSkipPending: boolean;
@@ -148,7 +241,10 @@ interface BattleActionDockProps {
  */
 export function BattleActionDock({
   stateSync,
+  heroConfig,
+  isTutorialMatch,
   tutorialGuide,
+  actionLocked = false,
   edgeInset,
   isTargeting,
   autoSkipPending,
@@ -178,15 +274,16 @@ export function BattleActionDock({
             tone="win"
             size="primary"
             label="自摸"
+            disabled={actionLocked || (isTutorialMatch && !guideTsumo)}
             highlighted={guideTsumo}
-            showTutorialPointer={guideTsumo}
+            showTutorialPointer={guideTsumo && !actionLocked}
             onClick={() => declareTsumo(true)}
           />
           <BattleActionButton
             tone="pass"
             size="compact"
             label="跳过"
-            disabled={guideTsumo}
+            disabled={actionLocked || isTutorialMatch}
             onClick={() => declareTsumo(false)}
           />
         </div>
@@ -224,9 +321,9 @@ export function BattleActionDock({
               tone="win"
               size="primary"
               label="荣和"
-              disabled={guidePass}
+              disabled={actionLocked || (isTutorialMatch && !guideRon)}
               highlighted={guideRon}
-              showTutorialPointer={guideRon}
+              showTutorialPointer={guideRon && !actionLocked}
               onClick={() => respondMeld(RT.RESPOND_RON)}
             />
           )}
@@ -234,15 +331,11 @@ export function BattleActionDock({
           {opt.usableHeroSkills
             .filter((s) => s.usable)
             .map((hs) => (
-              <BattleActionButton
+              <HeroSkillActionButton
                 key={hs.skillId}
-                tone="skill"
-                size="pill"
-                label={hs.name}
-                subLabel={formatHeroSkillCost(hs)}
-                iconUrl={getHeroSkillIcon(hs.skillId, hs.usable)}
-                disabled={guideRon || guidePass}
-                title={`消耗 ${formatHeroSkillCost(hs)}`}
+                heroSkill={hs}
+                heroConfig={heroConfig}
+                disabled={actionLocked || isTutorialMatch}
                 onClick={() => onCastHeroSkill({ kind: 'hero', heroSkill: hs })}
               />
             ))}
@@ -251,7 +344,7 @@ export function BattleActionDock({
             <BattleActionButton
               tone="kan"
               label="杠"
-              disabled={guideRon || guidePass}
+              disabled={actionLocked || isTutorialMatch}
               onClick={() => respondMeld(RT.RESPOND_KAN)}
             />
           )}
@@ -260,7 +353,7 @@ export function BattleActionDock({
             <BattleActionButton
               tone="pon"
               label="碰"
-              disabled={guideRon || guidePass}
+              disabled={actionLocked || isTutorialMatch}
               onClick={() => respondMeld(RT.RESPOND_PON)}
             />
           )}
@@ -275,7 +368,7 @@ export function BattleActionDock({
                 tone="chi"
                 label="吃"
                 subLabel={names}
-                disabled={guideRon || guidePass}
+                disabled={actionLocked || isTutorialMatch}
                 onClick={() => respondMeld(RT.RESPOND_CHI, chi.tileIds)}
               />
             );
@@ -285,9 +378,9 @@ export function BattleActionDock({
             tone="pass"
             size="compact"
             label="过"
-            disabled={guideRon}
+            disabled={actionLocked || (isTutorialMatch && !guidePass)}
             highlighted={guidePass}
-            showTutorialPointer={guidePass}
+            showTutorialPointer={guidePass && !actionLocked}
             onClick={() => respondMeld(RT.RESPOND_PASS)}
           />
         </div>
@@ -303,21 +396,13 @@ export function BattleActionDock({
       <div style={{ right: `${edgeInset}px` }} className={wrapClass}>
         <div className="pointer-events-auto flex items-center justify-end gap-3">
           {pending.usableHeroSkills.map((hs) => (
-            <BattleActionButton
+            <HeroSkillActionButton
               key={hs.skillId}
-              tone="skill"
-              size="pill"
-              label={hs.name}
-              subLabel={formatHeroSkillCost(hs)}
-              iconUrl={getHeroSkillIcon(hs.skillId, hs.usable)}
-              disabled={!hs.usable || guideSkip}
+              heroSkill={hs}
+              heroConfig={heroConfig}
+              disabled={actionLocked || !hs.usable || (isTutorialMatch && !guideActivate)}
               highlighted={guideActivate && hs.usable}
-              showTutorialPointer={guideActivate && hs.usable}
-              title={
-                hs.usable
-                  ? `消耗 ${formatHeroSkillCost(hs)}`
-                  : friendlyErrorCode(hs.reason)
-              }
+              showTutorialPointer={guideActivate && hs.usable && !actionLocked}
               onClick={() => onCastHeroSkill({ kind: 'hero', heroSkill: hs })}
             />
           ))}
@@ -325,9 +410,9 @@ export function BattleActionDock({
             tone="pass"
             size="compact"
             label="跳过"
-            disabled={guideActivate}
+            disabled={actionLocked || (isTutorialMatch && !guideSkip)}
             highlighted={guideSkip}
-            showTutorialPointer={guideSkip}
+            showTutorialPointer={guideSkip && !actionLocked}
             onClick={() => endSkillPhase()}
           />
         </div>
@@ -338,7 +423,7 @@ export function BattleActionDock({
   // 4. 技能阶段（英雄主动技如炼金 / 立直 / 回购 + 结束技能）
   if (kind === GameStateProto.PendingAction_Kind.PENDING_SKILL) {
     const guideEndSkill = tutorialGuide?.actionKind === 'end_skill_phase';
-    const lockEndSkill = tutorialGuide?.actionKind === 'cast_reserve_card';
+    const lockEndSkill = actionLocked || (isTutorialMatch && !guideEndSkill);
     return (
       <div style={{ right: `${edgeInset}px` }} className={wrapClass}>
         {autoSkipPending && (
@@ -351,21 +436,13 @@ export function BattleActionDock({
         )}
         <div className="pointer-events-auto flex flex-wrap items-center justify-end gap-3">
           {(pending.usableHeroSkills ?? []).map((hs) => {
-            const lockedByTutorial = Boolean(tutorialGuide);
+            const lockedByTutorial = isTutorialMatch;
             return (
-              <BattleActionButton
+              <HeroSkillActionButton
                 key={hs.skillId}
-                tone="skill"
-                size="pill"
-                label={hs.name}
-                subLabel={formatHeroSkillCost(hs)}
-                iconUrl={getHeroSkillIcon(hs.skillId, hs.usable)}
-                disabled={!hs.usable || lockedByTutorial}
-                title={
-                  hs.usable
-                    ? `消耗 ${formatHeroSkillCost(hs)}`
-                    : friendlyErrorCode(hs.reason)
-                }
+                heroSkill={hs}
+                heroConfig={heroConfig}
+                disabled={actionLocked || !hs.usable || lockedByTutorial}
                 onClick={() => onCastHeroSkill({ kind: 'hero', heroSkill: hs })}
               />
             );
@@ -378,7 +455,7 @@ export function BattleActionDock({
             leadingIcon={<Check className="h-5 w-5 text-emerald-100" />}
             disabled={lockEndSkill}
             highlighted={guideEndSkill}
-            showTutorialPointer={guideEndSkill}
+            showTutorialPointer={guideEndSkill && !actionLocked}
             onClick={onManualEndSkillPhase}
           />
         </div>
@@ -401,8 +478,9 @@ export function BattleActionDock({
               tone="kan"
               label={meldTypeName(opt.kanType)}
               subLabel={tileNameFromKind(opt.kindIndex)}
+              disabled={actionLocked || (isTutorialMatch && !guideSelfKan)}
               highlighted={guideSelfKan}
-              showTutorialPointer={guideSelfKan}
+              showTutorialPointer={guideSelfKan && !actionLocked}
               onClick={() => selfKan(opt.kanType, opt.tileIds)}
             />
           ))}

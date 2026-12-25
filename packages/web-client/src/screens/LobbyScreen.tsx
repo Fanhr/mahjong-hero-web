@@ -6,6 +6,7 @@ import {
   KeyRound,
   LogOut,
   MapPin,
+  Megaphone,
   RotateCcw,
   ShieldAlert,
   Sparkles,
@@ -30,14 +31,19 @@ import { sfx } from '../audio/sfxManager.js';
 import { resolveSchoolKey, SCHOOL_CARD_THEMES, SCHOOL_ORDER } from '../battle/skillCardTemplate.js';
 import { SkillCardView } from '../battle/SkillCardView.js';
 import { AccountModal } from '../components/AccountModal.js';
+import { AnnouncementModal } from '../components/AnnouncementModal.js';
 import { AudioControlButton } from '../components/AudioControlButton.js';
 import { BattleRulesModal } from '../components/BattleRulesModal.js';
 import { FriendInvitePopup } from '../components/FriendInvitePopup.js';
 import { FriendRoomModal } from '../components/FriendRoomModal.js';
 import { FriendsModal } from '../components/FriendsModal.js';
+import { GlossaryTerm, GlossaryText } from '../components/GlossaryText.js';
 import { MatchPrepOverlay } from '../components/MatchPrepOverlay.js';
+import { PersonalProfileModal } from '../components/PersonalProfileModal.js';
+import { PlayerAvatar } from '../components/PlayerAvatar.js';
 import { IS_DEV_TOOLS_ENABLED } from '../config/env.js';
 import { getHeroLore } from '../data/heroLore.js';
+import { CARD_EXTRA_NOTES, CARD_SYSTEM_RULES, STATUS_CODEX_LIST } from '../data/rulesCodex.js';
 import { MENU_STAGE_PROFILE } from '../layout/stageLayout.js';
 import { StageViewport } from '../layout/StageViewport.js';
 import {
@@ -48,7 +54,7 @@ import {
 } from '../styles/p5Theme.js';
 import { useGameStore } from '../store/gameStore.js';
 
-type LobbyModal = null | 'archives' | 'cards' | 'rules' | 'account' | 'friends';
+type LobbyModal = null | 'profile' | 'archives' | 'cards' | 'rules' | 'account' | 'friends';
 
 /**
  * 1:1 还原原 KPL 客户端 Persona 潮酷漫画风主大厅：
@@ -56,7 +62,19 @@ type LobbyModal = null | 'archives' | 'cards' | 'rules' | 'account' | 'friends';
  * - 左右两侧全部 8 个漫画按钮按原图统一 0.60× 等比缩放，中文字号完全一致
  * - 档案牌、中央人物舞台与所有二级弹窗均采用严格固定标准尺寸，切换伙伴/标签页零抖动
  */
-export function LobbyScreen() {
+interface LobbyScreenProps {
+  announcementOpen?: boolean;
+  announcementUnread?: boolean;
+  onOpenAnnouncement?: () => void;
+  onCloseAnnouncement?: (suppressCurrentVersion: boolean) => void;
+}
+
+export function LobbyScreen({
+  announcementOpen = false,
+  announcementUnread = false,
+  onOpenAnnouncement,
+  onCloseAnnouncement,
+}: LobbyScreenProps) {
   const {
     account,
     authProfile,
@@ -72,6 +90,7 @@ export function LobbyScreen() {
     resumableRoomId,
     lastError,
     onlineCount,
+    unseenAvatarCount,
     pendingFriendRequests,
     currentFriendRoom,
     friendRoomModalOpen,
@@ -83,11 +102,13 @@ export function LobbyScreen() {
     disconnect,
     setDevDrawerOpen,
     setFriendRoomModalOpen,
+    startOnboardingReview,
   } = useGameStore();
 
   const [activeModal, setActiveModal] = useState<LobbyModal>(null);
   const [matchPrepOpen, setMatchPrepOpen] = useState(false);
   const [codexHeroId, setCodexHeroId] = useState<number>(lobbyHeroId);
+  const [codexCardsTab, setCodexCardsTab] = useState<'gallery' | 'rules'>('gallery');
   const [codexSchoolFilter, setCodexSchoolFilter] = useState<'all' | SkillCardSchoolKey>('all');
   const [zoomedCodexCardId, setZoomedCodexCardId] = useState<number | null>(null);
   const [toastText, setToastText] = useState<string | null>(null);
@@ -185,13 +206,13 @@ export function LobbyScreen() {
 
       {/* ============ 顶部固定尺寸玩家档案牌 & 右上资源栏 ============ */}
       <header className="relative z-30 flex items-start justify-between gap-3 px-7 pt-3.5">
-        {/* 左上：严格固定宽高的斜切玩家档案框（SVG 完整描边防 clipPath 裁掉右侧斜线） */}
+        {/* 左上：严格固定宽高的斜切玩家个人名片 */}
         <div
           onClick={() => {
             sfx.play('click', 0.7);
-            openArchivesModal();
+            setActiveModal('profile');
           }}
-          title="点击打开伙伴档案，查看角色物语或切换大厅看板娘"
+          title="打开个人主页"
           className="group relative h-[92px] w-[340px] shrink-0 cursor-pointer transition hover:-translate-y-0.5"
           style={{ filter: 'drop-shadow(6px 6px 0 rgba(0,0,0,0.85))' }}
         >
@@ -199,12 +220,16 @@ export function LobbyScreen() {
             className="flex h-full w-full items-center gap-3.5 bg-zinc-950/90 px-3.5 py-2 backdrop-blur-md"
             style={{ clipPath: 'polygon(0 0, 100% 0, 95% 100%, 0 100%)' }}
           >
-            <div className="relative h-[72px] w-[72px] shrink-0 overflow-hidden rounded-lg border-2 border-rose-400/80 bg-zinc-900">
-              <img
-                src={lobbyHeroArt.avatar}
-                alt={lobbyHero?.name ?? '头像'}
-                className="h-full w-full object-cover"
+            <div className="relative h-[72px] w-[72px] shrink-0">
+              <PlayerAvatar
+                avatarId={authProfile?.avatarId}
+                fallbackHeroId={lobbyHero?.heroId ?? 3}
+                alt={account?.nickname || '玩家头像'}
+                className="h-full w-full rounded-lg border-2 border-rose-400/80"
               />
+              {unseenAvatarCount > 0 && (
+                <span className="absolute -right-1 -top-1 h-3.5 w-3.5 rounded-full border-2 border-[#0c080c] bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.9)]" />
+              )}
             </div>
             <div className="min-w-0 flex-1 pr-3">
               <div className="flex items-center gap-2">
@@ -212,16 +237,13 @@ export function LobbyScreen() {
                   {account?.nickname || account?.playerId}
                 </span>
                 {authProfile?.studentCode && (
-                  <span className="shrink-0 font-mono text-[11px] font-bold text-amber-300/90">
-                    #{authProfile.studentCode}
+                  <span className="shrink-0 rounded bg-amber-500/20 px-1.5 py-0.5 font-mono text-[11px] font-black text-amber-200">
+                    UID {authProfile.studentCode}
                   </span>
                 )}
-                <span className="shrink-0 rounded bg-rose-600/85 px-1.5 py-0.5 text-xs font-black text-white">
-                  {lobbyHero?.name ?? '咯哒'}
-                </span>
               </div>
               <div className="mt-0.5 flex items-center justify-between text-sm text-slate-200">
-                <span className="truncate">旁听生 · {lobbyHeroLore.academyName}</span>
+                <span className="truncate">个人主页</span>
                 <span className="shrink-0 font-mono font-bold text-rose-400">
                   {rankScoreNum}/1000
                 </span>
@@ -281,6 +303,20 @@ export function LobbyScreen() {
           </span>
 
           <AudioControlButton size="compact" />
+
+          {onOpenAnnouncement && (
+            <button
+              type="button"
+              onClick={onOpenAnnouncement}
+              className="relative inline-flex h-[32px] items-center gap-1.5 rounded-full border border-zinc-700 bg-zinc-900 px-3 text-xs font-bold leading-none text-slate-300 transition hover:border-amber-400 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-amber-400/70"
+            >
+              <Megaphone className="h-3.5 w-3.5 shrink-0 text-amber-300" />
+              公告
+              {announcementUnread && (
+                <span className="absolute -right-0.5 -top-0.5 h-2.5 w-2.5 animate-pulse rounded-full bg-rose-500 ring-2 ring-zinc-950" />
+              )}
+            </button>
+          )}
 
           <button
             type="button"
@@ -365,9 +401,9 @@ export function LobbyScreen() {
             disabled={matching}
             onClick={() => {
               sfx.play('button', 0.9);
-              joinMatch(CommonProto.MatchMode.MATCH_MODE_TUTORIAL, 3);
+              startOnboardingReview();
             }}
-            title="开启咯哒 6 回合新手实战教学局"
+            title="重温学院入学剧情与新手实战教学"
             className="group relative transition duration-150 hover:translate-x-2 hover:scale-[1.03] disabled:opacity-50"
           >
             <img
@@ -472,7 +508,7 @@ export function LobbyScreen() {
         </nav>
       </main>
 
-      {/* ============ 底部：左下友人赛（敬请期待） | 中央留白完整展示看板娘 | 右下开始游戏·段位赛 ============ */}
+      {/* ============ 底部：左下友人赛 | 中央留白完整展示看板娘 | 右下开始游戏·段位赛 ============ */}
       <footer className="relative z-20 flex items-end justify-between gap-4 px-7 pb-4">
         {/* 左下：友人赛 */}
         <button
@@ -761,7 +797,7 @@ export function LobbyScreen() {
                         <span>基础血量 {formatX10(codexHero.hpMaxX10)}</span>
                         <span>·</span>
                         <span>
-                          初始雀灵 {codexHero.apInit} · 上限 {codexHero.apMax}
+                          初始<GlossaryTerm term="雀灵">雀灵</GlossaryTerm> {codexHero.apInit} · 上限 {codexHero.apMax}
                         </span>
                         <span>·</span>
                         <span className="inline-flex items-center gap-1 font-sans text-slate-300">
@@ -839,7 +875,9 @@ export function LobbyScreen() {
                                 {skillBadge}
                               </span>
                             </div>
-                            <p className="mt-1.5 text-sm leading-relaxed text-slate-200">{sk.desc}</p>
+                            <p className="mt-1.5 text-sm leading-relaxed text-slate-200">
+                              <GlossaryText text={sk.desc} excludeTerms={[sk.name]} />
+                            </p>
                           </div>
                         </div>
                       );
@@ -852,7 +890,7 @@ export function LobbyScreen() {
         );
       })()}
 
-      {/* ============ 雀卡档案弹窗（拉宽至 1180×660px，4 区卡面 + 流派筛选） ============ */}
+      {/* ============ 雀卡档案弹窗（图鉴 + 详尽规则与词条双标签页） ============ */}
       {activeModal === 'cards' && (() => {
         const filteredCards =
           codexSchoolFilter === 'all'
@@ -860,33 +898,43 @@ export function LobbyScreen() {
             : serverCards.filter((c) => resolveSchoolKey(c.category, c.id) === codexSchoolFilter);
         const zoomedCard =
           zoomedCodexCardId !== null ? serverCards.find((c) => c.id === zoomedCodexCardId) ?? null : null;
+        const zoomedNote = zoomedCard ? CARD_EXTRA_NOTES[zoomedCard.id] : undefined;
+        const zoomedSchoolTheme = zoomedCard
+          ? SCHOOL_CARD_THEMES[resolveSchoolKey(zoomedCard.category, zoomedCard.id)]
+          : null;
 
         return (
           <div className={`${MENU_SCRIM_MODAL} z-50`}>
-            <div className={`flex h-[660px] w-[1180px] flex-col overflow-hidden ${P5_PANEL_FRAME}`}>
+            <div className={`flex h-[660px] w-[1180px] max-w-[96%] flex-col overflow-hidden ${P5_PANEL_FRAME}`}>
               {/* 顶部标题 + 图例 */}
               <div className={`flex shrink-0 flex-wrap items-center justify-between gap-2 px-6 py-3.5 ${P5_HEADER_STRIP}`}>
                 <div className="flex flex-wrap items-center gap-3">
                   <span className="text-lg font-black italic text-white">
                     雀卡档案（共 {serverCards.length} 张）
                   </span>
-                  <div className="flex flex-wrap items-center gap-2 rounded-full border border-zinc-700/80 bg-zinc-900/90 px-3.5 py-1 text-xs font-bold text-slate-200">
-                    <span className="inline-flex items-center gap-1">
-                      <Crosshair className="h-3 w-3 text-rose-300" />
-                      <span className="font-mono text-white">AP</span> 消耗
-                    </span>
-                    <span className="text-zinc-600">|</span>
-                    <span className="inline-flex items-center gap-1">
-                      <Clock className="h-3 w-3 text-amber-300" />
-                      <Zap className="h-3 w-3 fill-amber-300 text-amber-300" /> 即时生效
-                    </span>
-                    <span className="text-zinc-600">|</span>
-                    <span className="inline-flex items-center gap-1">
-                      <Clock className="h-3 w-3 text-sky-300" />
-                      <span className="font-mono text-amber-100">N</span> 持续回合
-                    </span>
-                    <span className="text-zinc-600">|</span>
-                    <span className="text-slate-400">点击任意卡牌可放大检视</span>
+                  <div className="flex items-center gap-1.5 rounded-full border border-white/30 bg-black/40 p-1">
+                    <button
+                      type="button"
+                      onClick={() => setCodexCardsTab('gallery')}
+                      className={`rounded-full px-3.5 py-1 text-xs font-black transition ${
+                        codexCardsTab === 'gallery'
+                          ? 'bg-amber-400 text-[#0d0a0d]'
+                          : 'text-slate-200 hover:text-white'
+                      }`}
+                    >
+                      全 20 张雀卡图鉴
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() => setCodexCardsTab('rules')}
+                      className={`rounded-full px-3.5 py-1 text-xs font-black transition ${
+                        codexCardsTab === 'rules'
+                          ? 'bg-amber-400 text-[#0d0a0d]'
+                          : 'text-slate-200 hover:text-white'
+                      }`}
+                    >
+                      雀卡规则与词条详解
+                    </button>
                   </div>
                 </div>
                 <button
@@ -895,98 +943,295 @@ export function LobbyScreen() {
                     setZoomedCodexCardId(null);
                     setActiveModal(null);
                   }}
-                  className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-400 hover:bg-zinc-800 hover:text-white"
+                  className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-300 hover:bg-black/40 hover:text-white"
                 >
                   <X className="h-5 w-5" />
                 </button>
               </div>
 
-              {/* 流派筛选栏 */}
-              <div className="flex shrink-0 flex-wrap items-center gap-2 border-b border-zinc-800/80 bg-zinc-950/80 px-5 py-2.5">
-                <button
-                  type="button"
-                  onClick={() => setCodexSchoolFilter('all')}
-                  className={`rounded-full border px-4 py-1.5 text-sm font-black transition ${
-                    codexSchoolFilter === 'all'
-                      ? 'border-amber-300 bg-amber-500/20 text-amber-100'
-                      : 'border-zinc-700 bg-zinc-900 text-slate-400 hover:border-zinc-500 hover:text-white'
-                  }`}
-                >
-                  全部 ({serverCards.length})
-                </button>
-                {SCHOOL_ORDER.map((schoolKey) => {
-                  const theme = SCHOOL_CARD_THEMES[schoolKey];
-                  const count = serverCards.filter((c) => resolveSchoolKey(c.category, c.id) === schoolKey).length;
-                  const active = codexSchoolFilter === schoolKey;
-                  return (
-                    <button
-                      key={schoolKey}
-                      type="button"
-                      onClick={() => setCodexSchoolFilter(schoolKey)}
-                      className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-1.5 text-sm font-black transition ${
-                        active
-                          ? theme.chipActiveClass
-                          : 'border-zinc-700 bg-zinc-900 text-slate-400 hover:border-zinc-500 hover:text-white'
-                      }`}
-                    >
-                      <span
-                        className="h-2 w-2 rounded-full"
-                        style={{ backgroundColor: theme.accentColor }}
-                      />
-                      {theme.label} ({count})
-                    </button>
-                  );
-                })}
-              </div>
+              {codexCardsTab === 'gallery' ? (
+                <>
+                  {/* 流派筛选栏 + 图例 */}
+                  <div className="flex shrink-0 flex-wrap items-center justify-between gap-2 border-b border-zinc-800/80 bg-zinc-950/80 px-5 py-2.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <button
+                        type="button"
+                        onClick={() => setCodexSchoolFilter('all')}
+                        className={`rounded-full border px-4 py-1.5 text-sm font-black transition ${
+                          codexSchoolFilter === 'all'
+                            ? 'border-amber-300 bg-amber-500/20 text-amber-100'
+                            : 'border-zinc-700 bg-zinc-900 text-slate-400 hover:border-zinc-500 hover:text-white'
+                        }`}
+                      >
+                        全部 ({serverCards.length})
+                      </button>
+                      {SCHOOL_ORDER.map((schoolKey) => {
+                        const theme = SCHOOL_CARD_THEMES[schoolKey];
+                        const count = serverCards.filter((c) => resolveSchoolKey(c.category, c.id) === schoolKey).length;
+                        const active = codexSchoolFilter === schoolKey;
+                        return (
+                          <button
+                            key={schoolKey}
+                            type="button"
+                            onClick={() => setCodexSchoolFilter(schoolKey)}
+                            className={`inline-flex items-center gap-1.5 rounded-full border px-4 py-1.5 text-sm font-black transition ${
+                              active
+                                ? theme.chipActiveClass
+                                : 'border-zinc-700 bg-zinc-900 text-slate-400 hover:border-zinc-500 hover:text-white'
+                            }`}
+                          >
+                            <span
+                              className="h-2 w-2 rounded-full"
+                              style={{ backgroundColor: theme.accentColor }}
+                            />
+                            {theme.label} ({count})
+                          </button>
+                        );
+                      })}
+                    </div>
 
-              {/* 统一规范卡面网格 */}
-              <div className="grid flex-1 grid-cols-4 place-items-center content-start gap-4 overflow-y-auto p-5">
-                {filteredCards.map((c) => (
-                  <button
-                    key={c.id}
-                    type="button"
-                    onClick={() => {
-                      sfx.play('click', 0.65);
-                      setZoomedCodexCardId(c.id);
-                    }}
-                    className="rounded-[12px] transition-transform duration-200 hover:-translate-y-1.5 hover:scale-[1.03] focus:outline-none"
-                  >
-                    <SkillCardView card={c} cardId={c.id} size="md" />
-                  </button>
-                ))}
-              </div>
+                    <div className="flex flex-wrap items-center gap-2 rounded-full border border-zinc-700/80 bg-zinc-900/90 px-3 py-1 text-[11px] font-bold text-slate-200">
+                      <span className="inline-flex items-center gap-1">
+                        <Crosshair className="h-3 w-3 text-rose-300" />
+                        AP 消耗
+                      </span>
+                      <span className="text-zinc-600">|</span>
+                      <span className="inline-flex items-center gap-1">
+                        <Clock className="h-3 w-3 text-amber-300" />
+                        <Zap className="h-3 w-3 fill-amber-300 text-amber-300" /> 即时
+                      </span>
+                      <span className="text-zinc-600">|</span>
+                      <span className="inline-flex items-center gap-1">
+                        <Clock className="h-3 w-3 text-sky-300" /> N 持续回合
+                      </span>
+                      <span className="text-zinc-600">|</span>
+                      <span className="text-slate-400">点击卡牌查看详情</span>
+                    </div>
+                  </div>
+
+                  {/* 统一规范卡面网格 */}
+                  <div className="grid flex-1 grid-cols-4 place-items-center content-start gap-4 overflow-y-auto p-5">
+                    {filteredCards.map((c) => (
+                      <button
+                        key={c.id}
+                        type="button"
+                        onClick={() => {
+                          sfx.play('click', 0.65);
+                          setZoomedCodexCardId(c.id);
+                        }}
+                        className="rounded-[12px] transition-transform duration-200 hover:-translate-y-1.5 hover:scale-[1.03] focus:outline-none"
+                      >
+                        <SkillCardView card={c} cardId={c.id} size="md" />
+                      </button>
+                    ))}
+                  </div>
+                </>
+              ) : (
+                <div className="flex-1 space-y-5 overflow-y-auto p-5">
+                  <div className="grid grid-cols-3 gap-3.5">
+                    {CARD_SYSTEM_RULES.map((rule) => (
+                      <div
+                        key={rule.title}
+                        className="rounded-2xl border border-zinc-700/80 bg-zinc-900/90 p-4 space-y-1.5"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="text-sm font-black text-white">{rule.title}</span>
+                          <span className="shrink-0 rounded-full bg-amber-500/20 px-2 py-0.5 text-[10px] font-black text-amber-200">
+                            {rule.badge}
+                          </span>
+                        </div>
+                        <p className="text-xs leading-relaxed text-slate-300">
+                          <GlossaryText text={rule.desc} />
+                        </p>
+                      </div>
+                    ))}
+                  </div>
+
+                  <div className="rounded-2xl border border-zinc-700/80 bg-zinc-900/90 p-4 space-y-2.5">
+                    <h4 className="text-sm font-black text-amber-300">五大流派定位</h4>
+                    <div className="grid grid-cols-5 gap-3 text-xs">
+                      {[
+                        { name: '谋系', color: 'text-violet-300', desc: '换牌、重开、控牌山，主动重塑手牌结构。' },
+                        { name: '战系', color: 'text-rose-300', desc: '禁锢、验牌、增伤，强力打压对手节奏。' },
+                        { name: '御系', color: 'text-sky-300', desc: '净化、保镖、护盾与移伤，稳健化解危机。' },
+                        { name: '运系', color: 'text-amber-300', desc: '金身免伤、弃牌回购与额外摸切，抢占先机。' },
+                        { name: '生系', color: 'text-emerald-300', desc: '多维度回血、愈生与绝境翻盘，拉满续航。' },
+                      ].map((cat) => (
+                        <div key={cat.name} className="rounded-xl border border-zinc-700/80 bg-zinc-950/90 p-3">
+                          <div className={`font-black ${cat.color}`}>{cat.name}</div>
+                          <p className="mt-1 leading-relaxed text-slate-300">
+                            <GlossaryText text={cat.desc} />
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+
+                  <div className="rounded-2xl border border-zinc-700/80 bg-zinc-900/90 p-4 space-y-2.5">
+                    <div className="flex items-center justify-between">
+                      <h4 className="text-sm font-black text-emerald-300">关联状态词条速查</h4>
+                      <span className="text-xs text-slate-400">红色标记为负面状态</span>
+                    </div>
+                    <div className="grid grid-cols-3 gap-2.5">
+                      {STATUS_CODEX_LIST.map((st) => (
+                        <div
+                          key={st.name}
+                          className={`rounded-xl border p-2.5 text-xs ${
+                            st.isPurifiableNegative
+                              ? 'border-rose-400/50 bg-rose-950/30'
+                              : 'border-zinc-700/80 bg-zinc-950/90'
+                          }`}
+                        >
+                          <div className="flex items-center gap-1.5">
+                            <span className="font-black text-white">
+                              <GlossaryTerm term={st.name}>{st.name}</GlossaryTerm>
+                            </span>
+                            <span
+                              className={`rounded px-1.5 py-0.5 text-[10px] font-bold ${
+                                st.isPurifiableNegative
+                                  ? 'bg-rose-500/25 text-rose-200'
+                                  : st.visibilityNote === '暗置'
+                                    ? 'bg-amber-500/20 text-amber-200'
+                                    : 'bg-sky-500/20 text-sky-200'
+                              }`}
+                            >
+                              {st.isPurifiableNegative ? '负面' : st.visibilityNote}
+                            </span>
+                          </div>
+                          <p className="mt-1 leading-relaxed text-slate-300">
+                            <GlossaryText text={st.desc} excludeTerms={[st.name]} />
+                          </p>
+                        </div>
+                      ))}
+                    </div>
+                  </div>
+                </div>
+              )}
             </div>
 
-            {/* 点击放大检视浮层 */}
+            {/* 点击放大检视浮层（双栏卡面 + 完整数值与实战提示） */}
             {zoomedCard && (
               <div
                 className="absolute inset-0 z-[60] flex items-center justify-center bg-black/80 p-4 backdrop-blur-md"
                 onClick={() => setZoomedCodexCardId(null)}
               >
                 <div
-                  className="relative flex flex-col items-center gap-3 rounded-2xl border-2 border-amber-300/75 bg-slate-950/95 p-5 shadow-[0_28px_80px_rgba(0,0,0,0.95)]"
+                  className="relative flex w-[720px] max-w-[95%] items-stretch gap-6 rounded-2xl border-2 border-amber-300/75 bg-slate-950/95 p-6 shadow-[0_28px_80px_rgba(0,0,0,0.95)]"
                   onClick={(e) => e.stopPropagation()}
                 >
                   <button
                     type="button"
                     onClick={() => setZoomedCodexCardId(null)}
-                    className="absolute right-3 top-3 inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white"
+                    className="absolute right-3 top-3 inline-flex h-9 w-9 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white"
                   >
                     <X className="h-5 w-5" />
                   </button>
-                  <div className="text-sm font-black text-amber-200">
-                    {zoomedCard.name}
-                  </div>
-                  <div className="scale-110 py-2">
+
+                  <div className="flex shrink-0 items-center justify-center">
                     <SkillCardView card={zoomedCard} cardId={zoomedCard.id} size="lg" />
                   </div>
-                  <div className="text-[11px] text-slate-400">点击外部空白处关闭预览</div>
+
+                  <div className="flex min-w-0 flex-1 flex-col justify-between pr-6">
+                    <div className="space-y-3">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <h4 className="text-2xl font-black text-white">{zoomedCard.name}</h4>
+                        {zoomedSchoolTheme && (
+                          <span className={`rounded-full border px-2.5 py-0.5 text-xs font-black ${zoomedSchoolTheme.chipActiveClass}`}>
+                            {zoomedSchoolTheme.label}系
+                          </span>
+                        )}
+                      </div>
+
+                      <div className="grid grid-cols-2 gap-2 text-xs">
+                        <div className="rounded-lg border border-zinc-800 bg-zinc-900/90 px-3 py-2">
+                          <div className="text-slate-400">
+                            <GlossaryTerm term="雀灵">雀灵</GlossaryTerm>消耗
+                          </div>
+                          <div className="mt-0.5 font-mono text-sm font-black text-amber-300">
+                            {zoomedCard.apCost} <GlossaryTerm term="AP">AP</GlossaryTerm>
+                          </div>
+                        </div>
+                        <div className="rounded-lg border border-zinc-800 bg-zinc-900/90 px-3 py-2">
+                          <div className="text-slate-400">施放时机</div>
+                          <div className="mt-0.5 text-sm font-black text-white">
+                            <GlossaryTerm term="技能阶段">技能阶段</GlossaryTerm>
+                          </div>
+                        </div>
+                        <div className="rounded-lg border border-zinc-800 bg-zinc-900/90 px-3 py-2">
+                          <div className="text-slate-400">持续时间</div>
+                          <div className="mt-0.5 text-sm font-black text-emerald-300">
+                            {zoomedCard.duration > 0 ? (
+                              `持续 ${zoomedCard.duration} 回合`
+                            ) : zoomedCard.trigger === 5 ? (
+                              <GlossaryText text="下次摸牌触发" />
+                            ) : (
+                              '即时生效'
+                            )}
+                          </div>
+                        </div>
+                        <div className="rounded-lg border border-zinc-800 bg-zinc-900/90 px-3 py-2">
+                          <div className="text-slate-400">可见性</div>
+                          <div
+                            className={`mt-0.5 text-sm font-black ${
+                              zoomedNote?.visibility === '暗置触发'
+                                ? 'text-amber-200'
+                                : 'text-sky-200'
+                            }`}
+                          >
+                            <GlossaryText text={zoomedNote?.visibility ?? '公开生效'} />
+                          </div>
+                        </div>
+                        <div className="rounded-lg border border-zinc-800 bg-zinc-900/90 px-3 py-2">
+                          <div className="text-slate-400">
+                            <GlossaryTerm term="牌山">牌山</GlossaryTerm>前提
+                          </div>
+                          <div className="mt-0.5 text-sm font-black text-slate-100">
+                            {zoomedCard.minWall > 0 ? (
+                              <GlossaryText text={`牌山 ≥ ${zoomedCard.minWall}`} />
+                            ) : (
+                              <GlossaryText text="无牌山限制" />
+                            )}
+                          </div>
+                        </div>
+                        <div className="rounded-lg border border-zinc-800 bg-zinc-900/90 px-3 py-2">
+                          <div className="text-slate-400">冷却周期</div>
+                          <div className="mt-0.5 text-sm font-black text-slate-100">
+                            用后冷却 3 轮归还卡池
+                          </div>
+                        </div>
+                      </div>
+
+                      <div className="rounded-xl border border-zinc-800 bg-zinc-900/80 p-3 text-xs leading-relaxed text-slate-200">
+                        <div className="mb-1 font-black text-amber-200">效果说明</div>
+                        <GlossaryText text={zoomedCard.fullEffectDesc ?? zoomedCard.effectDesc} />
+                      </div>
+
+                      {zoomedNote && (
+                        <div className="rounded-xl border border-amber-400/35 bg-amber-950/30 p-3 text-xs leading-relaxed text-amber-100">
+                          <span className="font-black text-amber-300">实战提示：</span>
+                          <GlossaryText text={zoomedNote.tip} />
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="pt-3 text-right text-[11px] text-slate-400">
+                      点击外部空白处关闭详情
+                    </div>
+                  </div>
                 </div>
               </div>
             )}
           </div>
         );
       })()}
+
+      {/* ============ 个人主页弹窗（战绩、大牌番种与自定义头像） ============ */}
+      {activeModal === 'profile' && (
+        <PersonalProfileModal
+          onClose={() => setActiveModal(null)}
+          onOpenAccount={() => setActiveModal('account')}
+        />
+      )}
 
       {/* ============ 战斗规则弹窗（玩家视角交互手册，严格固定 880×620px） ============ */}
       {activeModal === 'rules' && <BattleRulesModal onClose={() => setActiveModal(null)} />}
@@ -1018,6 +1263,11 @@ export function LobbyScreen() {
 
       {/* ============ 友人赛邀请浮窗 ============ */}
       <FriendInvitePopup />
+
+      {/* ============ 学院公告弹窗 ============ */}
+      {announcementOpen && onCloseAnnouncement && (
+        <AnnouncementModal onClose={onCloseAnnouncement} />
+      )}
     </div>
     </StageViewport>
   );

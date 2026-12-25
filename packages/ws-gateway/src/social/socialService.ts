@@ -1,4 +1,5 @@
 import type { FriendRequestRow, UserRow } from '../auth/authDb.js';
+import { normalizeAvatarId } from '../auth/avatarCatalog.js';
 import { AuthError, type AuthService } from '../auth/authService.js';
 import type { PlayerPresenceStatus, PresenceTracker } from './presenceTracker.js';
 
@@ -6,6 +7,7 @@ export interface FriendItem {
   playerId: string;
   nickname: string;
   studentCode: string;
+  avatarId: string;
   displayName: string;
   status: PlayerPresenceStatus;
   friendRoomCode: string | null;
@@ -16,10 +18,12 @@ export interface FriendRequestItem {
   fromPlayerId: string;
   fromNickname: string;
   fromStudentCode: string;
+  fromAvatarId: string;
   fromDisplayName: string;
   toPlayerId: string;
   toNickname: string;
   toStudentCode: string;
+  toAvatarId: string;
   toDisplayName: string;
   status: string;
   createdAtMs: number;
@@ -75,11 +79,13 @@ export class SocialService {
       fromPlayerId: fromUser.player_id,
       fromNickname: fromUser.nickname,
       fromStudentCode: fromUser.student_code,
-      fromDisplayName: `${fromUser.nickname}#${fromUser.student_code}`,
+      fromAvatarId: normalizeAvatarId(fromUser.avatar_id),
+      fromDisplayName: fromUser.nickname,
       toPlayerId: toUser.player_id,
       toNickname: toUser.nickname,
       toStudentCode: toUser.student_code,
-      toDisplayName: `${toUser.nickname}#${toUser.student_code}`,
+      toAvatarId: normalizeAvatarId(toUser.avatar_id),
+      toDisplayName: toUser.nickname,
       status: row.status,
       createdAtMs: row.created_at_ms,
     };
@@ -92,7 +98,8 @@ export class SocialService {
       playerId: user.player_id,
       nickname: user.nickname,
       studentCode: user.student_code,
-      displayName: `${user.nickname}#${user.student_code}`,
+      avatarId: normalizeAvatarId(user.avatar_id),
+      displayName: user.nickname,
       status,
       friendRoomCode: status === 'offline' ? null : friendRoomCode,
     };
@@ -138,7 +145,7 @@ export class SocialService {
       throw new AuthError(404, 'USER_NOT_FOUND', '当前账号不存在');
     }
     if (typeof rawQuery !== 'string') {
-      throw new AuthError(400, 'INVALID_FRIEND_QUERY', '请输入 6 位学籍编号或 昵称#编号');
+      throw new AuthError(400, 'INVALID_FRIEND_QUERY', '请直接输入对方的 6 位数字学籍 UID');
     }
 
     const target = this.auth.resolveUserByFriendQuery(rawQuery);
@@ -149,7 +156,7 @@ export class SocialService {
       throw new AuthError(409, 'ALREADY_FRIENDS', '你们已经是好友了');
     }
 
-    const targetDisplay = `${target.nickname}#${target.student_code}`;
+    const targetDisplay = target.nickname;
     return db.transaction(() => {
       const reverse = db.findFriendRequestBetween(target.player_id, fromPlayerId);
       const existing = db.findFriendRequestBetween(fromPlayerId, target.player_id);

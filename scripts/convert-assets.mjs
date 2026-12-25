@@ -23,7 +23,7 @@ const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 
 const KPL_RESOURCES =
-  process.env.KPL_RESOURCES_DIR || '/Users/fanhongrui/Projects/KPL/Assets/Resources';
+  process.env.KPL_RESOURCES_DIR || path.resolve(ROOT, '../KPL/Assets/Resources');
 const OUT_ROOT = path.join(ROOT, 'packages/web-client/public/assets');
 const CONCURRENCY = Math.max(2, Math.min(6, os.cpus().length));
 const INCLUDE_ALL_MEDIA = process.env.FULL_MEDIA !== '0';

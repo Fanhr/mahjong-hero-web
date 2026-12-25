@@ -3,30 +3,27 @@ import fs from 'node:fs';
 import path from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import {
-  TUTORIAL_INTRO_SLIDES,
-  TUTORIAL_SETTLE_VOICE,
-  TUTORIAL_VOICE_FILES,
-} from '../tutorialGuide.js';
+import { getOnboardingVoiceUrl, ONBOARDING_PAGES } from '../../data/onboardingStory.js';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const PUBLIC_DIR = path.resolve(__dirname, '../../../public');
 
-test('all referenced tutorial voice assets exist as non-empty .m4a files', () => {
-  const allUrls = new Set<string>([
-    ...TUTORIAL_VOICE_FILES,
-    ...TUTORIAL_INTRO_SLIDES.map((s) => s.voiceUrl),
-    TUTORIAL_SETTLE_VOICE,
-  ]);
+test('all onboarding story voice assets exist as non-empty .m4a files', () => {
+  const voiceUrls = new Set<string>();
+  for (const page of ONBOARDING_PAGES) {
+    const url = getOnboardingVoiceUrl(page);
+    if (url) voiceUrls.add(url);
+  }
 
-  assert.ok(allUrls.size > 0, 'expected at least one tutorial voice file');
+  assert.ok(voiceUrls.size > 0, 'expected onboarding story voice assets');
 
-  for (const url of allUrls) {
-    assert.ok(url.startsWith('/assets/audio/tutorial/'), `unexpected voice path prefix: ${url}`);
-    assert.ok(url.endsWith('.m4a'), `expected .m4a voice file: ${url}`);
-    const filePath = path.join(PUBLIC_DIR, url.replace(/^\//, ''));
-    assert.ok(fs.existsSync(filePath), `missing tutorial voice file: ${filePath}`);
+  for (const url of voiceUrls) {
+    const decoded = decodeURI(url);
+    assert.ok(decoded.startsWith('/assets/audio/tutorial/'), `unexpected voice path prefix: ${decoded}`);
+    assert.ok(decoded.endsWith('.m4a'), `expected .m4a voice file: ${decoded}`);
+    const filePath = path.join(PUBLIC_DIR, decoded.replace(/^\//, ''));
+    assert.ok(fs.existsSync(filePath), `missing onboarding voice file: ${filePath}`);
     const stat = fs.statSync(filePath);
-    assert.ok(stat.size > 0, `empty tutorial voice file: ${filePath}`);
+    assert.ok(stat.size > 0, `empty onboarding voice file: ${filePath}`);
   }
 });

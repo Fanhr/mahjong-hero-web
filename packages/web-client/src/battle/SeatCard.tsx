@@ -17,6 +17,7 @@ import {
   getStatusIcon,
   getTileArtByKind,
 } from '../assets/assetMap.js';
+import { GlossaryTerm, GlossaryText } from '../components/GlossaryText.js';
 import {
   BATTLE_TIER3_PANEL,
   NAMEPLATE_BORDER_POINTS,
@@ -83,25 +84,25 @@ const EMOTE_BUBBLE_POS_CLASS: Record<NonNullable<SeatCardProps['tooltipPlacement
 function describeStatus(st: GameStateProto.ActiveStatus): string {
   switch (st.type) {
     case CommonProto.StatusType.STATUS_JINGU:
-      return '禁锢：跳过下回合摸牌或行动';
+      return '禁锢：跳过下一次正常摸牌与切牌阶段（仍可使用技能与雀卡）';
     case CommonProto.StatusType.STATUS_KANGFEN:
-      return '亢奋：下回合额外获得 AP';
+      return '亢奋：暗置增益，鸣牌与和牌相关伤害 +30%';
     case CommonProto.StatusType.STATUS_HUDUN:
-      return '护盾：抵挡或减免即将到来的伤害';
+      return '护盾：暗置增益，点炮所受和牌伤害 -50%';
     case CommonProto.StatusType.STATUS_JINSHEN:
-      return '金身：免疫来自指定对手的和牌伤害';
+      return '金身：暗置免伤，豁免即将到来的伤害并使其归 0';
     case CommonProto.StatusType.STATUS_YUSHENG:
-      return '愈生：每回合开始回复生命值';
+      return '愈生：暗置续航，满足弃牌、副露或吸血条件时回复生命值';
     case CommonProto.StatusType.STATUS_YISHANG:
-      return '移伤：将受到的部分伤害转移给指定对手';
+      return '移伤：将经防御与金身判定后剩余伤害的 30% 转嫁给绑定目标';
     case CommonProto.StatusType.STATUS_CHENGSHANG:
-      return '承伤：分担或承接额外伤害';
+      return '承伤：分担绑定目标转嫁的 30% 剩余伤害';
     case CommonProto.StatusType.STATUS_SAFEBOX:
-      return '私人保镖：保护指定手牌免遭换牌与验牌';
+      return '私人保镖：暗置保护至多 3 张非安全手牌免遭换牌与验牌';
     case CommonProto.StatusType.STATUS_BUDUI:
-      return '不对不对：干扰对手的手牌或出牌节奏';
+      return '不对不对：暗置控牌，下次摸牌若非指定花色自动与牌山交换';
     case CommonProto.StatusType.STATUS_DUIDE:
-      return '对的对的：强化下一次出牌或技能判定';
+      return '对的对的：暗置节奏，下回合前场上每切 1 张指定花色兑现 1 次效果摸切';
     case CommonProto.StatusType.STATUS_RIICHI:
     case CommonProto.StatusType.STATUS_HAND_LOCK:
       return '立直锁定：手牌锁定，仅可摸切或和牌';
@@ -154,7 +155,35 @@ export function SeatCard({
   const hpPct = Math.max(0, Math.min(100, (hpX10 / safeMax) * 100));
 
   const [avatarHovered, setAvatarHovered] = useState(false);
+  const hoverCloseTimerRef = useRef<number | null>(null);
   const pickerRef = useRef<HTMLDivElement>(null);
+
+  const openAvatarHover = () => {
+    if (hoverCloseTimerRef.current !== null) {
+      window.clearTimeout(hoverCloseTimerRef.current);
+      hoverCloseTimerRef.current = null;
+    }
+    setAvatarHovered(true);
+  };
+
+  const scheduleCloseAvatarHover = () => {
+    if (hoverCloseTimerRef.current !== null) {
+      window.clearTimeout(hoverCloseTimerRef.current);
+    }
+    hoverCloseTimerRef.current = window.setTimeout(() => {
+      hoverCloseTimerRef.current = null;
+      setAvatarHovered(false);
+    }, 160);
+  };
+
+  useEffect(() => {
+    return () => {
+      if (hoverCloseTimerRef.current !== null) {
+        window.clearTimeout(hoverCloseTimerRef.current);
+        hoverCloseTimerRef.current = null;
+      }
+    };
+  }, []);
 
   // 延迟跟随血条（掉血瞬间先留白金拖尾 350ms，再平滑缩退，强化受击辨识度）
   const [trailPct, setTrailPct] = useState(hpPct);
@@ -186,7 +215,7 @@ export function SeatCard({
   const showSkillTooltip =
     targetingState === 'none' && avatarHovered && !emotePickerOpen && Boolean(heroConfig);
   const avatarBoxSize = isSelf
-    ? 'h-[124px] w-[124px] -mt-7 -mb-2 -ml-2'
+    ? 'h-[116px] w-[116px] -mt-6 -mb-2 -ml-2'
     : 'h-[132px] w-[132px] -my-3 -ml-2';
 
   const isDamagePulse = hpPulse !== null && hpPulse.deltaX10 < 0;
@@ -229,7 +258,7 @@ export function SeatCard({
             }
           : undefined
       }
-      className={`relative px-3.5 py-2.5 transition-all duration-200 ${
+      className={`relative ${isSelf ? 'px-3 py-2.5' : 'px-3.5 py-2.5'} transition-all duration-200 ${
         isTargetSelectable
           ? 'cursor-pointer hover:scale-[1.04]'
           : isTargetLocked
@@ -237,7 +266,7 @@ export function SeatCard({
             : eliminated
               ? 'opacity-80'
               : ''
-      } ${compact ? 'w-[336px]' : 'w-[324px]'}`}
+      } ${compact ? 'w-[336px]' : 'w-[300px]'}`}
     >
       {/* Tier 1 方案 A：Persona 锋锐斜切漆器黄铜背景层（独立裁剪，绝不裁切头像与浮窗） */}
       <div
@@ -356,7 +385,9 @@ export function SeatCard({
       {/* 鼠标悬浮头像：英雄技能详情浮窗 */}
       {showSkillTooltip && heroConfig && (
         <div
-          className={`pointer-events-none absolute z-[70] w-[380px] rounded-2xl p-4 text-left ${BATTLE_TIER3_PANEL} ${TOOLTIP_POS_CLASS[tooltipPlacement]}`}
+          onMouseEnter={openAvatarHover}
+          onMouseLeave={scheduleCloseAvatarHover}
+          className={`pointer-events-auto absolute z-[70] w-[380px] rounded-2xl p-4 text-left ${BATTLE_TIER3_PANEL} ${TOOLTIP_POS_CLASS[tooltipPlacement]}`}
         >
           <div className="mb-2.5 flex items-center gap-3 border-b border-[#c99b56]/25 pb-2.5">
             <img
@@ -372,7 +403,8 @@ export function SeatCard({
                 </span>
               </div>
               <div className="mt-0.5 font-mono text-xs text-amber-300/90">
-                生命值 {formatX10(heroConfig.hpMaxX10)} · 雀灵 {heroConfig.apInit}/{heroConfig.apMax}
+                <GlossaryTerm term="生命值">生命值</GlossaryTerm> {formatX10(heroConfig.hpMaxX10)} ·{' '}
+                <GlossaryTerm term="雀灵">雀灵</GlossaryTerm> {heroConfig.apInit}/{heroConfig.apMax}
               </div>
             </div>
           </div>
@@ -408,7 +440,9 @@ export function SeatCard({
                       {sk.passive ? '被动' : sk.apCost > 0 ? `主动 · ${sk.apCost}AP` : '主动'}
                     </span>
                   </div>
-                  <p className="mt-1 text-xs leading-relaxed text-slate-100">{sk.desc}</p>
+                  <p className="mt-1 text-xs leading-relaxed text-slate-100">
+                    <GlossaryText text={sk.desc} excludeTerms={[sk.name]} />
+                  </p>
                 </div>
               );
             })}
@@ -462,8 +496,8 @@ export function SeatCard({
         {/* 放大版 Persona 漫画描边角色头像（悬浮看技能；自家点击弹出表情面板） */}
         <div
           className={`relative shrink-0 ${avatarBoxSize}`}
-          onMouseEnter={() => setAvatarHovered(true)}
-          onMouseLeave={() => setAvatarHovered(false)}
+          onMouseEnter={openAvatarHover}
+          onMouseLeave={scheduleCloseAvatarHover}
         >
           {isSelf && onAvatarClick ? (
             <button
@@ -592,7 +626,7 @@ export function SeatCard({
                       src={BATTLE_UI.apFlame}
                       alt="AP"
                       draggable={false}
-                      className={`h-6 w-6 object-contain transition duration-200 ${
+                      className={`h-5 w-5 object-contain transition duration-200 ${
                         i < ap
                           ? 'scale-105 drop-shadow-[0_0_6px_rgba(251,146,60,0.95)]'
                           : 'scale-90 opacity-25 grayscale'
@@ -600,7 +634,7 @@ export function SeatCard({
                     />
                   ))}
                 </div>
-                <span className="ml-0.5 font-mono text-base font-black text-amber-200">
+                <span className="ml-0.5 font-mono text-sm font-black text-amber-200">
                   {ap}/{apMax}
                 </span>
               </div>

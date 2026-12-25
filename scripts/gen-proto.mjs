@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /**
  * gen-proto.mjs
- * 只读读取 /Users/fanhongrui/Projects/MahjongHero/proto/*.proto，
+ * 只读读取权威服务端 proto 目录（默认 ../MahjongHero/proto，可用 MAHJONG_PROTO_DIR 覆盖），
  * 使用本机 protoc + ts-proto 生成强类型 TypeScript (ESM + BigInt int64) 协议代码。
  *
  * 绝不向源仓库写入任何文件。
@@ -13,7 +13,7 @@ import { fileURLToPath } from 'node:url';
 
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
-const SOURCE_PROTO_DIR = process.env.MAHJONG_PROTO_DIR || '/Users/fanhongrui/Projects/MahjongHero/proto';
+const SOURCE_PROTO_DIR = process.env.MAHJONG_PROTO_DIR || path.resolve(ROOT, '../MahjongHero/proto');
 const OUT_DIR = path.join(ROOT, 'packages/shared/src/proto');
 const PLUGIN_PATH = path.join(ROOT, 'node_modules/.bin/protoc-gen-ts_proto');
 

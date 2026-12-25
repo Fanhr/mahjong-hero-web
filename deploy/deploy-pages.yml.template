@@ -42,7 +42,7 @@ jobs:
           VITE_APP_ENV: production
           VITE_ENABLE_DEV_TOOLS: '0'
           VITE_BASE_PATH: /${{ github.event.repository.name }}/
-          VITE_WS_URL: ${{ vars.PROD_WS_URL || 'wss://43.161.236.163.sslip.io/ws' }}
+          VITE_WS_URL: ${{ vars.PROD_WS_URL }}
         run: |
           npm run build:shared
           npm -w @mahjong-web/web-client run build

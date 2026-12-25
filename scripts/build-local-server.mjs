@@ -2,9 +2,9 @@
 /**
  * build-local-server.mjs
  * Out-of-source 编译真实的 MahjongHero C++17 权威服务端到 .tools/server-build/mahjong_hero_server。
- * - 严格只读 /Users/fanhongrui/Projects/MahjongHero（零写入）
+ * - 严格只读权威服务端源码目录（默认 ../MahjongHero，可通过 MAHJONG_SERVER_DIR 覆盖）
  * - 自动下载 header-only standalone Asio 1.30.2 到 .tools/server-deps/
- * - 复用本机 anaconda3 的 protoc 3.20.3 + libprotobuf (arm64) + Apple clang++
+ * - 自动探测 protoc + libprotobuf 前缀（可通过 PROTOBUF_PREFIX 或 CONDA_PREFIX 覆盖）
  * - 无本地 Redis 时使用内置 no-op hiredis 头文件，服务端自动降级为内存账号库
  */
 import { execFile, execFileSync } from 'node:child_process';
@@ -18,7 +18,7 @@ const execFileAsync = promisify(execFile);
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 
-const SERVER_SRC_ROOT = process.env.MAHJONG_SERVER_DIR || '/Users/fanhongrui/Projects/MahjongHero';
+const SERVER_SRC_ROOT = process.env.MAHJONG_SERVER_DIR || path.resolve(ROOT, '../MahjongHero');
 const DEPS_DIR = path.join(ROOT, '.tools/server-deps');
 const ASIO_INCLUDE = path.join(DEPS_DIR, 'asio-1.30.2/include');
 const STUB_INCLUDE = path.join(ROOT, 'scripts/local-server-stubs');
@@ -28,7 +28,22 @@ const PATCHED_SRC_DIR = path.join(BUILD_DIR, 'patched-src');
 const OBJ_DIR = path.join(BUILD_DIR, 'obj');
 const OUT_BIN = path.join(BUILD_DIR, 'mahjong_hero_server');
 
-const PROTOBUF_PREFIX = process.env.PROTOBUF_PREFIX || '/Users/fanhongrui/anaconda3';
+function detectProtobufPrefix() {
+  const candidates = [
+    process.env.PROTOBUF_PREFIX,
+    process.env.CONDA_PREFIX,
+    '/opt/homebrew',
+    '/usr/local',
+    path.join(os.homedir(), 'anaconda3'),
+    path.join(os.homedir(), 'miniconda3'),
+  ].filter(Boolean);
+  for (const prefix of candidates) {
+    if (fs.existsSync(path.join(prefix, 'bin/protoc'))) return prefix;
+  }
+  return '/usr/local';
+}
+
+const PROTOBUF_PREFIX = detectProtobufPrefix();
 const PROTOC_BIN = path.join(PROTOBUF_PREFIX, 'bin/protoc');
 const CLANGXX_BIN = fs.existsSync('/Library/Developer/CommandLineTools/usr/bin/clang++')
   ? '/Library/Developer/CommandLineTools/usr/bin/clang++'

@@ -4,11 +4,12 @@ import { sfx } from '../audio/sfxManager.js';
 import { apiRespondFriendInvite } from '../net/socialClient.js';
 import { P5_PRIMARY_CTA, P5_SECONDARY_CTA } from '../styles/p5Theme.js';
 import { useGameStore } from '../store/gameStore.js';
+import { PlayerAvatar } from './PlayerAvatar.js';
 
 /**
  * 友人赛邀请浮窗（非阻塞右上角 P5R 提醒卡）
  * - 仅在 lobby 且未匹配、未打开友人房面板时弹出
- * - 显示邀请人 昵称#编号、6 位房号及实时倒计时
+ * - 显示邀请人昵称、6 位房号及实时倒计时
  */
 export function FriendInvitePopup() {
   const {
@@ -131,15 +132,22 @@ export function FriendInvitePopup() {
         </button>
       </div>
 
-      <div className="mt-2.5">
-        <div className="truncate font-mono text-base font-black text-white">
-          {activeInvite.fromDisplayName}
-        </div>
-        <div className="mt-1 flex items-center gap-2 text-xs text-slate-300">
-          <span>邀请你加入房间</span>
-          <span className="border border-amber-300/60 bg-amber-500/15 px-2 py-0.5 font-mono text-sm font-black tracking-[0.2em] text-amber-300">
-            {activeInvite.roomCode}
-          </span>
+      <div className="mt-2.5 flex items-center gap-3">
+        <PlayerAvatar
+          avatarId={activeInvite.fromAvatarId}
+          alt={activeInvite.fromNickname}
+          className="h-12 w-12 shrink-0 rounded-lg border-2 border-amber-300/70"
+        />
+        <div className="min-w-0 flex-1">
+          <div className="truncate text-base font-black text-white">
+            {activeInvite.fromNickname}
+          </div>
+          <div className="mt-1 flex items-center gap-2 text-xs text-slate-300">
+            <span>邀请你加入房间</span>
+            <span className="border border-amber-300/60 bg-amber-500/15 px-2 py-0.5 font-mono text-sm font-black tracking-[0.2em] text-amber-300">
+              {activeInvite.roomCode}
+            </span>
+          </div>
         </div>
       </div>
 

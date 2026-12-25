@@ -10,22 +10,21 @@
 - 同步生成 12 枚冷却/未激活态 2-*.webp（冷灰低饱和）
 """
 
+import os
 from pathlib import Path
 import shutil
 import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 from scipy.ndimage import binary_erosion, distance_transform_edt, binary_dilation
 
-SKILLS_DIR = Path("/Users/fanhongrui/Projects/MahjongHero-Web/packages/web-client/public/assets/icons/skills")
+ROOT = Path(__file__).resolve().parent.parent
+SKILLS_DIR = ROOT / "packages/web-client/public/assets/icons/skills"
 BACKUP_DIR = Path("/tmp/mh-skill-icon-backup")
 BACKUP_DIR.mkdir(parents=True, exist_ok=True)
 
-SHEET_1 = Path(
-    "/Users/fanhongrui/.gemini/antigravity/brain/c8c0202d-78c7-4394-b19d-0df5c8b4619f/skill_icons_2x2_sheet_1798047372180.jpg"
-)
-SHEET_3 = Path(
-    "/Users/fanhongrui/.gemini/antigravity/brain/c8c0202d-78c7-4394-b19d-0df5c8b4619f/skill_icons_2x2_sheet_v2_1798047395511.jpg"
-)
+# 通过环境变量传入源 sprite sheet 路径：SKILL_SHEET_1=... SKILL_SHEET_3=...
+SHEET_1 = Path(os.environ.get("SKILL_SHEET_1", "")) if os.environ.get("SKILL_SHEET_1") else None
+SHEET_3 = Path(os.environ.get("SKILL_SHEET_3", "")) if os.environ.get("SKILL_SHEET_3") else None
 
 OUT_SIZE = 256
 
@@ -186,6 +185,11 @@ def extract_kpl_medallion(src_banner_path: Path, accent_hex: tuple[int, int, int
 
 
 def main():
+    if not SHEET_1 or not SHEET_1.is_file() or not SHEET_3 or not SHEET_3.is_file():
+        raise SystemExit(
+            "用法: SKILL_SHEET_1=<path-to-sheet1> SKILL_SHEET_3=<path-to-sheet3> python3 scripts/process-skill-icons.py"
+        )
+
     # 先备份全部原始技能图标（幂等）
     for p in sorted(SKILLS_DIR.glob("*.webp")):
         dst = BACKUP_DIR / p.name

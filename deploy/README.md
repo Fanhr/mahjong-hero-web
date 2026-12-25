@@ -1,17 +1,16 @@
-# MahjongHero 香港轻量服务器初始化与部署指南
+# MahjongHero 云服务器初始化与部署指南
 
-目标服务器：腾讯云轻量应用服务器 · **中国香港（香港二区）**  
-实例：`cameraholic` (`lhins-g4a25mo5`) · 公网 IP：`43.161.236.163` · `Ubuntu Server 24.04 LTS` · `2C2G / 40GB SSD / 200M 不限流量`
+目标环境：Linux `Ubuntu Server 24.04 LTS`（推荐 `2C2G / 40GB SSD` 及以上）· 示例公网 IP：`<server-ip>` · 示例域名：`<your-domain>`
 
 ---
 
 ## 一、关于域名（能不能用 GitHub 域名？）
 
-- **不能**把 `*.github.io` 直接指向你的腾讯云 IP（那是 GitHub Pages 的托管域名，你无法给它添加 `A` 记录指向自己的后端/WebSocket）。
-- 也不建议把前端放在 GitHub Pages、后端放香港轻量：GitHub Pages 在中国大陆经常慢或间歇性不可达，会影响体验。
-- **推荐 3 个阶段选择**：
-  1. **现在零成本联调（推荐先用）**：先用 `http://43.161.236.163`（`:80`）验证服务器与全栈连通；需要 `https://` / `wss://` 时可直接用免费公共通配域名 **`43.161.236.163.sslip.io`**（自动解析到你的 IP，Caddy 可自动签发 Let's Encrypt 证书）。
-  2. **正式对外低成本（强烈推荐）**：花 ¥15–70/年买一个自己的域名（`.xyz` / `.top` / `.com`，如在 Cloudflare Registrar 或腾讯云 DNSPod），加一条 `A` 记录指向 `43.161.236.163`（**先保持 DNS-only，不开启 CDN 代理**以保证大陆直连低延迟）。
+- **不能**把 `*.github.io` 直接指向你的云服务器 IP（那是 GitHub Pages 的托管域名，你无法给它添加 `A` 记录指向自己的后端/WebSocket）。
+- 如果面向大陆用户直连，建议优先让自有域名同源反代前后端，减少跨域延迟与抖动。
+- **推荐 2 个阶段选择**：
+  1. **零成本联调**：先用 `http://<server-ip>`（`:80`）验证全栈连通；需要 `https://` / `wss://` 时可使用免费通配域名（如 `<server-ip>.sslip.io`，Caddy 可自动签发 Let's Encrypt 证书）。
+  2. **正式对外**：购买自有域名（如在 Cloudflare Registrar 或 DNSPod），加一条 `A` 记录指向 `<server-ip>`。
 
 ---
 
@@ -32,19 +31,19 @@
 
 ## 三、初始化操作步骤（约 5 分钟）
 
-### Step 1：在本机生成 SSH 密钥（你当前 Mac 上还没有 `.pub` 公钥）
+### Step 1：在本机生成 SSH 密钥并绑定到服务器
 ```bash
-ssh-keygen -t ed25519 -C "mahjong-hk"
+ssh-keygen -t ed25519 -C "mahjong-server"
 cat ~/.ssh/id_ed25519.pub
 ```
-复制输出的那一行公钥，去腾讯云轻量控制台 → **`SSH密钥`** → 创建/导入公钥 → **绑定到实例 `cameraholic`**。
+复制输出的那一行公钥，导入云厂商控制台并绑定到目标实例。
 
-同时在控制台 → **`防火墙`** → 添加规则放通 **`TCP 443`**（用于 HTTPS/WSS）。
+同时在防火墙放通 **`TCP 80`** 与 **`TCP 443`**（用于 HTTPS/WSS）。
 
 ### Step 2：上传 `deploy/` 目录到服务器并执行初始化
 ```bash
-scp -r /Users/fanhongrui/Projects/MahjongHero-Web/deploy ubuntu@43.161.236.163:/tmp/mahjong-deploy
-ssh ubuntu@43.161.236.163
+scp -r ./deploy <user>@<server-ip>:/tmp/mahjong-deploy
+ssh <user>@<server-ip>
 ```
 
 在服务器内执行（二选一）：
@@ -52,12 +51,12 @@ ssh ubuntu@43.161.236.163
 # 选项 A：先用纯 IP HTTP (:80) 初始化测试
 sudo bash /tmp/mahjong-deploy/init-server.sh
 
-# 选项 B：直接用免费 sslip.io 开启自动 HTTPS/WSS（需先在控制台放通 TCP 443）
-sudo bash /tmp/mahjong-deploy/init-server.sh 43.161.236.163.sslip.io
+# 选项 B：使用自有域名或通配域名开启自动 HTTPS/WSS（需先放通 TCP 443）
+sudo bash /tmp/mahjong-deploy/init-server.sh <your-domain>
 ```
 
 ### Step 3：验证初始化
-- 浏览器访问 `http://43.161.236.163`（或 `https://43.161.236.163.sslip.io`），看到 **“MahjongHero 服务器初始化完成”** 页面即表示 Caddy + 防火墙 + 证书全部就绪。
+- 浏览器访问 `http://<server-ip>`（或 `https://<your-domain>`），看到 **“MahjongHero 服务器初始化完成”** 页面即表示 Caddy + 防火墙 + 证书全部就绪。
 - 顺便在腾讯云控制台 → **`快照`** 拍一张干净的初始基线快照（实例自带 2 个免费快照额度）。
 
 ### Step 4：后续上线程序与前端（M3 准备就绪后）

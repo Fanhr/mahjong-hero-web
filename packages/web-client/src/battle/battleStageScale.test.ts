@@ -1,8 +1,10 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
+  BATTLE_FOOTER_PADDING_X,
   BATTLE_STAGE_HEIGHT,
   BATTLE_STAGE_WIDTH,
+  calcBattleFooterRowWidth,
   calcBattleStageScale,
 } from './battleStageScale.js';
 
@@ -20,5 +22,17 @@ describe('Fixed 16:9 Battle Stage Scaling', () => {
     assert.equal(calcBattleStageScale(200, 100), 0.25);
     assert.equal(calcBattleStageScale(0, 900), 1);
     assert.equal(calcBattleStageScale(1600, Number.NaN), 1);
+  });
+
+  it('fits 14 hand tiles (with separated draw) + self card + 3 reserve slots inside 16:9 footer width', () => {
+    const innerWidth = BATTLE_STAGE_WIDTH - BATTLE_FOOTER_PADDING_X * 2;
+    assert.ok(
+      calcBattleFooterRowWidth(14, true) <= innerWidth,
+      `14-tile footer width ${calcBattleFooterRowWidth(14, true)} exceeds ${innerWidth}`,
+    );
+    assert.ok(
+      calcBattleFooterRowWidth(13, false) <= innerWidth,
+      `13-tile footer width ${calcBattleFooterRowWidth(13, false)} exceeds ${innerWidth}`,
+    );
   });
 });

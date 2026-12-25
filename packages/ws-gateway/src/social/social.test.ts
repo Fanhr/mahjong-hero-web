@@ -125,7 +125,7 @@ describe('Social, StudentCode & FriendRoom Backend', () => {
     }
   });
 
-  it('migrates legacy users table idempotently and backfills unique 6-digit numeric student_code', () => {
+  it('migrates legacy users table idempotently, assigns vanity UID to registered user and random UID to guests', () => {
     const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'mh-auth-migrate-'));
     tempDirs.push(dir);
     const dbPath = path.join(dir, 'legacy.db');
@@ -158,16 +158,16 @@ describe('Social, StudentCode & FriendRoom Backend', () => {
     const u1 = migrated1.findUserById('u_legacy1')!;
     const u2 = migrated1.findUserById('u_legacy2')!;
     const u3 = migrated1.findUserById('u_legacy3')!;
+    assert.equal(u1.student_code, '001001');
+    assert.match(u2.student_code, /^[1-9]\d{5}$/);
+    assert.match(u3.student_code, /^[1-9]\d{5}$/);
     const codes = [u1.student_code, u2.student_code, u3.student_code];
-    for (const c of codes) {
-      assert.match(c, /^[1-9]\d{5}$/);
-    }
     assert.equal(new Set(codes).size, 3);
     migrated1.close();
 
-    // Second open must be idempotent and preserve assigned codes
+    // Second open must be idempotent and preserve assigned codes (including leading-zero vanity UID)
     const migrated2 = new AuthDatabase(dbPath);
-    assert.equal(migrated2.findUserById('u_legacy1')!.student_code, u1.student_code);
+    assert.equal(migrated2.findUserById('u_legacy1')!.student_code, '001001');
     assert.equal(migrated2.findUserById('u_legacy2')!.student_code, u2.student_code);
     assert.equal(migrated2.findUserById('u_legacy3')!.student_code, u3.student_code);
     migrated2.close();
@@ -179,50 +179,56 @@ describe('Social, StudentCode & FriendRoom Backend', () => {
     verifyRaw.close();
   });
 
-  it('resolves friend queries by pure numeric code, nickname#code, fullwidth ＃, legacy 4-digit, and mismatch error', async () => {
+  it('allocates sequential vanity UIDs 001001..001100 to first 100 registered users, upgrades guests, and resolves strictly by 6-digit UID', async () => {
     const auth = makeAuthService();
     try {
       const a = await createUser(auth, 'alpha', 'HeroAlpha');
-      assert.match(a.profile.studentCode, /^[1-9]\d{5}$/);
-      assert.equal(a.profile.displayName, `HeroAlpha#${a.profile.studentCode}`);
+      assert.equal(a.profile.studentCode, '001001');
+      assert.equal(a.profile.displayName, 'HeroAlpha');
       assert.ok(a.profile.playerId.startsWith('u_'));
 
-      // Pure numeric
-      assert.equal(auth.resolveUserByFriendQuery(a.profile.studentCode).player_id, a.profile.playerId);
-      // Leading # and fullwidth ＃ with pure numeric
-      assert.equal(auth.resolveUserByFriendQuery(`#${a.profile.studentCode}`).player_id, a.profile.playerId);
-      assert.equal(auth.resolveUserByFriendQuery(`＃${a.profile.studentCode}`).player_id, a.profile.playerId);
-      // Case-insensitive nickname#code
-      assert.equal(
-        auth.resolveUserByFriendQuery(`heroalpha#${a.profile.studentCode}`).player_id,
-        a.profile.playerId,
-      );
-      // Fullwidth ＃
-      assert.equal(
-        auth.resolveUserByFriendQuery(`HeroAlpha＃${a.profile.studentCode}`).player_id,
-        a.profile.playerId,
-      );
-      // Legacy 4-digit discriminator fallback
-      assert.equal(
-        auth.resolveUserByFriendQuery(`heroalpha#${a.profile.discriminator}`).player_id,
-        a.profile.playerId,
-      );
+      // Guest receives random 6-digit non-vanity UID
+      const guest = auth.createGuest({ ip: '127.0.0.1', userAgent: 'test' });
+      assert.match(guest.profile.studentCode, /^[1-9]\d{5}$/);
+      assert.equal(guest.profile.displayName, guest.profile.nickname);
 
-      // Mismatch error
-      assert.throws(
-        () => auth.resolveUserByFriendQuery(`WrongName#${a.profile.studentCode}`),
-        (err: unknown) =>
-          err instanceof AuthError &&
-          err.statusCode === 400 &&
-          err.code === 'NICKNAME_MISMATCH' &&
-          err.message === '昵称与该学籍编号不匹配，请核对后重试',
+      // Upgrading guest assigns next available vanity UID while preserving playerId
+      const upgraded = await auth.upgradeGuest(
+        guest.profile.playerId,
+        'guest_upgraded',
+        'strong-pass-123',
+        '转正雀士',
+        { ip: '127.0.0.1', userAgent: 'test' },
       );
+      assert.equal(upgraded.playerId, guest.profile.playerId);
+      assert.equal(upgraded.studentCode, '001002');
+      assert.equal(upgraded.displayName, '转正雀士');
 
-      // Invalid & missing formats
+      // Pure 6-digit UID lookups succeed (both vanity with leading zeros and random)
+      assert.equal(auth.resolveUserByFriendQuery('001001').player_id, a.profile.playerId);
+      assert.equal(auth.resolveUserByFriendQuery('001002').player_id, upgraded.playerId);
+
+      // Rejects #, fullwidth ＃, nickname#code, legacy 4-digit discriminator, wrong length, and text
+      assert.throws(() => auth.resolveUserByFriendQuery('#001001'), AuthError);
+      assert.throws(() => auth.resolveUserByFriendQuery('＃001001'), AuthError);
+      assert.throws(() => auth.resolveUserByFriendQuery('HeroAlpha#001001'), AuthError);
+      assert.throws(() => auth.resolveUserByFriendQuery(`heroalpha#${a.profile.discriminator}`), AuthError);
       assert.throws(() => auth.resolveUserByFriendQuery('   '), AuthError);
       assert.throws(() => auth.resolveUserByFriendQuery('123'), AuthError);
       assert.throws(() => auth.resolveUserByFriendQuery('onlyname'), AuthError);
-      assert.throws(() => auth.resolveUserByFriendQuery('000000'), (err: unknown) => err instanceof AuthError && err.statusCode === 404);
+      assert.throws(
+        () => auth.resolveUserByFriendQuery('001999'),
+        (err: unknown) => err instanceof AuthError && err.statusCode === 404,
+      );
+
+      // Fill remaining 98 vanity slots (001003..001100), then confirm 101st falls back to random 6-digit UID
+      for (let idx = 3; idx <= 100; idx++) {
+        const u = await createUser(auth, `early_${idx}`, `早鸟${idx}`);
+        assert.equal(u.profile.studentCode, String(1000 + idx).padStart(6, '0'));
+      }
+      const user101 = await createUser(auth, 'user_101', '第101位');
+      assert.match(user101.profile.studentCode, /^[1-9]\d{5}$/);
+      assert.equal(auth.resolveUserByFriendQuery(user101.profile.studentCode).player_id, user101.profile.playerId);
     } finally {
       auth.close();
     }
@@ -290,12 +296,12 @@ describe('Social, StudentCode & FriendRoom Backend', () => {
 
       // Duplicate A -> B rejected
       assert.throws(
-        () => social.sendFriendRequest(a.profile.playerId, b.profile.displayName),
+        () => social.sendFriendRequest(a.profile.playerId, b.profile.studentCode),
         (err: unknown) => err instanceof AuthError && err.statusCode === 409,
       );
 
       // Reverse B -> A auto-accepts both directions!
-      const r2 = social.sendFriendRequest(b.profile.playerId, `${a.profile.nickname}＃${a.profile.studentCode}`);
+      const r2 = social.sendFriendRequest(b.profile.playerId, a.profile.studentCode);
       assert.equal(r2.status, 'accepted');
       assert.equal(social.countPendingIncoming(b.profile.playerId), 0);
       assert.equal(social.areFriends(a.profile.playerId, b.profile.playerId), true);

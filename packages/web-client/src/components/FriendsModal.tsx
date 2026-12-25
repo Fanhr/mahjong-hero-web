@@ -26,6 +26,7 @@ import {
   P5_SECONDARY_CTA,
 } from '../styles/p5Theme.js';
 import { useGameStore } from '../store/gameStore.js';
+import { PlayerAvatar } from './PlayerAvatar.js';
 
 interface FriendsModalProps {
   onClose: () => void;
@@ -101,13 +102,13 @@ function sortFriends(items: FriendItem[]): FriendItem[] {
     const ra = statusMeta(a.status, a.friendRoomCode).rank;
     const rb = statusMeta(b.status, b.friendRoomCode).rank;
     if (ra !== rb) return ra - rb;
-    return a.displayName.localeCompare(b.displayName, 'zh-CN');
+    return a.nickname.localeCompare(b.nickname, 'zh-CN');
   });
 }
 
 /**
  * 好友系统弹窗（P5R 风格，纯好友关系与在线状态管理，无聊天功能）
- * - 支持通过纯数字学籍编号或 昵称#编号 添加好友
+ * - 仅支持通过 6 位纯数字学籍 UID 添加好友
  * - 双标签页：好友列表 / 好友申请（含未读数量角标）
  */
 export function FriendsModal({ onClose, onOpenFriendRoom }: FriendsModalProps) {
@@ -123,7 +124,7 @@ export function FriendsModal({ onClose, onOpenFriendRoom }: FriendsModalProps) {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [confirmRemoveId, setConfirmRemoveId] = useState<string | null>(null);
   const [feedback, setFeedback] = useState<{ tone: 'ok' | 'err'; text: string } | null>(null);
-  const [copiedKey, setCopiedKey] = useState<'code' | 'display' | null>(null);
+  const [copiedKey, setCopiedKey] = useState<'code' | null>(null);
 
   const loadData = useCallback(
     async (silent = false) => {
@@ -156,7 +157,7 @@ export function FriendsModal({ onClose, onOpenFriendRoom }: FriendsModalProps) {
     return () => window.clearInterval(id);
   }, [loadData]);
 
-  const handleCopy = async (key: 'code' | 'display', value: string) => {
+  const handleCopy = async (key: 'code', value: string) => {
     const ok = await copyText(value);
     if (!ok) return;
     sfx.play('click', 0.65);
@@ -170,8 +171,8 @@ export function FriendsModal({ onClose, onOpenFriendRoom }: FriendsModalProps) {
     e.preventDefault();
     if (!accessToken) return;
     const trimmed = query.trim();
-    if (!trimmed) {
-      setFeedback({ tone: 'err', text: '请输入 6 位学籍编号或 昵称#编号' });
+    if (!/^\d{6}$/.test(trimmed)) {
+      setFeedback({ tone: 'err', text: '请输入对方的 6 位数字学籍 UID' });
       return;
     }
     setSubmitting(true);
@@ -238,7 +239,7 @@ export function FriendsModal({ onClose, onOpenFriendRoom }: FriendsModalProps) {
   };
 
   const myStudentCode = authProfile?.studentCode || authProfile?.playerId || '';
-  const myDisplayName = authProfile?.displayName || '';
+  const isVanityUid = /^001(?:0\d{2}|100)$/.test(myStudentCode);
   const onlineIdleCount = friends.filter((f) => f.status === 'online').length;
 
   return (
@@ -291,60 +292,41 @@ export function FriendsModal({ onClose, onOpenFriendRoom }: FriendsModalProps) {
           <div className="flex flex-1 flex-col items-center justify-center gap-3 p-8 text-center">
             <Users className="h-12 w-12 text-rose-400/70" />
             <p className="text-base font-black text-white">请先登录账号以使用好友功能</p>
-            <p className="text-xs text-slate-400">快速体验或正式账号登录后即可获得专属 6 位学籍编号</p>
+            <p className="text-xs text-slate-400">快速体验或正式账号登录后即可获得专属 6 位学籍 UID</p>
           </div>
         ) : (
           <div className="flex min-h-0 flex-1 flex-col gap-4 p-5">
-            {/* 自身学籍编号与昵称一键复制栏 */}
+            {/* 自身学籍 UID 一键复制栏 */}
             <div className="flex flex-wrap items-center justify-between gap-3 border-2 border-white/30 bg-[#171117] px-4 py-3 shadow-[4px_4px_0_rgba(0,0,0,0.85)]">
-              <div className="flex flex-wrap items-center gap-4 text-sm">
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold text-slate-400">我的学籍编号</span>
-                  <span className="font-mono text-lg font-black tracking-widest text-amber-300">
-                    {myStudentCode}
+              <div className="flex flex-wrap items-center gap-2.5 text-sm">
+                <span className="text-xs font-bold text-slate-400">我的学籍 UID</span>
+                <span className="font-mono text-lg font-black tracking-widest text-amber-300">
+                  {myStudentCode}
+                </span>
+                {isVanityUid && (
+                  <span className="rounded-full border border-amber-300/70 bg-amber-500/20 px-2 py-0.5 text-[10px] font-black text-amber-200">
+                    限定靓号
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => void handleCopy('code', myStudentCode)}
-                    className="inline-flex items-center gap-1 border-2 border-amber-300/70 bg-amber-500/15 px-2.5 py-0.5 text-xs font-bold text-amber-200 transition hover:bg-amber-500/30"
-                  >
-                    {copiedKey === 'code' ? (
-                      <>
-                        <Check className="h-3.5 w-3.5 text-emerald-300" />
-                        已复制
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="h-3.5 w-3.5" />
-                        复制编号
-                      </>
-                    )}
-                  </button>
-                </div>
-                <div className="h-4 w-px bg-zinc-700" />
-                <div className="flex items-center gap-2">
-                  <span className="text-xs font-bold text-slate-400">完整名片</span>
-                  <span className="font-mono text-sm font-bold text-white">{myDisplayName}</span>
-                  <button
-                    type="button"
-                    onClick={() => void handleCopy('display', myDisplayName)}
-                    className="inline-flex items-center gap-1 border-2 border-white/40 bg-zinc-900 px-2.5 py-0.5 text-xs font-bold text-slate-200 transition hover:border-white hover:text-white"
-                  >
-                    {copiedKey === 'display' ? (
-                      <>
-                        <Check className="h-3.5 w-3.5 text-emerald-300" />
-                        已复制
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="h-3.5 w-3.5" />
-                        复制名片
-                      </>
-                    )}
-                  </button>
-                </div>
+                )}
+                <button
+                  type="button"
+                  onClick={() => void handleCopy('code', myStudentCode)}
+                  className="inline-flex items-center gap-1 border-2 border-amber-300/70 bg-amber-500/15 px-2.5 py-0.5 text-xs font-bold text-amber-200 transition hover:bg-amber-500/30"
+                >
+                  {copiedKey === 'code' ? (
+                    <>
+                      <Check className="h-3.5 w-3.5 text-emerald-300" />
+                      已复制
+                    </>
+                  ) : (
+                    <>
+                      <Copy className="h-3.5 w-3.5" />
+                      复制 UID
+                    </>
+                  )}
+                </button>
               </div>
-              <span className="text-xs text-slate-400">把编号发给好友，即可互加好友组队开桌</span>
+              <span className="text-xs text-slate-400">把学籍 UID 发给好友，即可互加好友组队开桌</span>
             </div>
 
             {/* 添加好友表单 */}
@@ -356,10 +338,12 @@ export function FriendsModal({ onClose, onOpenFriendRoom }: FriendsModalProps) {
                 <UserPlus className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-slate-400" />
                 <input
                   type="text"
+                  inputMode="numeric"
+                  maxLength={6}
                   value={query}
-                  onChange={(e) => setQuery(e.target.value)}
-                  placeholder="输入 6 位学籍编号（如 528419）或 昵称#编号"
-                  className="h-[44px] w-full border-2 border-white/40 bg-[#140e14] pl-10 pr-4 text-sm font-medium text-white placeholder-slate-500 transition focus:border-amber-300 focus:outline-none"
+                  onChange={(e) => setQuery(e.target.value.replace(/\D/g, '').slice(0, 6))}
+                  placeholder="输入对方的 6 位学籍 UID（如 001001 或 528419）"
+                  className="h-[44px] w-full border-2 border-white/40 bg-[#140e14] pl-10 pr-4 font-mono text-sm font-medium tracking-wider text-white placeholder-slate-500 transition focus:border-amber-300 focus:outline-none"
                 />
               </div>
               <button
@@ -437,7 +421,7 @@ export function FriendsModal({ onClose, onOpenFriendRoom }: FriendsModalProps) {
                     <Users className="h-10 w-10 text-zinc-600" />
                     <p className="text-sm font-bold text-slate-300">暂无好友</p>
                     <p className="text-xs text-slate-500">
-                      在上方输入好友的 6 位学籍编号或 昵称#编号 发起申请吧
+                      在上方输入好友的 6 位数字学籍 UID 发起申请吧
                     </p>
                   </div>
                 ) : (
@@ -451,14 +435,20 @@ export function FriendsModal({ onClose, onOpenFriendRoom }: FriendsModalProps) {
                           className="flex items-center justify-between gap-4 border-2 border-white/25 bg-[#161016] px-4 py-3 transition hover:border-white/60"
                         >
                           <div className="flex min-w-0 items-center gap-3">
-                            <span className={`h-3 w-3 shrink-0 rounded-full ${meta.dotClass}`} />
+                            <div className="relative shrink-0">
+                              <PlayerAvatar
+                                avatarId={f.avatarId}
+                                alt={f.nickname}
+                                className="h-11 w-11 rounded-lg border border-white/25"
+                              />
+                              <span
+                                className={`absolute -bottom-0.5 -right-0.5 h-3 w-3 rounded-full border-2 border-[#161016] ${meta.dotClass}`}
+                              />
+                            </div>
                             <div className="min-w-0">
                               <div className="flex items-center gap-2">
-                                <span className="truncate font-mono text-base font-black text-white">
-                                  {f.displayName}
-                                </span>
-                                <span className="shrink-0 font-mono text-xs text-slate-500">
-                                  #{f.studentCode}
+                                <span className="truncate text-base font-black text-white">
+                                  {f.nickname}
                                 </span>
                               </div>
                               <div className={`text-xs font-bold ${meta.textClass}`}>
@@ -521,12 +511,19 @@ export function FriendsModal({ onClose, onOpenFriendRoom }: FriendsModalProps) {
                             key={req.id}
                             className="flex items-center justify-between gap-4 border-2 border-amber-300/60 bg-[#1a1216] px-4 py-3 shadow-[4px_4px_0_rgba(0,0,0,0.85)]"
                           >
-                            <div className="min-w-0">
-                              <div className="truncate font-mono text-base font-black text-white">
-                                {req.fromDisplayName}
-                              </div>
-                              <div className="text-xs text-amber-200/80">
-                                学籍编号 {req.fromStudentCode} · 请求加你为好友
+                            <div className="flex min-w-0 items-center gap-3">
+                              <PlayerAvatar
+                                avatarId={req.fromAvatarId}
+                                alt={req.fromNickname}
+                                className="h-10 w-10 shrink-0 rounded-lg border border-amber-300/60"
+                              />
+                              <div className="min-w-0">
+                                <div className="truncate text-base font-black text-white">
+                                  {req.fromNickname}
+                                </div>
+                                <div className="text-xs text-amber-200/80">
+                                  UID {req.fromStudentCode} · 请求加你为好友
+                                </div>
                               </div>
                             </div>
                             <div className="flex shrink-0 items-center gap-2">
@@ -567,8 +564,8 @@ export function FriendsModal({ onClose, onOpenFriendRoom }: FriendsModalProps) {
                             key={req.id}
                             className="flex items-center justify-between gap-4 border-2 border-white/20 bg-[#140f14] px-4 py-2.5 text-sm"
                           >
-                            <span className="truncate font-mono font-bold text-slate-200">
-                              {req.toDisplayName}
+                            <span className="truncate font-bold text-slate-200">
+                              {req.toNickname}
                             </span>
                             <span className="shrink-0 text-xs font-bold text-amber-300">
                               等待对方回应

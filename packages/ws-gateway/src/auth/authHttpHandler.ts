@@ -144,7 +144,13 @@ export async function handleAuthHttpRequest(
   opts: AuthHttpOptions,
 ): Promise<boolean> {
   const path = url.pathname;
-  if (!path.startsWith('/api/auth/') && path !== '/api/me') {
+  if (
+    !path.startsWith('/api/auth/') &&
+    path !== '/api/me' &&
+    path !== '/api/me/profile' &&
+    path !== '/api/me/avatars/seen' &&
+    path !== '/api/me/onboarding/complete'
+  ) {
     return false;
   }
 
@@ -256,17 +262,41 @@ export async function handleAuthHttpRequest(
       return true;
     }
 
-    // 8. 个人资料查询与改昵称
+    // 8. 个人资料查询、个人主页战绩与改昵称/头像
     if (path === '/api/me' && req.method === 'GET') {
       const playerId = auth.authenticateAccessToken(getBearerToken(req));
       sendJson(res, 200, { profile: auth.getProfile(playerId) }, cors);
       return true;
     }
 
+    if (path === '/api/me/profile' && req.method === 'GET') {
+      const playerId = auth.authenticateAccessToken(getBearerToken(req));
+      sendJson(res, 200, auth.getPersonalProfile(playerId), cors);
+      return true;
+    }
+
+    if (path === '/api/me/avatars/seen' && req.method === 'POST') {
+      const playerId = auth.authenticateAccessToken(getBearerToken(req));
+      const body = await readJsonBody(req);
+      sendJson(res, 200, auth.markAvatarsSeen(playerId, body.avatarIds), cors);
+      return true;
+    }
+
+    if (path === '/api/me/onboarding/complete' && req.method === 'POST') {
+      const playerId = auth.authenticateAccessToken(getBearerToken(req));
+      sendJson(res, 200, { profile: auth.completeOnboarding(playerId) }, cors);
+      return true;
+    }
+
     if (path === '/api/me' && req.method === 'PATCH') {
       const playerId = auth.authenticateAccessToken(getBearerToken(req));
       const body = await readJsonBody(req);
-      sendJson(res, 200, { profile: auth.updateNickname(playerId, body.nickname) }, cors);
+      sendJson(
+        res,
+        200,
+        { profile: auth.updateProfile(playerId, { nickname: body.nickname, avatarId: body.avatarId }) },
+        cors,
+      );
       return true;
     }
 

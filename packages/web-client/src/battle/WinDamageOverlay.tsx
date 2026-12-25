@@ -46,8 +46,8 @@ export function calcSeatAnchors(stageWidth: number): Record<0 | 1 | 2 | 3, { x: 
   const safeW = Math.max(1, stageWidth);
   const edgeInset = calcBattleEdgeInset(safeW);
   const sideX = ((edgeInset + 168) / safeW) * 100;
-  const footerInnerLeft = Math.max(16, (safeW - 1720) / 2);
-  const selfX = ((footerInnerLeft + 162) / safeW) * 100;
+  const footerInnerLeft = Math.max(12, (safeW - 1720) / 2);
+  const selfX = ((footerInnerLeft + 150) / safeW) * 100;
   return {
     0: { x: selfX, y: 91.5 },
     1: { x: 100 - sideX, y: 44.7 },

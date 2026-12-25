@@ -1,8 +1,10 @@
 import { useState } from 'react';
 import {
+  ChevronRight,
   Eye,
   EyeOff,
   LogIn,
+  Megaphone,
   Plug,
   ShieldAlert,
   UserPlus,
@@ -10,8 +12,11 @@ import {
   Zap,
 } from 'lucide-react';
 import { BACKGROUNDS, getHeroArt } from '../assets/assetMap.js';
+import { AnnouncementModal } from '../components/AnnouncementModal.js';
 import { IS_DEV_TOOLS_ENABLED } from '../config/env.js';
+import { LATEST_ANNOUNCEMENT } from '../data/announcements.js';
 import { getHeroLore } from '../data/heroLore.js';
+import { PASSWORD_MAX_LEN, PASSWORD_MIN_LEN, validateNewPassword } from '../net/passwordPolicy.js';
 import { MENU_STAGE_PROFILE } from '../layout/stageLayout.js';
 import { StageViewport } from '../layout/StageViewport.js';
 import {
@@ -27,7 +32,19 @@ const SPOTLIGHT_HEROES = [
   { id: 4, name: '澪', tag: getHeroLore(4).academyTag, accent: '#34d399' },
 ] as const;
 
-export function LoginScreen() {
+interface LoginScreenProps {
+  announcementOpen?: boolean;
+  announcementUnread?: boolean;
+  onOpenAnnouncement?: () => void;
+  onCloseAnnouncement?: (suppressCurrentVersion: boolean) => void;
+}
+
+export function LoginScreen({
+  announcementOpen = false,
+  announcementUnread = false,
+  onOpenAnnouncement,
+  onCloseAnnouncement,
+}: LoginScreenProps) {
   const {
     wsUrl,
     transportState,
@@ -52,6 +69,7 @@ export function LoginScreen() {
 
   const [showAdvanced, setShowAdvanced] = useState(false);
   const [legacyAccount, setLegacyAccount] = useState('student_01');
+  const [formError, setFormError] = useState<string | null>(null);
 
   const spotlightMeta =
     SPOTLIGHT_HEROES.find((h) => h.id === spotlightId) ?? SPOTLIGHT_HEROES[0];
@@ -61,7 +79,13 @@ export function LoginScreen() {
   const handleSubmit = (e: React.FormEvent) => {
     e.preventDefault();
     clearError();
+    setFormError(null);
     if (mode === 'register') {
+      const pwdErr = validateNewPassword(password, username);
+      if (pwdErr) {
+        setFormError(pwdErr);
+        return;
+      }
       void authRegister(username, password, nickname);
     } else {
       void authLogin(username, password);
@@ -107,17 +131,45 @@ export function LoginScreen() {
           className="p5-halftone-dark pointer-events-none absolute inset-0 opacity-65"
         />
 
-        {/* 3. 右上角诊断台（仅开发环境） */}
-        {IS_DEV_TOOLS_ENABLED && (
-          <button
-            onClick={() => setDevDrawerOpen(true)}
-            className="absolute right-5 top-4 z-30 inline-flex items-center gap-1.5 border-2 border-white bg-[#110c11] px-3 py-1.5 text-xs font-black italic text-white shadow-[4px_4px_0_#e11d48] transition hover:bg-white hover:text-[#110c11]"
-            style={{ transform: 'skewX(-8deg)' }}
-          >
-            <Wrench className="h-3.5 w-3.5" />
-            诊断台
-          </button>
-        )}
+        {/* 3. 右上角学院公告入口 & 诊断台（仅开发环境） */}
+        <div className="absolute right-5 top-4 z-30 flex items-center gap-2.5">
+          {onOpenAnnouncement && (
+            <button
+              type="button"
+              onClick={onOpenAnnouncement}
+              className="relative inline-flex items-center gap-1.5 border-2 border-white bg-[#110c11] px-3.5 py-1.5 text-xs font-black italic text-white shadow-[4px_4px_0_#e11d48] transition hover:bg-white hover:text-[#110c11]"
+              style={{ transform: 'skewX(-8deg)' }}
+            >
+              <span
+                className="inline-flex items-center gap-1.5"
+                style={{ transform: 'skewX(8deg)' }}
+              >
+                <Megaphone className="h-3.5 w-3.5 text-amber-300" />
+                学院公告 · {LATEST_ANNOUNCEMENT.version}
+              </span>
+              {announcementUnread && (
+                <span className="absolute -right-2 -top-2.5 animate-pulse border border-white bg-[#dc2626] px-1.5 py-0.5 text-[9px] font-black leading-none text-amber-200 shadow-[2px_2px_0_#000]">
+                  NEW
+                </span>
+              )}
+            </button>
+          )}
+          {IS_DEV_TOOLS_ENABLED && (
+            <button
+              onClick={() => setDevDrawerOpen(true)}
+              className="inline-flex items-center gap-1.5 border-2 border-white bg-[#110c11] px-3 py-1.5 text-xs font-black italic text-white shadow-[4px_4px_0_#e11d48] transition hover:bg-white hover:text-[#110c11]"
+              style={{ transform: 'skewX(-8deg)' }}
+            >
+              <span
+                className="inline-flex items-center gap-1.5"
+                style={{ transform: 'skewX(8deg)' }}
+              >
+                <Wrench className="h-3.5 w-3.5" />
+                诊断台
+              </span>
+            </button>
+          )}
+        </div>
 
         {/* 4. 主舞台：左侧学院主角漫画焦点 + 右侧 P5R 登录面板 */}
         <div className="relative z-10 mx-auto grid w-[1180px] grid-cols-12 items-center gap-6 px-6">
@@ -297,6 +349,7 @@ export function LoginScreen() {
                   type="button"
                   onClick={() => {
                     setMode('login');
+                    setFormError(null);
                     clearError();
                   }}
                   className={`inline-flex items-center justify-center gap-1.5 border-2 py-2.5 text-sm font-black italic tracking-wider transition ${
@@ -318,6 +371,7 @@ export function LoginScreen() {
                   type="button"
                   onClick={() => {
                     setMode('register');
+                    setFormError(null);
                     clearError();
                   }}
                   className={`inline-flex items-center justify-center gap-1.5 border-2 py-2.5 text-sm font-black italic tracking-wider transition ${
@@ -372,10 +426,14 @@ export function LoginScreen() {
                       type={showPassword ? 'text' : 'password'}
                       autoComplete={mode === 'register' ? 'new-password' : 'current-password'}
                       required
-                      minLength={mode === 'register' ? 8 : 1}
+                      minLength={mode === 'register' ? PASSWORD_MIN_LEN : 1}
+                      maxLength={mode === 'register' ? PASSWORD_MAX_LEN : 64}
                       value={password}
-                      onChange={(e) => setPassword(e.target.value)}
-                      placeholder={mode === 'register' ? '请设置 8~64 位密码' : '请输入密码'}
+                      onChange={(e) => {
+                        setPassword(e.target.value);
+                        if (formError) setFormError(null);
+                      }}
+                      placeholder={mode === 'register' ? '8~24 位，需同时包含字母和数字' : '请输入密码'}
                       className="w-full rounded-none border-2 border-white/80 bg-black px-3.5 py-2.5 pr-11 text-base font-bold text-white placeholder-white/35 transition focus:border-amber-400 focus:shadow-[4px_4px_0_#e11d48] focus:outline-none"
                     />
                     <button
@@ -409,10 +467,10 @@ export function LoginScreen() {
                   </div>
                 )}
 
-                {lastError && (
+                {(formError || lastError) && (
                   <div className="flex items-start gap-2 border-2 border-[#f43f5e] bg-[#2a0810] p-3 text-sm font-bold text-rose-100 shadow-[4px_4px_0_#000]">
                     <ShieldAlert className="mt-0.5 h-4 w-4 shrink-0 text-amber-300" />
-                    <span>{lastError}</span>
+                    <span>{formError || lastError}</span>
                   </div>
                 )}
 
@@ -477,8 +535,37 @@ export function LoginScreen() {
                 </div>
               )}
             </div>
+
+            {/* 紧凑最新更新公告栏摘要条 */}
+            {onOpenAnnouncement && (
+              <button
+                type="button"
+                onClick={onOpenAnnouncement}
+                className="mt-3.5 flex w-full items-center gap-2.5 border-2 border-white/80 bg-[#0d090c]/95 px-4 py-2 text-left text-xs font-bold text-white shadow-[6px_6px_0_rgba(0,0,0,0.9)] transition hover:-translate-y-0.5 hover:border-amber-300"
+              >
+                <span className="inline-flex shrink-0 items-center gap-1 bg-[#dc2626] px-2 py-0.5 text-[11px] font-black italic text-amber-200">
+                  <Megaphone className="h-3 w-3" />
+                  {LATEST_ANNOUNCEMENT.badge ?? '更新'}
+                </span>
+                <span className="shrink-0 font-mono text-[11px] font-black text-amber-300">
+                  {LATEST_ANNOUNCEMENT.version}
+                </span>
+                <span className="min-w-0 flex-1 truncate font-black text-slate-100">
+                  {LATEST_ANNOUNCEMENT.title}
+                </span>
+                <span className="inline-flex shrink-0 items-center gap-0.5 font-black italic text-rose-300">
+                  查看全部
+                  <ChevronRight className="h-3.5 w-3.5" />
+                </span>
+              </button>
+            )}
           </div>
         </div>
+
+        {/* 5. 学院公告弹窗 */}
+        {announcementOpen && onCloseAnnouncement && (
+          <AnnouncementModal onClose={onCloseAnnouncement} />
+        )}
       </div>
     </StageViewport>
   );

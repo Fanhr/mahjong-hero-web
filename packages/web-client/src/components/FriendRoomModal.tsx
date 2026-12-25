@@ -555,8 +555,8 @@ export function FriendRoomModal({ onClose, onOpenFriends }: FriendRoomModalProps
                             </span>
                           </div>
 
-                          <div className="mt-1.5 truncate font-mono text-sm font-black text-white">
-                            {member.displayName}
+                          <div className="mt-1.5 truncate text-sm font-black text-white">
+                            {member.nickname}
                           </div>
 
                           <div className="mt-2 flex items-center justify-between gap-2">
@@ -693,8 +693,8 @@ export function FriendRoomModal({ onClose, onOpenFriends }: FriendRoomModalProps
                           >
                             <div className="flex min-w-0 items-center gap-2">
                               <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${dotClass}`} />
-                              <span className="truncate font-mono text-xs font-bold text-white">
-                                {f.displayName}
+                              <span className="truncate text-xs font-bold text-white">
+                                {f.nickname}
                               </span>
                             </div>
                             {canInvite ? (

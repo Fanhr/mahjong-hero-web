@@ -196,10 +196,11 @@ export function MahjongTable25D({
 
   return (
     <div className="relative h-full w-full overflow-hidden">
-      {/* 1. 实时 WebGL 3D 麻将桌（Three.js 圆润双色倒角瓷牌 + 柔和阴影） */}
+      {/* 1. 实时 WebGL 3D 麻将桌（Three.js 圆润双色倒角瓷牌 + 柔和阴影 + 3D 透视电子风盘） */}
       {!webglFailed ? (
         <MahjongTable3DCanvas
           stateSync={stateSync}
+          countdownSec={countdownSec}
           onWebGLFailed={handleWebGLFailed}
           onProjectionReady={handleProjection}
         />
@@ -249,91 +250,93 @@ export function MahjongTable25D({
         </div>
       )}
 
-      {/* 3. 正中古铜黑曜石电子风盘（精准投影对齐 3D 中央凹盘） */}
-      <div
-        className="pointer-events-none absolute z-20 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center"
-        style={{
-          left: compassX,
-          top: compassY,
-          width: compassW,
-          height: compassH,
-          minWidth: '124px',
-          minHeight: '108px',
-        }}
-      >
-        <img
-          src={BATTLE_UI.compassBezel}
-          alt=""
-          draggable={false}
-          className="pointer-events-none absolute inset-0 h-full w-full object-fill drop-shadow-[0_10px_22px_rgba(0,0,0,0.85)]"
-        />
-        <div className="relative z-10 flex h-[70%] w-[70%] flex-col items-center justify-center">
-          {/* 顶部对家方向条 */}
-          <div
-            className={`absolute -top-0.5 left-1 right-1 flex items-center justify-center gap-1 border-b pb-0.5 text-[11px] font-black transition ${
-              acrossTurn
-                ? 'border-amber-300 text-amber-200 drop-shadow-[0_0_8px_rgba(251,191,36,0.9)]'
-                : 'border-[#c99b56]/25 text-[#a8926d]'
-            }`}
-          >
-            <span>{acrossOpp ? windName(acrossOpp.seatWind) : ''}</span>
-            <span className="font-mono text-[10px] opacity-90">
-              {acrossOpp ? formatX10(acrossOpp.hpX10) : ''}
-            </span>
-          </div>
-
-          {/* 底部自家方向条 */}
-          <div
-            className={`absolute -bottom-0.5 left-1 right-1 flex items-center justify-center gap-1 border-t pt-0.5 text-[11px] font-black transition ${
-              selfTurn
-                ? 'border-amber-300 text-amber-200 drop-shadow-[0_0_8px_rgba(251,191,36,0.9)]'
-                : 'border-[#c99b56]/25 text-[#a8926d]'
-            }`}
-          >
-            <span>{windName(self.seatWind)}</span>
-            <span className="font-mono text-[10px] opacity-90">{formatX10(self.hpX10)}</span>
-          </div>
-
-          {/* 左侧上家指示灯 */}
-          <div
-            className={`absolute -left-0.5 bottom-5 top-5 flex flex-col items-center justify-center border-r pr-0.5 text-[11px] font-black ${
-              leftTurn ? 'border-amber-300 text-amber-200' : 'border-[#c99b56]/25 text-[#8f7b5b]'
-            }`}
-          >
-            <span>{leftOpp ? windName(leftOpp.seatWind) : ''}</span>
-          </div>
-
-          {/* 右侧下家指示灯 */}
-          <div
-            className={`absolute -right-0.5 bottom-5 top-5 flex flex-col items-center justify-center border-l pl-0.5 text-[11px] font-black ${
-              rightTurn ? 'border-amber-300 text-amber-200' : 'border-[#c99b56]/25 text-[#8f7b5b]'
-            }`}
-          >
-            <span>{rightOpp ? windName(rightOpp.seatWind) : ''}</span>
-          </div>
-
-          {/* 中央数字：东 1 局 + 余牌 + 倒计时 */}
-          <div className="flex flex-col items-center justify-center text-center leading-tight">
-            <div className="text-xs font-black tracking-widest text-[#f6d388]">
-              {windName(stateSync.prevalentWind)} {stateSync.roundInWind} 局
+      {/* 3. 非 WebGL 兜底模式下的古铜黑曜石电子风盘（WebGL 模式已直接作为 3D 桌面贴图渲染） */}
+      {webglFailed && (
+        <div
+          className="pointer-events-none absolute z-20 flex -translate-x-1/2 -translate-y-1/2 flex-col items-center justify-center"
+          style={{
+            left: compassX,
+            top: compassY,
+            width: compassW,
+            height: compassH,
+            minWidth: '124px',
+            minHeight: '108px',
+          }}
+        >
+          <img
+            src={BATTLE_UI.compassBezel}
+            alt=""
+            draggable={false}
+            className="pointer-events-none absolute inset-0 h-full w-full object-fill drop-shadow-[0_10px_22px_rgba(0,0,0,0.85)]"
+          />
+          <div className="relative z-10 flex h-[70%] w-[70%] flex-col items-center justify-center">
+            {/* 顶部对家方向条 */}
+            <div
+              className={`absolute -top-0.5 left-1 right-1 flex items-center justify-center gap-1 border-b pb-0.5 text-[11px] font-black transition ${
+                acrossTurn
+                  ? 'border-amber-300 text-amber-200 drop-shadow-[0_0_8px_rgba(251,191,36,0.9)]'
+                  : 'border-[#c99b56]/25 text-[#a8926d]'
+              }`}
+            >
+              <span>{acrossOpp ? windName(acrossOpp.seatWind) : ''}</span>
+              <span className="font-mono text-[10px] opacity-90">
+                {acrossOpp ? formatX10(acrossOpp.hpX10) : ''}
+              </span>
             </div>
-            <div className="mt-0.5 font-mono text-[11px] font-bold text-emerald-300">
-              余 {stateSync.wallRemaining}
+
+            {/* 底部自家方向条 */}
+            <div
+              className={`absolute -bottom-0.5 left-1 right-1 flex items-center justify-center gap-1 border-t pt-0.5 text-[11px] font-black transition ${
+                selfTurn
+                  ? 'border-amber-300 text-amber-200 drop-shadow-[0_0_8px_rgba(251,191,36,0.9)]'
+                  : 'border-[#c99b56]/25 text-[#a8926d]'
+              }`}
+            >
+              <span>{windName(self.seatWind)}</span>
+              <span className="font-mono text-[10px] opacity-90">{formatX10(self.hpX10)}</span>
             </div>
-            {countdownSec !== null && (
-              <div
-                className={`mt-0.5 rounded px-1.5 py-[1px] font-mono text-[11px] font-extrabold ${
-                  countdownSec <= 5
-                    ? 'animate-pulse bg-rose-600/85 text-white'
-                    : 'bg-amber-500/25 text-amber-100 ring-1 ring-[#d4a55a]/45'
-                }`}
-              >
-                {countdownSec}s
+
+            {/* 左侧上家指示灯 */}
+            <div
+              className={`absolute -left-0.5 bottom-5 top-5 flex flex-col items-center justify-center border-r pr-0.5 text-[11px] font-black ${
+                leftTurn ? 'border-amber-300 text-amber-200' : 'border-[#c99b56]/25 text-[#8f7b5b]'
+              }`}
+            >
+              <span>{leftOpp ? windName(leftOpp.seatWind) : ''}</span>
+            </div>
+
+            {/* 右侧下家指示灯 */}
+            <div
+              className={`absolute -right-0.5 bottom-5 top-5 flex flex-col items-center justify-center border-l pl-0.5 text-[11px] font-black ${
+                rightTurn ? 'border-amber-300 text-amber-200' : 'border-[#c99b56]/25 text-[#8f7b5b]'
+              }`}
+            >
+              <span>{rightOpp ? windName(rightOpp.seatWind) : ''}</span>
+            </div>
+
+            {/* 中央数字：东 1 局 + 余牌 + 倒计时 */}
+            <div className="flex flex-col items-center justify-center text-center leading-tight">
+              <div className="text-xs font-black tracking-widest text-[#f6d388]">
+                {windName(stateSync.prevalentWind)} {stateSync.roundInWind} 局
               </div>
-            )}
+              <div className="mt-0.5 font-mono text-[11px] font-bold text-emerald-300">
+                余 {stateSync.wallRemaining}
+              </div>
+              {countdownSec !== null && (
+                <div
+                  className={`mt-0.5 rounded px-1.5 py-[1px] font-mono text-[11px] font-extrabold ${
+                    countdownSec <= 5
+                      ? 'animate-pulse bg-rose-600/85 text-white'
+                      : 'bg-amber-500/25 text-amber-100 ring-1 ring-[#d4a55a]/45'
+                  }`}
+                >
+                  {countdownSec}s
+                </div>
+              )}
+            </div>
           </div>
         </div>
-      </div>
+      )}
 
       {/* 4. 精准对齐 3D 弃牌河目标格的切牌手部动画 */}
       <AnimatePresence>

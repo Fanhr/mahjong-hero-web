@@ -153,8 +153,21 @@ export function generateDiscriminator(): string {
   return String(n).padStart(4, '0');
 }
 
+export const VANITY_UID_START = 1001;
+export const VANITY_UID_END = 1100;
+
+export function formatVanityUid(n: number): string {
+  return String(n).padStart(6, '0');
+}
+
+export function isVanityUid(code: string): boolean {
+  if (!/^\d{6}$/.test(code)) return false;
+  const n = Number(code);
+  return n >= VANITY_UID_START && n <= VANITY_UID_END;
+}
+
 /**
- * 6 位纯数字学籍编号（首位非零，范围 100000..999999）
+ * 6 位纯数字学籍 UID（首位非零，范围 100000..999999；与 001001..001100 测试期靓号区间互不重叠）
  */
 export function generateStudentCode(): string {
   return String(crypto.randomInt(100000, 1000000));

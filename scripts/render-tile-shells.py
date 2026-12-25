@@ -16,7 +16,7 @@ import numpy as np
 from PIL import Image, ImageDraw, ImageFilter
 from scipy.ndimage import binary_dilation, gaussian_filter
 
-ROOT = Path("/Users/fanhongrui/Projects/MahjongHero-Web/packages/web-client/public/assets")
+ROOT = Path(__file__).resolve().parent.parent / "packages/web-client/public/assets"
 TILES_DIR = ROOT / "tiles"
 HAND_OUT_DIR = TILES_DIR / "hand"
 FLAT_OUT_DIR = TILES_DIR / "flat"

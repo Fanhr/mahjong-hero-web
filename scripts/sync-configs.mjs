@@ -2,8 +2,8 @@
 /**
  * sync-configs.mjs
  * 只读读取：
- *   1. /Users/fanhongrui/Projects/KPL/Assets/Resources/ConfigTables/*.json (12 张客户端配置表)
- *   2. /Users/fanhongrui/Projects/MahjongHero/config/cards.csv (服务端技能卡真源)
+ *   1. 客户端 ConfigTables/*.json（默认 ../KPL/Assets/Resources/ConfigTables，可用 KPL_CONFIG_DIR 覆盖）
+ *   2. 服务端 cards.csv（默认 ../MahjongHero/config/cards.csv，可用 SERVER_CARDS_CSV 覆盖）
  * 同步输出到 packages/web-client/public/config/，并执行前后端卡牌字段交叉核验。
  *
  * 绝不修改源仓库任何文件。
@@ -15,9 +15,9 @@ import { fileURLToPath } from 'node:url';
 const __dirname = path.dirname(fileURLToPath(import.meta.url));
 const ROOT = path.resolve(__dirname, '..');
 const KPL_CONFIG_DIR =
-  process.env.KPL_CONFIG_DIR || '/Users/fanhongrui/Projects/KPL/Assets/Resources/ConfigTables';
+  process.env.KPL_CONFIG_DIR || path.resolve(ROOT, '../KPL/Assets/Resources/ConfigTables');
 const SERVER_CARDS_CSV =
-  process.env.SERVER_CARDS_CSV || '/Users/fanhongrui/Projects/MahjongHero/config/cards.csv';
+  process.env.SERVER_CARDS_CSV || path.resolve(ROOT, '../MahjongHero/config/cards.csv');
 const OUT_DIR = path.join(ROOT, 'packages/web-client/public/config');
 
 if (!fs.existsSync(KPL_CONFIG_DIR)) {

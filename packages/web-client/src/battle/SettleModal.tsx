@@ -1,13 +1,13 @@
-import { useEffect, useMemo, useRef } from 'react';
-import { Coins, RotateCcw, Trophy, Volume2 } from 'lucide-react';
+import { useMemo } from 'react';
+import { Coins, RotateCcw, Trophy } from 'lucide-react';
 import { CommonProto, formatX10, yakuName } from '@mahjong-web/shared';
 import { BATTLE_UI, getHeroArt } from '../assets/assetMap.js';
-import { sfx } from '../audio/sfxManager.js';
+import { GlossaryTerm, GlossaryText } from '../components/GlossaryText.js';
 import { useGameStore } from '../store/gameStore.js';
 import { BATTLE_SCRIM_MODAL } from './battleTheme.js';
 import { organizeWinningHand } from './settleHand.js';
 import { TileSprite } from './TileSprite.js';
-import { TUTORIAL_SETTLE_TEXT, TUTORIAL_SETTLE_VOICE } from './tutorialGuide.js';
+import { TUTORIAL_SETTLE_TEXT } from './tutorialGuide.js';
 
 export function SettleModal() {
   const {
@@ -16,6 +16,8 @@ export function SettleModal() {
     stateSync,
     seatNicknames,
     matchMode,
+    inOnboardingFlow,
+    onboardingMode,
     activeWinVideo,
     settleBlockedByVideo,
     returnToLobby,
@@ -24,18 +26,7 @@ export function SettleModal() {
 
   const isVisible = Boolean((settleDetail || gameOver) && !activeWinVideo && !settleBlockedByVideo);
   const isTutorialMatch = matchMode === CommonProto.MatchMode.MATCH_MODE_TUTORIAL;
-  const playedTutorialVoiceRef = useRef(false);
-
-  useEffect(() => {
-    if (!isVisible) {
-      playedTutorialVoiceRef.current = false;
-      return;
-    }
-    if (isTutorialMatch && !playedTutorialVoiceRef.current) {
-      playedTutorialVoiceRef.current = true;
-      sfx.playTutorialVoice(TUTORIAL_SETTLE_VOICE);
-    }
-  }, [isVisible, isTutorialMatch]);
+  const isMandatoryTutorial = isTutorialMatch && inOnboardingFlow && onboardingMode === 'mandatory';
 
   const bestWin = settleDetail?.bestWinRecord;
   const organizedBestWin = useMemo(
@@ -104,18 +95,24 @@ export function SettleModal() {
             </div>
 
             <div className="flex shrink-0 gap-3">
-              <button
-                onClick={() => joinMatch(matchMode, myHeroId)}
-                className="inline-flex h-[52px] items-center gap-2 rounded-xl bg-emerald-600 px-7 text-lg font-black text-white shadow-lg transition hover:bg-emerald-500"
-              >
-                <RotateCcw className="h-5 w-5" />
-                再来一局
-              </button>
+              {!isMandatoryTutorial && (
+                <button
+                  onClick={() => joinMatch(matchMode, myHeroId)}
+                  className="inline-flex h-[52px] items-center gap-2 rounded-xl bg-emerald-600 px-7 text-lg font-black text-white shadow-lg transition hover:bg-emerald-500"
+                >
+                  <RotateCcw className="h-5 w-5" />
+                  再来一局
+                </button>
+              )}
               <button
                 onClick={returnToLobby}
-                className="inline-flex h-[52px] items-center justify-center rounded-xl border border-slate-600 bg-slate-900 px-7 text-lg font-black text-slate-100 transition hover:bg-slate-800"
+                className={`inline-flex h-[52px] items-center justify-center rounded-xl px-7 text-lg font-black transition ${
+                  isTutorialMatch && inOnboardingFlow
+                    ? 'bg-gradient-to-r from-amber-400 via-amber-500 to-orange-500 text-slate-950 shadow-lg hover:brightness-110'
+                    : 'border border-slate-600 bg-slate-900 text-slate-100 hover:bg-slate-800'
+                }`}
               >
-                返回大厅
+                {isTutorialMatch && inOnboardingFlow ? '继续毕业仪式' : '返回大厅'}
               </button>
             </div>
           </div>
@@ -137,17 +134,9 @@ export function SettleModal() {
                     <span className="text-base font-extrabold text-emerald-300">爱麻鹅教官</span>
                   </div>
                   <p className="text-base font-bold leading-relaxed text-amber-50">
-                    “{TUTORIAL_SETTLE_TEXT}”
+                    “<GlossaryText text={TUTORIAL_SETTLE_TEXT} />”
                   </p>
                 </div>
-                <button
-                  type="button"
-                  onClick={() => sfx.playTutorialVoice(TUTORIAL_SETTLE_VOICE)}
-                  className="inline-flex h-[44px] shrink-0 items-center gap-1.5 rounded-xl border border-amber-300/60 bg-amber-500/20 px-5 text-base font-bold text-amber-200 transition hover:bg-amber-500/30"
-                >
-                  <Volume2 className="h-4 w-4" />
-                  重播
-                </button>
               </div>
             )}
 
@@ -216,7 +205,9 @@ export function SettleModal() {
               <div className="rounded-2xl border border-slate-700/80 bg-slate-900/80 p-5 space-y-3.5 backdrop-blur-md">
                 <div className="flex flex-wrap items-center justify-between gap-2">
                   <h3 className="text-lg font-black text-emerald-300">
-                    你的最高伤害和牌（{bestWin.winType === CommonProto.WinType.WIN_TSUMO ? '自摸' : '荣和'} · 第{' '}
+                    你的最高伤害和牌（
+                    <GlossaryTerm term={bestWin.winType === CommonProto.WinType.WIN_TSUMO ? '自摸' : '荣和'} />
+                    {' · 第 '}
                     {bestWin.roundIndex} 局）
                   </h3>
                   <div className="font-mono text-base font-bold text-amber-300">
@@ -225,7 +216,7 @@ export function SettleModal() {
                   </div>
                 </div>
 
-                <div className="flex flex-wrap items-end pt-4">
+                <div className="flex flex-wrap items-end gap-y-3 pt-4">
                   <div className="flex items-end">
                     {organizedBestWin.standingTiles.map((t) => (
                       <TileSprite
@@ -250,12 +241,12 @@ export function SettleModal() {
                     </div>
                   )}
                   {organizedBestWin.melds.map(({ meld, tiles }, mi) => (
-                    <div key={mi} className="ml-4 flex items-end rounded-lg bg-slate-950/90 p-1.5 ring-1 ring-slate-700/70">
+                    <div key={mi} className={mi === 0 ? 'ml-6 flex items-end' : 'ml-3 flex items-end'}>
                       {tiles.map((t, ti) => (
                         <TileSprite
                           key={`${t.tileId}-${ti}`}
                           tile={t}
-                          size="md"
+                          size="lg"
                           compact
                           faceDown={
                             meld.type === CommonProto.MeldType.MELD_KAN_CLOSED &&
@@ -278,7 +269,7 @@ export function SettleModal() {
                         key={idx}
                         className="rounded-lg border border-amber-400/45 bg-amber-500/15 px-3.5 py-1 text-sm font-bold text-amber-200"
                       >
-                        {yakuName(y.yaku)} ({y.fan}番)
+                        <GlossaryTerm term={yakuName(y.yaku)} /> ({y.fan}番)
                       </span>
                     ))
                   )}

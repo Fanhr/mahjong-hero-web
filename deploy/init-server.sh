@@ -5,8 +5,8 @@
 # 用法：
 #   1) 无域名（先用 IP 80 端口 HTTP 测试）：
 #      sudo bash init-server.sh
-#   2) 有域名或使用 sslip.io 临时免费 HTTPS（如 43.161.236.163.sslip.io）：
-#      sudo bash init-server.sh 43.161.236.163.sslip.io
+#   2) 有域名或使用 sslip.io 临时免费 HTTPS（如 game.example.com）：
+#      sudo bash init-server.sh game.example.com
 #
 # 说明：
 #   - 幂等设计，可重复安全执行

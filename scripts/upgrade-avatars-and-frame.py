@@ -12,8 +12,9 @@ import shutil
 import numpy as np
 from PIL import Image, ImageDraw, ImageEnhance, ImageFilter
 
-AVATAR_DIR = Path("/Users/fanhongrui/Projects/MahjongHero-Web/packages/web-client/public/assets/characters/avatar")
-FRAME_PATH = Path("/Users/fanhongrui/Projects/MahjongHero-Web/packages/web-client/public/assets/ui/battle/avatar-frame.webp")
+ROOT = Path(__file__).resolve().parent.parent
+AVATAR_DIR = ROOT / "packages/web-client/public/assets/characters/avatar"
+FRAME_PATH = ROOT / "packages/web-client/public/assets/ui/battle/avatar-frame.webp"
 BACKUP_DIR = Path("/tmp/mh-avatar-backup")
 BACKUP_DIR.mkdir(parents=True, exist_ok=True)
 

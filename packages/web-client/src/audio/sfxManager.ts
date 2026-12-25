@@ -249,6 +249,7 @@ class AudioManager {
   private audioCtx: AudioContext | null = null;
   private activeTutorialVoice: HTMLAudioElement | null = null;
   private activeTutorialBufferSource: AudioBufferSourceNode | null = null;
+  private pendingAutoplayTutorialVoice: { seq: number; url: string; volumeScale: number } | null = null;
   private tutorialVoiceSeq = 0;
   private readonly decodedBuffers = new Map<string, AudioBuffer>();
   private readonly decodingInFlight = new Map<string, Promise<AudioBuffer | null>>();
@@ -279,6 +280,13 @@ class AudioManager {
     }
     if (this.autoplayBlocked && !this.muted && this.bgmScene !== 'none') {
       this.resumeActiveBgm();
+    }
+    if (this.pendingAutoplayTutorialVoice && !this.muted) {
+      const pending = this.pendingAutoplayTutorialVoice;
+      this.pendingAutoplayTutorialVoice = null;
+      if (pending.seq === this.tutorialVoiceSeq) {
+        this.playTutorialVoice(pending.url, pending.volumeScale);
+      }
     }
     this.maybeRemoveGlobalGestureUnlock();
   };
@@ -337,7 +345,7 @@ class AudioManager {
   private maybeRemoveGlobalGestureUnlock(): void {
     if (!this.globalUnlockInstalled || typeof window === 'undefined') return;
     const ctxReady = !this.audioCtx || this.audioCtx.state === 'running';
-    if (ctxReady && !this.autoplayBlocked) {
+    if (ctxReady && !this.autoplayBlocked && !this.pendingAutoplayTutorialVoice) {
       this.globalUnlockInstalled = false;
       window.removeEventListener('pointerdown', this.gestureUnlockHandler, true);
       window.removeEventListener('touchstart', this.gestureUnlockHandler, true);
@@ -751,6 +759,7 @@ class AudioManager {
   /** 立即停止当前播放的新手教官配音 */
   stopTutorialVoice(): void {
     this.tutorialVoiceSeq++;
+    this.pendingAutoplayTutorialVoice = null;
     const bufSource = this.activeTutorialBufferSource;
     if (bufSource) {
       this.activeTutorialBufferSource = null;
@@ -798,9 +807,27 @@ class AudioManager {
         audio.onended = cleanup;
         audio.onerror = cleanup;
         this.activeTutorialVoice = audio;
-        void audio.play().catch(() => {
-          cleanup();
-        });
+        void audio
+          .play()
+          .then(() => {
+            if (seq !== this.tutorialVoiceSeq || this.muted) {
+              try {
+                audio.pause();
+                audio.currentTime = 0;
+                audio.src = '';
+              } catch {
+                // ignore
+              }
+              cleanup();
+            }
+          })
+          .catch(() => {
+            cleanup();
+            if (seq === this.tutorialVoiceSeq && !this.muted) {
+              this.pendingAutoplayTutorialVoice = { seq, url, volumeScale };
+              this.installGlobalGestureUnlock();
+            }
+          });
       } catch {
         // Ignore in non-DOM test environments
       }

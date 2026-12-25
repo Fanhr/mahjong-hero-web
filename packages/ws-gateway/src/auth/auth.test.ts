@@ -286,19 +286,19 @@ describe('M3 Account System Phase 1', () => {
     const wsAddr = await gateway.start();
 
     await httpJson(wsAddr.port, 'POST', '/api/auth/register', {
-      body: { username: 'lock_user', password: 'correct-password' },
+      body: { username: 'lock_user', password: 'CorrectPass123' },
     });
 
     for (let i = 0; i < 5; i++) {
       const r = await httpJson(wsAddr.port, 'POST', '/api/auth/login', {
-        body: { username: 'lock_user', password: 'wrong-password' },
+        body: { username: 'lock_user', password: 'WrongPass123' },
       });
       assert.equal(r.status, 401);
       assert.equal(r.json.message, '账号或密码错误');
     }
 
     const locked = await httpJson(wsAddr.port, 'POST', '/api/auth/login', {
-      body: { username: 'lock_user', password: 'correct-password' },
+      body: { username: 'lock_user', password: 'CorrectPass123' },
     });
     assert.equal(locked.status, 429);
     assert.equal(locked.json.code, 'LOGIN_LOCKED');

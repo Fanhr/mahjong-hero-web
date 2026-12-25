@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { RefreshCw, Shield, Sparkles, X } from 'lucide-react';
 import {
   CommonProto,
@@ -8,6 +8,7 @@ import {
   type ServerCardRow,
 } from '@mahjong-web/shared';
 import { BATTLE_UI } from '../assets/assetMap.js';
+import { GlossaryText } from '../components/GlossaryText.js';
 import { useGameStore } from '../store/gameStore.js';
 import {
   BATTLE_SCRIM_HAND_VISIBLE,
@@ -61,9 +62,35 @@ export function PendingOverlays({
   const [pickedCandidate, setPickedCandidate] = useState<CommonProto.CardId | null>(null);
   const [selectedReplaceTarget, setSelectedReplaceTarget] = useState<CommonProto.CardId | null>(null);
   const [hoveredReserveCardIdx, setHoveredReserveCardIdx] = useState<number | null>(null);
+  const hoverCloseTimerRef = useRef<number | null>(null);
+
+  const cancelReserveHoverClose = () => {
+    if (hoverCloseTimerRef.current !== null) {
+      window.clearTimeout(hoverCloseTimerRef.current);
+      hoverCloseTimerRef.current = null;
+    }
+  };
+
+  const openReservePreview = (idx: number) => {
+    cancelReserveHoverClose();
+    setHoveredReserveCardIdx(idx);
+  };
+
+  const scheduleCloseReservePreview = () => {
+    cancelReserveHoverClose();
+    hoverCloseTimerRef.current = window.setTimeout(() => {
+      hoverCloseTimerRef.current = null;
+      setHoveredReserveCardIdx(null);
+    }, 180);
+  };
+
+  useEffect(() => {
+    return () => cancelReserveHoverClose();
+  }, []);
 
   const drawCandidatesKey = (pending?.drawCandidates ?? []).join(',');
   useEffect(() => {
+    cancelReserveHoverClose();
     setPickedCandidate(null);
     setSelectedReplaceTarget(null);
     setHoveredReserveCardIdx(null);
@@ -83,7 +110,9 @@ export function PendingOverlays({
         <div className={`max-h-full w-[1040px] max-w-[90%] space-y-5 overflow-y-auto rounded-3xl p-6 ${BATTLE_TIER3_PANEL}`}>
           <div className="flex items-center justify-between">
             <h3 className="text-xl font-black text-sky-300">
-              验牌结果：{seatNicknames[inspectResult.targetSeat] || `座位${inspectResult.targetSeat}`} 的非安全手牌
+              <GlossaryText
+                text={`验牌结果：${seatNicknames[inspectResult.targetSeat] || `座位${inspectResult.targetSeat}`} 的非安全手牌`}
+              />
             </h3>
             <button onClick={dismissInspectResult} className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white">
               <X className="h-5 w-5" />
@@ -91,7 +120,9 @@ export function PendingOverlays({
           </div>
           <div className="flex flex-wrap gap-2 rounded-2xl bg-slate-900 p-4">
             {inspectResult.tiles.length === 0 ? (
-              <span className="text-base text-slate-300">对方无可查看的非安全手牌</span>
+              <span className="text-base text-slate-300">
+                <GlossaryText text="对方无可查看的非安全手牌" />
+              </span>
             ) : (
               sortHandTiles(inspectResult.tiles).map((t) => <TileSprite key={t.tileId} tile={t} size="lg" />)
             )}
@@ -116,8 +147,8 @@ export function PendingOverlays({
   // 2. PENDING_DRAW_CARD (抽 3 选 1 技能卡：以标准化完整卡面为主体，满 3 张替换支持悬停看卡面 + 二次确认)
   if (kind === GameStateProto.PendingAction_Kind.PENDING_DRAW_CARD) {
     const reserveFull = self.holdCards.length >= 3;
-    const guidePickCard = tutorialGuide?.actionKind === 'pick_card' ? tutorialGuide.targetCardId : undefined;
-    const guideMustSkip = tutorialGuide?.actionKind === 'skip_draw_card';
+    const guidePickCard = undefined;
+    const guideMustSkip = false;
     const hoveredOldCid =
       hoveredReserveCardIdx !== null ? self.holdCards[hoveredReserveCardIdx] ?? null : null;
     const hoveredOldInfo = hoveredOldCid !== null ? cardMap.get(hoveredOldCid) : undefined;
@@ -240,8 +271,8 @@ export function PendingOverlays({
                     <div
                       key={`${oldCid}-${idx}`}
                       className="relative"
-                      onMouseEnter={() => setHoveredReserveCardIdx(idx)}
-                      onMouseLeave={() => setHoveredReserveCardIdx((cur) => (cur === idx ? null : cur))}
+                      onMouseEnter={() => openReservePreview(idx)}
+                      onMouseLeave={scheduleCloseReservePreview}
                     >
                       <button
                         type="button"
@@ -309,9 +340,13 @@ export function PendingOverlays({
           )}
         </div>
 
-        {/* 悬停浮出的完整阅读卡面（直接挂载在 1600×900 舞台遮罩层，绝不被滚动容器裁剪） */}
+        {/* 悬停浮出的完整阅读卡面（直接挂载在 1600×900 舞台遮罩层，绝不被滚动容器裁剪，支持移入查看术语词典） */}
         {hoveredOldCid !== null && (
-          <div className="pointer-events-none absolute left-1/2 top-1/2 z-[60] -translate-x-1/2 -translate-y-1/2 rounded-2xl border-2 border-amber-300/80 bg-slate-950/95 p-2.5 shadow-[0_24px_80px_rgba(0,0,0,0.95)] backdrop-blur-md">
+          <div
+            onMouseEnter={cancelReserveHoverClose}
+            onMouseLeave={scheduleCloseReservePreview}
+            className="pointer-events-auto absolute bottom-[190px] left-1/2 z-[60] -translate-x-1/2 rounded-2xl border-2 border-amber-300/80 bg-slate-950/95 p-2.5 shadow-[0_24px_80px_rgba(0,0,0,0.95)] backdrop-blur-md"
+          >
             <div className="mb-1.5 text-center text-[11px] font-black text-amber-200">
               当前备用卡预览 · {hoveredOldInfo?.name ?? '技能雀卡'}
             </div>
@@ -382,7 +417,10 @@ export function PendingOverlays({
                       isForced={isGuideSwapTile && selectedMySwapTileId !== t.tileId}
                       disabled={lockedOther}
                       selected={selectedMySwapTileId === t.tileId}
-                      onClick={() => setSelectedMySwapTileId(t.tileId)}
+                      onClick={() => {
+                        if (lockedOther) return;
+                        setSelectedMySwapTileId(t.tileId);
+                      }}
                     />
                     {isGuideSwapTile && selectedMySwapTileId !== t.tileId && (
                       <GuidePointerBadge className="-bottom-4 left-1/2 -translate-x-1/2" />
@@ -406,7 +444,12 @@ export function PendingOverlays({
               不交换（放弃）
             </button>
             <button
-              disabled={activeOfferId === null || selectedMySwapTileId === null}
+              disabled={
+                activeOfferId === null ||
+                selectedMySwapTileId === null ||
+                (guideOfferId !== undefined && activeOfferId !== guideOfferId) ||
+                (guideSwapOutId !== undefined && selectedMySwapTileId !== guideSwapOutId)
+              }
               onClick={() => {
                 if (activeOfferId === null || selectedMySwapTileId === null) return;
                 tributeDecide(true, activeOfferId, selectedMySwapTileId);
@@ -447,8 +490,12 @@ export function PendingOverlays({
     return (
       <div className={`${BATTLE_SCRIM_HAND_VISIBLE} z-40`}>
         <div className={`w-[680px] space-y-5 rounded-3xl p-6 text-center ${BATTLE_TIER3_PANEL}`}>
-          <h3 className="text-xl font-black text-rose-300">定缺 · 选择本局定缺花色</h3>
-          <p className="text-base text-slate-300">持有定缺花色期间无法和牌（已保留下方手牌清晰可见）</p>
+          <h3 className="text-xl font-black text-rose-300">
+            <GlossaryText text="定缺 · 选择本局定缺花色" />
+          </h3>
+          <p className="text-base text-slate-300">
+            <GlossaryText text="持有定缺花色期间无法和牌（已保留下方手牌清晰可见）" />
+          </p>
           <div className="grid grid-cols-3 gap-4">
             {suitCounts.map(({ suit: s, count }) => {
               const isRecommended = count === minCount;
@@ -512,7 +559,9 @@ export function PendingOverlays({
       <div className={`${BATTLE_SCRIM_MODAL} z-40`}>
         <div className="w-[1040px] max-w-[90%] rounded-3xl border-2 border-amber-400/60 bg-slate-950/95 p-6 shadow-2xl space-y-5 backdrop-blur-xl">
           <div className="flex items-center justify-between">
-            <h3 className="text-xl font-black text-amber-300">{heading}</h3>
+            <h3 className="text-xl font-black text-amber-300">
+              <GlossaryText text={heading} />
+            </h3>
             <span className="font-mono text-base font-bold text-slate-300">
               已选 {pickedResponseTiles.length} / {needCount}
             </span>
@@ -571,7 +620,7 @@ export function PendingOverlays({
       <div className={`absolute bottom-[168px] left-1/2 z-30 -translate-x-1/2 rounded-2xl px-7 py-4 ${BATTLE_TIER3_PANEL}`}>
         <div className="flex items-center gap-2.5 text-lg font-black text-amber-300">
           <Shield className="h-5 w-5" />
-          上贡出牌：请在下方手牌中点击 1 张牌作为上贡牌
+          <GlossaryText text="上贡出牌：请在下方手牌中点击 1 张牌作为上贡牌" />
         </div>
       </div>
     );

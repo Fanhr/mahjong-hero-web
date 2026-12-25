@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import {
   getLobbyPreloadUrls,
   preloadAssets,
@@ -6,27 +6,61 @@ import {
 } from './assets/assetPreloader.js';
 import { sfx } from './audio/sfxManager.js';
 import { DevDiagnosticModal } from './components/DevDiagnosticModal.js';
+import { GlobalGlossaryProvider, GlossaryText } from './components/GlossaryText.js';
 import { PreloadOverlay } from './components/PreloadOverlay.js';
 import { loadBootstrapStaticData } from './config/configLoader.js';
 import { IS_DEV_TOOLS_ENABLED } from './config/env.js';
+import {
+  hasUnreadAnnouncement,
+  LATEST_ANNOUNCEMENT_VERSION,
+  markAnnouncementSeen,
+} from './data/announcements.js';
 import { OrientationGate } from './layout/OrientationGate.js';
 import { MENU_STAGE_PROFILE } from './layout/stageLayout.js';
 import { StageViewport } from './layout/StageViewport.js';
 import { BattleScreen } from './screens/BattleScreen.js';
 import { LobbyScreen } from './screens/LobbyScreen.js';
 import { LoginScreen } from './screens/LoginScreen.js';
+import { OnboardingStoryScreen } from './screens/OnboardingStoryScreen.js';
 import { RoomReadyScreen } from './screens/RoomReadyScreen.js';
 import { useGameStore } from './store/gameStore.js';
+import { CommonProto } from '@mahjong-web/shared';
 
 export function App() {
-  const { screen, accessToken, setStaticData, tryAutoReconnectOnBoot, syncSocialHeartbeat } =
-    useGameStore();
+  const {
+    screen,
+    accessToken,
+    account,
+    authProfile,
+    onboardingMode,
+    onboardingPhase,
+    setStaticData,
+    tryAutoReconnectOnBoot,
+    syncSocialHeartbeat,
+    authUpdateNickname,
+    joinMatch,
+    authCompleteOnboarding,
+    exitOnboardingReview,
+  } = useGameStore();
   const [bootPreload, setBootPreload] = useState({
     done: false,
     loaded: 0,
     total: 1,
     label: '正在加载学院界面与角色立绘...',
   });
+  const [announcementOpen, setAnnouncementOpen] = useState(false);
+  const [announcementUnread, setAnnouncementUnread] = useState(() =>
+    hasUnreadAnnouncement(),
+  );
+  const autoShownAnnouncementRef = useRef(false);
+
+  const handleCloseAnnouncement = useCallback((suppressCurrentVersion: boolean) => {
+    setAnnouncementOpen(false);
+    if (suppressCurrentVersion) {
+      markAnnouncementSeen(LATEST_ANNOUNCEMENT_VERSION);
+      setAnnouncementUnread(false);
+    }
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -93,8 +127,20 @@ export function App() {
     return () => window.clearInterval(id);
   }, [screen, accessToken, syncSocialHeartbeat]);
 
+  // 首次进入初始界面或自动登录直达大厅时，若本版本未标记不再弹出，自动展示更新公告（重连进局绝不打扰）
+  useEffect(() => {
+    if (!bootPreload.done || autoShownAnnouncementRef.current) return;
+    if (screen !== 'login' && screen !== 'lobby') return;
+    if (hasUnreadAnnouncement()) {
+      autoShownAnnouncementRef.current = true;
+      setAnnouncementOpen(true);
+    } else {
+      autoShownAnnouncementRef.current = true;
+    }
+  }, [bootPreload.done, screen]);
+
   return (
-    <>
+    <GlobalGlossaryProvider>
       {!bootPreload.done ? (
         <StageViewport
           profile={MENU_STAGE_PROFILE}
@@ -104,18 +150,45 @@ export function App() {
             label={bootPreload.label}
             loaded={bootPreload.loaded}
             total={bootPreload.total}
+            showLatestUpdate
           />
         </StageViewport>
       ) : (
         <>
-          {screen === 'login' && <LoginScreen />}
-          {screen === 'lobby' && <LobbyScreen />}
+          {screen === 'login' && (
+            <LoginScreen
+              announcementOpen={announcementOpen}
+              announcementUnread={announcementUnread}
+              onOpenAnnouncement={() => setAnnouncementOpen(true)}
+              onCloseAnnouncement={handleCloseAnnouncement}
+            />
+          )}
+          {screen === 'onboarding' && (
+            <OnboardingStoryScreen
+              mode={onboardingMode}
+              initialPhase={onboardingPhase}
+              currentNickname={authProfile?.nickname || account?.nickname || ''}
+              renderText={(text) => <GlossaryText text={text} />}
+              onSubmitNickname={authUpdateNickname}
+              onLaunchTutorialBattle={() => joinMatch(CommonProto.MatchMode.MATCH_MODE_TUTORIAL, 3)}
+              onCompleteOnboarding={authCompleteOnboarding}
+              onExitReview={onboardingMode === 'review' ? exitOnboardingReview : undefined}
+            />
+          )}
+          {screen === 'lobby' && (
+            <LobbyScreen
+              announcementOpen={announcementOpen}
+              announcementUnread={announcementUnread}
+              onOpenAnnouncement={() => setAnnouncementOpen(true)}
+              onCloseAnnouncement={handleCloseAnnouncement}
+            />
+          )}
           {screen === 'room' && <RoomReadyScreen />}
           {screen === 'battle' && <BattleScreen />}
         </>
       )}
       <OrientationGate />
       {IS_DEV_TOOLS_ENABLED && <DevDiagnosticModal />}
-    </>
+    </GlobalGlossaryProvider>
   );
 }

@@ -5,11 +5,11 @@
 | 环境 | 分支 / 触发条件 | 前端地址 | 后端与数据库 | 调试工具 |
 |---|---|---|---|---|
 | **开发中（Development）** | `develop` / `feat/*` / `fix/*` | 本地 Vite (`http://127.0.0.1:5173` / `4173`) | 本机 `dev:server` (`9527`) + `dev:gateway` (`9528`) + 本地 `./data/auth.db` | **开启**（`VITE_ENABLE_DEV_TOOLS=1`） |
-| **线上正式（Production）** | `main`（合入即自动部署）+ `vX.Y.Z` Tag | GitHub Pages (`https://<user>.github.io/<repo>/`) | 香港轻量 `43.161.236.163`（`wss://43.161.236.163.sslip.io/ws` 或自有域名）+ `/srv/mahjong/data/auth.db` | **关闭**（`VITE_ENABLE_DEV_TOOLS=0`） |
+| **线上正式（Production）** | `main`（合入即发布）+ `vX.Y.Z` Tag | GitHub Pages (`https://<user>.github.io/<repo>/`) | 云服务器 `<server-ip>`（`wss://<your-domain>/ws`）+ `/srv/mahjong/data/auth.db` | **关闭**（`VITE_ENABLE_DEV_TOOLS=0`） |
 
 > **关键约束**：
 > - `develop` 与 `feat/*` 的推送不会影响线上站点；线上前端通过 `npm run deploy:pages` 发布到 `gh-pages` 分支（如后续为 `gh` CLI 补充 `workflow` 权限，可将 [deploy-pages.yml.template](deploy/deploy-pages.yml.template) 移至 `.github/workflows/deploy-pages.yml` 启用 Actions 自动发布）。
-> - GitHub Pages（`*.github.io`）**不能**托管后端 Node/C++ 服务，只负责托管生产前端静态包；正式后端通过 `deploy/gateway.env` 配置 `COOKIE_SAMESITE=none` 和 `ALLOWED_ORIGINS=https://<user>.github.io,https://43.161.236.163.sslip.io` 接通跨域 WSS 与登录态。
+> - GitHub Pages（`*.github.io`）**不能**托管后端 Node/C++ 服务，只负责托管生产前端静态包；正式后端通过服务器 `gateway.env` 配置 `COOKIE_SAMESITE=none` 和 `ALLOWED_ORIGINS=https://<user>.github.io,https://<your-domain>` 接通跨域 WSS 与登录态。
 > - 若未来购买自有域名（推荐），只需修改 GitHub Repository Variable `PROD_WS_URL` 并更新服务器 Caddyfile 即可无缝切到同源部署。
 
 ## 二、分支策略与语义化版本（SemVer）
@@ -29,11 +29,11 @@ npm run typecheck && npm run test && npm run build
 
 # 2. 生产前端构建检查（同源部署 / GitHub Pages 子路径）
 npm run build:prod
-VITE_BASE_PATH=/MahjongHero-Web/ VITE_WS_URL=wss://43.161.236.163.sslip.io/ws npm run build:pages
+VITE_BASE_PATH=/<repo>/ VITE_WS_URL=wss://<your-domain>/ws npm run build:pages
 
 # 3. 线上后端与静态包发版（需已配置 SSH 密钥）
 chmod +x deploy/deploy-release.sh
-bash deploy/deploy-release.sh v0.3.1 ubuntu@43.161.236.163
+bash deploy/deploy-release.sh vX.Y.Z <user>@<server-ip>
 ```
 
 ## 三、数据隔离与回滚

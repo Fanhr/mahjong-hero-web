@@ -44,8 +44,9 @@ describe('AsyncCardShop visibility and offer state', () => {
     );
   });
 
-  it('hides shop badge in tutorial matches and after elimination', () => {
-    assert.equal(shouldShowAsyncCardShop({ ...BASE_ARGS, isTutorialMatch: true }), false);
+  it('keeps shop badge visible in tutorial matches too and still hides after elimination', () => {
+    assert.equal(shouldShowAsyncCardShop({ ...BASE_ARGS, isTutorialMatch: true }), true);
+    assert.equal(shouldShowAsyncCardShop({ ...BASE_ARGS, isTutorialMatch: true, candidates: [] }), true);
     assert.equal(shouldShowAsyncCardShop({ ...BASE_ARGS, eliminated: true }), false);
   });
 

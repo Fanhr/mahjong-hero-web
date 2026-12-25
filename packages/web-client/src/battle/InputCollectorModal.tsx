@@ -4,6 +4,7 @@ import {
   CommonProto,
   GameActionProto,
   GameStateProto,
+  LoginProto,
   sortHandTiles,
   statusTypeName,
   suitName,
@@ -12,6 +13,7 @@ import {
   type ServerCardRow,
 } from '@mahjong-web/shared';
 import { BATTLE_UI, getHeroArt, getTileArtByKind } from '../assets/assetMap.js';
+import { GlossaryText } from '../components/GlossaryText.js';
 import { BATTLE_SCRIM_MODAL } from './battleTheme.js';
 import { SkillCardView } from './SkillCardView.js';
 import { TileSprite } from './TileSprite.js';
@@ -58,6 +60,7 @@ export function isPureOpponentTargetCast(req: SkillCastRequest): boolean {
 interface InputCollectorModalProps {
   request: SkillCastRequest;
   stateSync: GameStateProto.StateSync;
+  heroConfig?: LoginProto.HeroConfig;
   seatNicknames: Record<number, string>;
   tutorialGuide?: TutorialStepGuide | null;
   preselectedTargetSeat?: number | null;
@@ -76,6 +79,7 @@ const SUIT_OPTIONS: CommonProto.Suit[] = [
 export function InputCollectorModal({
   request,
   stateSync,
+  heroConfig,
   seatNicknames,
   tutorialGuide,
   preselectedTargetSeat = null,
@@ -241,17 +245,23 @@ export function InputCollectorModal({
   };
 
   const title = request.kind === 'card' ? request.cardRow.name : request.heroSkill.name;
+  const heroSkillDesc =
+    request.kind === 'hero'
+      ? heroConfig?.skills.find((s) => s.skillId === request.heroSkill.skillId)?.desc
+      : undefined;
   const desc =
     request.kind === 'card'
       ? (request.cardRow.fullEffectDesc ?? request.cardRow.effectDesc)
-      : `消耗 ${request.heroSkill.apCost} AP`;
+      : heroSkillDesc
+        ? `消耗 ${request.heroSkill.apCost} AP · ${heroSkillDesc}`
+        : `消耗 ${request.heroSkill.apCost} AP`;
   const [hoverCardPreview, setHoverCardPreview] = useState(false);
 
   return (
     <div className={`${BATTLE_SCRIM_MODAL} z-40`}>
-      <div className="flex max-h-[820px] w-[1040px] max-w-[90%] flex-col overflow-hidden rounded-3xl border-2 border-emerald-500/45 bg-slate-950/95 shadow-2xl backdrop-blur-xl">
+      <div className="flex max-h-[820px] w-[1040px] max-w-[90%] flex-col rounded-3xl border-2 border-emerald-500/45 bg-slate-950/95 shadow-2xl backdrop-blur-xl">
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-800 bg-slate-900/85 px-6 py-4">
+        <div className="flex items-center justify-between rounded-t-[22px] border-b border-slate-800 bg-slate-900/85 px-6 py-4">
           <div className="flex items-center gap-4">
             {request.kind === 'card' && (
               <div
@@ -261,15 +271,22 @@ export function InputCollectorModal({
               >
                 <SkillCardView card={request.cardRow} cardId={request.cardId} size="xs" />
                 {hoverCardPreview && (
-                  <div className="pointer-events-none absolute left-full top-0 z-[60] ml-3 rounded-2xl border-2 border-amber-300/80 bg-slate-950/95 p-2 shadow-[0_20px_60px_rgba(0,0,0,0.92)] backdrop-blur-md">
-                    <SkillCardView card={request.cardRow} cardId={request.cardId} size="lg" />
+                  <div className="pointer-events-auto absolute left-full top-0 z-[60] pl-3">
+                    <div className="rounded-2xl border-2 border-amber-300/80 bg-slate-950/95 p-2 shadow-[0_20px_60px_rgba(0,0,0,0.92)] backdrop-blur-md">
+                      <SkillCardView card={request.cardRow} cardId={request.cardId} size="lg" />
+                    </div>
                   </div>
                 )}
               </div>
             )}
             <div>
               <h3 className="text-xl font-black text-white">施放：{title}</h3>
-              <p className="mt-0.5 text-base leading-relaxed text-slate-300">{desc}</p>
+              <p className="mt-0.5 text-base leading-relaxed text-slate-300">
+                <GlossaryText
+                  text={desc}
+                  excludeTerms={request.kind === 'hero' ? [title] : undefined}
+                />
+              </p>
             </div>
           </div>
           <button onClick={onCancel} className="inline-flex h-10 w-10 items-center justify-center rounded-lg text-slate-400 hover:bg-slate-800 hover:text-white">
@@ -356,7 +373,9 @@ export function InputCollectorModal({
           {/* 2. Suit Picker */}
           {mode === 'pick_suit' && (
             <div className="space-y-2">
-              <div className="text-base font-bold text-emerald-300">选择指定花色：</div>
+              <div className="text-base font-bold text-emerald-300">
+                <GlossaryText text="选择指定花色：" />
+              </div>
               <div className="grid grid-cols-4 gap-2">
                 {SUIT_OPTIONS.map((s) => (
                   <button
@@ -378,7 +397,9 @@ export function InputCollectorModal({
           {/* 3. Remove Negative Status Picker */}
           {mode === 'card9_remove_status' && (
             <div className="space-y-2">
-              <div className="text-base font-bold text-emerald-300">选择要移除的负面状态：</div>
+              <div className="text-base font-bold text-emerald-300">
+                <GlossaryText text="选择要移除的负面状态：" />
+              </div>
               <div className="flex flex-wrap gap-2">
                 {self.activeStatuses
                   .filter((st) => st.isNegative)
@@ -403,7 +424,7 @@ export function InputCollectorModal({
           {mode === 'own_discard_swap' && (
             <div className="space-y-2">
               <div className="text-base font-bold text-emerald-300">
-                步骤 1：从己方弃牌区选择 1 张目标牌（已选 {selectedTileIds.length}/1）
+                <GlossaryText text={`步骤 1：从己方弃牌区选择 1 张目标牌（已选 ${selectedTileIds.length}/1）`} />
               </div>
               <div className="flex flex-wrap gap-1.5 rounded-xl bg-slate-900 p-2.5">
                 {self.discardTiles.map((t) => (
@@ -423,9 +444,13 @@ export function InputCollectorModal({
           {(mode === 'card3_summon_matching' || mode === 'hero_lianjin') && (
             <div className="space-y-2">
               <div className="text-base font-bold text-emerald-300">
-                {mode === 'card3_summon_matching'
-                  ? `步骤 1：选择 1 张想要召唤同款的手牌（已选 ${selectedTileIds.length}/1）`
-                  : `步骤 1：选择手牌中 1~2 张「金」（已选 ${selectedTileIds.length}/2）`}
+                <GlossaryText
+                  text={
+                    mode === 'card3_summon_matching'
+                      ? `步骤 1：选择 1 张想要召唤同款的手牌（已选 ${selectedTileIds.length}/1）`
+                      : `步骤 1：选择手牌中 1~2 张「金」（已选 ${selectedTileIds.length}/2）`
+                  }
+                />
               </div>
               <div className="flex flex-wrap gap-1.5 rounded-xl bg-slate-900 p-2.5">
                 {sortedHand.map((t) => {
@@ -457,11 +482,15 @@ export function InputCollectorModal({
             <div className="space-y-2">
               <div className="flex items-center justify-between text-base">
                 <span className="font-bold text-emerald-300">
-                  {mode === 'pick_single_kind'
-                    ? '选择 1 个目标牌种'
-                    : mode === 'hero_lianjin'
-                      ? `步骤 2：为选中的 ${selectedTileIds.length} 张金选择幻化牌种（已选 ${kindIndices.length}/${selectedTileIds.length}）`
-                      : `步骤 1：选择 1~${maxSel} 个目标牌种（允许重复，已选 ${kindIndices.length}/${maxSel}）`}
+                  <GlossaryText
+                    text={
+                      mode === 'pick_single_kind'
+                        ? '选择 1 个目标牌种'
+                        : mode === 'hero_lianjin'
+                          ? `步骤 2：为选中的 ${selectedTileIds.length} 张「金」选择幻化牌种（已选 ${kindIndices.length}/${selectedTileIds.length}）`
+                          : `步骤 1：选择 1~${maxSel} 个目标牌种（允许重复，已选 ${kindIndices.length}/${maxSel}）`
+                    }
+                  />
                 </span>
                 {kindIndices.length > 0 && (
                   <button onClick={() => setKindIndices([])} className="text-amber-300 hover:underline">
@@ -520,13 +549,17 @@ export function InputCollectorModal({
             mode === 'hero_duojin') && (
             <div className="space-y-2">
               <div className="text-base font-bold text-amber-300">
-                {mode === 'card10_safebox'
-                  ? `选择 1~${maxSel} 张非安全手牌施加私人保镖（已选 ${safeBoxTileIds.length}/${maxSel}）`
-                  : mode === 'card2_wall_exchange'
-                    ? `选择 1~${maxSel} 张要换掉的手牌（已选 ${payTileIds.length}/${maxSel}）`
-                    : mode === 'card4_acquire_kinds'
-                      ? `步骤 2：选择 ${kindIndices.length} 张用来换出的手牌（已选 ${payTileIds.length}/${kindIndices.length}）`
-                      : `选择 1 张用来换出的手牌（已选 ${payTileIds.length}/1）`}
+                <GlossaryText
+                  text={
+                    mode === 'card10_safebox'
+                      ? `选择 1~${maxSel} 张非安全手牌施加私人保镖（已选 ${safeBoxTileIds.length}/${maxSel}）`
+                      : mode === 'card2_wall_exchange'
+                        ? `选择 1~${maxSel} 张要换掉的手牌（已选 ${payTileIds.length}/${maxSel}）`
+                        : mode === 'card4_acquire_kinds'
+                          ? `步骤 2：选择 ${kindIndices.length} 张用来换出的手牌（已选 ${payTileIds.length}/${kindIndices.length}）`
+                          : `选择 1 张用来换出的手牌（已选 ${payTileIds.length}/1）`
+                  }
+                />
               </div>
               <div className="flex flex-wrap gap-1.5 rounded-xl bg-slate-900 p-2.5">
                 {sortedHand.map((t) => {
@@ -581,7 +614,7 @@ export function InputCollectorModal({
         </div>
 
         {/* Footer */}
-        <div className="flex items-center justify-end gap-3 border-t border-slate-800 bg-slate-900/85 px-6 py-4">
+        <div className="flex items-center justify-end gap-3 rounded-b-[22px] border-t border-slate-800 bg-slate-900/85 px-6 py-4">
           <button
             onClick={onCancel}
             className="inline-flex h-[52px] items-center justify-center rounded-xl border border-slate-700 px-8 text-lg font-black text-slate-300 hover:text-white"

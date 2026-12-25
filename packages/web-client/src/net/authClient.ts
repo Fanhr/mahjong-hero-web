@@ -5,12 +5,81 @@ export interface AuthProfile {
   nickname: string;
   discriminator: string;
   studentCode: string;
+  avatarId: string;
+  unseenAvatarCount?: number;
+  onboardingCompleted?: boolean;
   displayName: string;
   accountType: AuthAccountType;
   username: string | null;
   cppProvisioned: boolean;
   createdAtMs: number;
   lastLoginMs: number;
+}
+
+export interface ProfileTileSnapshot {
+  suit: number;
+  rank: number;
+  tileId: number;
+}
+
+export interface ProfileBigHandYaku {
+  yakuId: number;
+  name: string;
+  fan: number;
+  isYakuman: boolean;
+}
+
+export interface ProfileBigHand {
+  id: number;
+  roomId: string;
+  heroId: number;
+  winType: number;
+  totalFan: number;
+  yakumanCount: number;
+  dBaseX10: number;
+  dealtDamageX10: number;
+  yakus: ProfileBigHandYaku[];
+  hand: {
+    handTiles: ProfileTileSnapshot[];
+    melds: Array<{ type: number; tiles: ProfileTileSnapshot[] }>;
+    winningTile: ProfileTileSnapshot | null;
+    menzen: boolean;
+  } | null;
+  createdAtMs: number;
+}
+
+export interface ProfileAvatarCatalogEntry {
+  id: string;
+  category: 'hero' | 'emote';
+  heroId: number;
+  emoteIndex?: number;
+  unlocked: boolean;
+  isNew: boolean;
+}
+
+export interface PersonalProfileResponse {
+  profile: AuthProfile;
+  stats: {
+    rankedMatches: number;
+    rankedWins: number;
+    recentSampleSize: number;
+    recentWins: number;
+    recentTop2: number;
+    recentWinRatePct: number;
+    recentTop2RatePct: number;
+    totalWinCount: number;
+    maxDealtDamageX10: number;
+    favoriteHeroId: number | null;
+    heroUsage: Array<{ heroId: number; matches: number; wins: number }>;
+  };
+  recentBigHands: ProfileBigHand[];
+  isFallbackHands: boolean;
+  avatars: {
+    selectedAvatarId: string;
+    unlockedIds: string[];
+    newlyUnlockedIds: string[];
+    catalog: ProfileAvatarCatalogEntry[];
+  };
 }
 
 export interface AuthTokenResponse {
@@ -33,7 +102,7 @@ export class AuthApiError extends Error {
 /**
  * 由 WebSocket 网关地址推导 HTTP Auth API 基地址：
  *   ws://127.0.0.1:9528/ws            -> http://127.0.0.1:9528
- *   wss://43.161.236.163.sslip.io/ws  -> https://43.161.236.163.sslip.io
+ *   wss://game.example.com/ws  -> https://game.example.com
  */
 export function resolveApiBaseUrl(wsUrl: string): string {
   try {
@@ -158,6 +227,54 @@ export function apiUpdateNickname(
     method: 'PATCH',
     accessToken,
     body: { nickname: nickname.trim() },
+  });
+}
+
+export function apiUpdateAvatar(
+  wsUrl: string,
+  accessToken: string,
+  avatarId: string,
+): Promise<{ profile: AuthProfile }> {
+  return requestJson<{ profile: AuthProfile }>(wsUrl, '/api/me', {
+    method: 'PATCH',
+    accessToken,
+    body: { avatarId },
+  });
+}
+
+export function apiGetPersonalProfile(
+  wsUrl: string,
+  accessToken: string,
+): Promise<PersonalProfileResponse> {
+  return requestJson<PersonalProfileResponse>(wsUrl, '/api/me/profile', {
+    method: 'GET',
+    accessToken,
+  });
+}
+
+export function apiMarkAvatarsSeen(
+  wsUrl: string,
+  accessToken: string,
+  avatarIds?: string[],
+): Promise<{ unseenAvatarCount: number; newlyUnlockedIds: string[] }> {
+  return requestJson<{ unseenAvatarCount: number; newlyUnlockedIds: string[] }>(
+    wsUrl,
+    '/api/me/avatars/seen',
+    {
+      method: 'POST',
+      accessToken,
+      body: avatarIds && avatarIds.length > 0 ? { avatarIds } : {},
+    },
+  );
+}
+
+export function apiCompleteOnboarding(
+  wsUrl: string,
+  accessToken: string,
+): Promise<{ profile: AuthProfile }> {
+  return requestJson<{ profile: AuthProfile }>(wsUrl, '/api/me/onboarding/complete', {
+    method: 'POST',
+    accessToken,
   });
 }
 

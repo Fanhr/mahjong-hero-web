@@ -79,10 +79,17 @@ export async function handleSocialHttpRequest(
       const pendingFriendRequests = deps.social.countPendingIncoming(playerId);
       const pendingInvites = deps.friendRooms.listPendingInvites(playerId, nowMs);
       const currentFriendRoom = deps.friendRooms.getCurrentRoom(playerId, nowMs);
+      const unseenAvatarCount = deps.auth.getUnseenAvatarCount(playerId);
       sendJson(
         res,
         200,
-        { onlineCount, pendingFriendRequests, pendingInvites, currentFriendRoom },
+        {
+          onlineCount,
+          pendingFriendRequests,
+          pendingInvites,
+          currentFriendRoom,
+          unseenAvatarCount,
+        },
         cors,
       );
       return true;

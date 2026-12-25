@@ -1,7 +1,9 @@
 import { useState } from 'react';
 import { Check, CheckCircle2, Copy, KeyRound, ShieldCheck, UserCog, X } from 'lucide-react';
+import { PASSWORD_MAX_LEN, PASSWORD_MIN_LEN, validateNewPassword } from '../net/passwordPolicy.js';
 import { MENU_SCRIM_MODAL } from '../styles/p5Theme.js';
 import { useGameStore } from '../store/gameStore.js';
+import { PlayerAvatar } from './PlayerAvatar.js';
 
 interface AccountModalProps {
   onClose: () => void;
@@ -47,7 +49,7 @@ export function AccountModal({ onClose }: AccountModalProps) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [success, setSuccess] = useState<string | null>(null);
-  const [copiedKey, setCopiedKey] = useState<'code' | 'display' | null>(null);
+  const [copiedKey, setCopiedKey] = useState<'code' | null>(null);
 
   if (!authProfile) {
     return (
@@ -71,8 +73,9 @@ export function AccountModal({ onClose }: AccountModalProps) {
   }
 
   const displayStudentCode = authProfile.studentCode || authProfile.playerId;
+  const isVanityUid = /^001(?:0\d{2}|100)$/.test(displayStudentCode);
 
-  const handleCopy = async (key: 'code' | 'display', value: string) => {
+  const handleCopy = async (key: 'code', value: string) => {
     const ok = await copyText(value);
     if (!ok) return;
     setCopiedKey(key);
@@ -87,6 +90,11 @@ export function AccountModal({ onClose }: AccountModalProps) {
     setSuccess(null);
     if (password !== confirmPassword) {
       setError('两次输入的密码不一致');
+      return;
+    }
+    const pwdErr = validateNewPassword(password, username);
+    if (pwdErr) {
+      setError(pwdErr);
       return;
     }
     setBusy(true);
@@ -131,39 +139,31 @@ export function AccountModal({ onClose }: AccountModalProps) {
         <div className="space-y-4 overflow-y-auto p-6">
           <div className="rounded-2xl border border-zinc-800 bg-zinc-900/80 px-4 py-3.5 text-sm">
             <div className="flex items-center justify-between gap-2">
-              <span className="text-slate-400">当前展示名</span>
+              <span className="text-slate-400">当前昵称</span>
               <div className="flex items-center gap-2">
-                <span className="font-mono font-bold text-white">{authProfile.displayName}</span>
-                <button
-                  type="button"
-                  onClick={() => void handleCopy('display', authProfile.displayName)}
-                  title="复制 姓名#编号"
-                  className="inline-flex items-center gap-1 rounded border border-zinc-700 bg-zinc-950 px-2 py-0.5 text-[11px] font-bold text-slate-200 transition hover:border-amber-400 hover:text-amber-200"
-                >
-                  {copiedKey === 'display' ? (
-                    <>
-                      <Check className="h-3 w-3 text-emerald-400" />
-                      已复制
-                    </>
-                  ) : (
-                    <>
-                      <Copy className="h-3 w-3" />
-                      复制
-                    </>
-                  )}
-                </button>
+                <PlayerAvatar
+                  avatarId={authProfile.avatarId}
+                  alt={authProfile.nickname}
+                  className="h-9 w-9 shrink-0 rounded-lg border border-rose-400/70"
+                />
+                <span className="font-bold text-white">{authProfile.nickname}</span>
               </div>
             </div>
             <div className="mt-2 flex items-center justify-between gap-2">
-              <span className="text-slate-400">学籍编号</span>
+              <span className="text-slate-400">学籍 UID</span>
               <div className="flex items-center gap-2">
-                <span className="font-mono text-base font-black tracking-wider text-amber-300">
+                {isVanityUid && (
+                  <span className="rounded-full border border-amber-300/70 bg-amber-500/20 px-2 py-0.5 text-[10px] font-black text-amber-200">
+                    限定靓号
+                  </span>
+                )}
+                <span className="font-mono text-base font-black tracking-widest text-amber-300">
                   {displayStudentCode}
                 </span>
                 <button
                   type="button"
                   onClick={() => void handleCopy('code', displayStudentCode)}
-                  title="复制纯数字学籍编号"
+                  title="复制 6 位学籍 UID"
                   className="inline-flex items-center gap-1 rounded border border-amber-400/50 bg-amber-500/15 px-2 py-0.5 text-[11px] font-bold text-amber-200 transition hover:border-amber-300 hover:bg-amber-500/25"
                 >
                   {copiedKey === 'code' ? (
@@ -174,7 +174,7 @@ export function AccountModal({ onClose }: AccountModalProps) {
                   ) : (
                     <>
                       <Copy className="h-3 w-3" />
-                      复制编号
+                      复制 UID
                     </>
                   )}
                 </button>
@@ -195,7 +195,7 @@ export function AccountModal({ onClose }: AccountModalProps) {
           {isGuest ? (
             <form onSubmit={handleUpgrade} className="space-y-3">
               <p className="rounded-xl border border-amber-500/30 bg-amber-950/70 px-4 py-2.5 text-sm leading-relaxed text-amber-200 backdrop-blur-sm">
-                绑定用户名和密码后，你的当前游戏存档将完整保留，<strong>全部雀币、段位分与英雄进度 100% 保留</strong>，以后换电脑或手机也能直接登录。
+                绑定账号后将完整保留当前雀币与段位进度，可在任意设备登录。
               </p>
               <div>
                 <label className="mb-1 block text-sm text-slate-200">用户名（3~24 位字母/数字/_/.）</label>
@@ -209,14 +209,15 @@ export function AccountModal({ onClose }: AccountModalProps) {
                 />
               </div>
               <div>
-                <label className="mb-1 block text-sm text-slate-200">设置密码（至少 8 位）</label>
+                <label className="mb-1 block text-sm text-slate-200">设置密码（8~24 位，含字母与数字）</label>
                 <input
                   type="password"
                   required
-                  minLength={8}
+                  minLength={PASSWORD_MIN_LEN}
+                  maxLength={PASSWORD_MAX_LEN}
                   value={password}
                   onChange={(e) => setPassword(e.target.value)}
-                  placeholder="请输入 8~64 位密码"
+                  placeholder="8~24 位，需同时包含字母和数字"
                   className="w-full rounded-xl border border-zinc-700 bg-zinc-900 px-3.5 py-2.5 text-base text-white placeholder-slate-500 focus:border-emerald-500 focus:outline-none"
                 />
               </div>
@@ -225,7 +226,8 @@ export function AccountModal({ onClose }: AccountModalProps) {
                 <input
                   type="password"
                   required
-                  minLength={8}
+                  minLength={PASSWORD_MIN_LEN}
+                  maxLength={PASSWORD_MAX_LEN}
                   value={confirmPassword}
                   onChange={(e) => setConfirmPassword(e.target.value)}
                   placeholder="再次输入密码"

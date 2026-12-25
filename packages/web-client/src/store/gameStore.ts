@@ -42,7 +42,6 @@ import {
   getPrimaryBattleBgmUrls,
   sfx,
 } from '../audio/sfxManager.js';
-import { TUTORIAL_VOICE_FILES } from '../battle/tutorialGuide.js';
 import { assetUrl, CONFIGURED_WS_URL } from '../config/env.js';
 import {
   isValidPlayableHeroId,
@@ -50,13 +49,16 @@ import {
   saveLobbyHeroId,
 } from '../data/heroLore.js';
 import {
+  apiCompleteOnboarding,
   apiGuestLogin,
   apiIssueWsTicket,
   apiLogin,
   apiLogout,
+  apiMarkAvatarsSeen,
   apiRefresh,
   apiRegister,
   apiResolveNicknames,
+  apiUpdateAvatar,
   apiUpdateNickname,
   apiUpgradeGuest,
   type AuthProfile,
@@ -72,7 +74,7 @@ import type { ClockSyncSnapshot } from '../net/ClockSync.js';
 import { SessionClient, type FrameTraceEntry } from '../net/SessionClient.js';
 import type { TransportState } from '../net/WsTransport.js';
 
-export type AppScreen = 'login' | 'lobby' | 'room' | 'battle';
+export type AppScreen = 'login' | 'onboarding' | 'lobby' | 'room' | 'battle';
 
 export interface BattleLogEntry {
   id: number;
@@ -207,6 +209,9 @@ export interface GameStoreState {
   // Navigation & dev drawer
   screen: AppScreen;
   devDrawerOpen: boolean;
+  onboardingMode: 'mandatory' | 'review';
+  onboardingPhase: 'intro' | 'graduation';
+  inOnboardingFlow: boolean;
 
   // Connection & auth
   wsUrl: string;
@@ -242,6 +247,7 @@ export interface GameStoreState {
 
   // Social & Friend Room state
   onlineCount: number | null;
+  unseenAvatarCount: number;
   pendingFriendRequests: number;
   pendingFriendInvites: FriendInviteItem[];
   currentFriendRoom: FriendRoomSnapshot | null;
@@ -304,6 +310,8 @@ export interface GameStoreState {
   authLogin: (username: string, password: string) => Promise<void>;
   authUpgradeGuest: (username: string, password: string, nickname?: string) => Promise<string | null>;
   authUpdateNickname: (nickname: string) => Promise<string | null>;
+  authUpdateAvatar: (avatarId: string) => Promise<string | null>;
+  authMarkAvatarsSeen: (avatarIds?: string[]) => Promise<void>;
   resumeGame: (roomId?: string) => void;
   tryAutoReconnectOnBoot: () => Promise<void>;
   ping: () => void;
@@ -317,6 +325,9 @@ export interface GameStoreState {
   sendReady: (ready?: boolean) => void;
   returnToLobby: () => void;
   abandonTutorialToLobby: () => void;
+  startOnboardingReview: () => void;
+  exitOnboardingReview: () => void;
+  authCompleteOnboarding: () => Promise<void>;
 
   // Social & Friend Room actions
   syncSocialHeartbeat: () => Promise<void>;
@@ -438,7 +449,6 @@ export const useGameStore = create<GameStoreState>()(
         sfx.warmDecodeAudioUrls([
           ...getCoreSfxUrls(),
           ...targetHeroes.flatMap((id) => getHeroAudioUrls(id)),
-          ...(isTutorial ? TUTORIAL_VOICE_FILES.map((u) => assetUrl(u)) : []),
         ]);
       };
       if (areAssetsPreloaded(urls)) {
@@ -461,7 +471,7 @@ export const useGameStore = create<GameStoreState>()(
 
       const seq = ++battlePreloadSeq;
       const label = isTutorial
-        ? '正在加载牌面、雀卡与教官语音...'
+        ? '正在加载对局牌面与雀卡素材...'
         : '正在加载对局牌面与角色语音...';
       set({
         battlePreload: {
@@ -522,6 +532,18 @@ export const useGameStore = create<GameStoreState>()(
             saveSession(get().wsUrl, pendingLoginAccount || resp.playerId);
             const queuedMatch = pendingMatchAfterLogin;
             pendingMatchAfterLogin = null;
+            const authProf = get().authProfile;
+            const gamesPlayed = acct?.gamesPlayed ?? 0;
+            const needsMandatoryOnboarding = Boolean(
+              !resp.resumableRoomId &&
+                !queuedMatch &&
+                authProf &&
+                authProf.onboardingCompleted === false &&
+                gamesPlayed === 0,
+            );
+            const shouldAutoCompleteLegacy = Boolean(
+              authProf && authProf.onboardingCompleted === false && gamesPlayed > 0,
+            );
             set({
               playerId: resp.playerId,
               account: acct,
@@ -531,8 +553,23 @@ export const useGameStore = create<GameStoreState>()(
               resumableRoomId: resp.resumableRoomId,
               lastError: null,
               autoReconnecting: false,
-              screen: resp.resumableRoomId ? get().screen : 'lobby',
+              onboardingMode: needsMandatoryOnboarding ? 'mandatory' : get().onboardingMode,
+              onboardingPhase: needsMandatoryOnboarding ? 'intro' : get().onboardingPhase,
+              inOnboardingFlow: needsMandatoryOnboarding,
+              screen: resp.resumableRoomId
+                ? get().screen
+                : needsMandatoryOnboarding
+                  ? 'onboarding'
+                  : 'lobby',
             });
+            if (shouldAutoCompleteLegacy) {
+              const token = get().accessToken;
+              if (token) {
+                void apiCompleteOnboarding(get().wsUrl, token)
+                  .then(({ profile }) => set({ authProfile: profile }))
+                  .catch(() => {});
+              }
+            }
             // 若服务端提示有可恢复对局，自动拉回战局（覆盖 F5 刷新无缝重连！）
             if (resp.resumableRoomId) {
               pushLog('info', '正在为你重返对局...', true);
@@ -1184,15 +1221,10 @@ export const useGameStore = create<GameStoreState>()(
       if (videoDecision.play && videoDecision.videoUrl && isBattleScreenActive()) {
         lastGreatWinAt = Date.now();
         pendingAfterWinVideo = runDamageOverlay;
-        const heroName = get().heroes.find((h) => h.heroId === winnerHeroId)?.name ?? '麻神学员';
-        const maxDmg = videoDecision.maxTargetDamageX10;
-        const totalDmg = targets.reduce((acc, t) => acc + t.damageX10, 0);
         const videoEvent: ActiveWinVideoEvent = {
           id: winVideoSeq++,
           heroId: winnerHeroId,
           videoUrl: videoDecision.videoUrl,
-          title: `${heroName} · ${wType}高伤奥义！`,
-          subtitle: `单段最高 ${formatX10(maxDmg)} · 总伤害 ${formatX10(totalDmg)}`,
           reason: 'great_win',
         };
         winVideoStartTimer = setTimeout(() => {
@@ -1406,7 +1438,7 @@ export const useGameStore = create<GameStoreState>()(
                 : `${seatLabel(c.seat)} 对 ${targetSeat !== undefined ? seatLabel(targetSeat) : '对手'} 施加【禁锢】`;
             const subtitle = isSkipTrigger
               ? '来源：你先别急（技能阶段未解除）'
-              : '你先别急：下回合将跳过摸牌和切牌，可用「不吃压力」解除';
+              : '你先别急：下回合将跳过摸牌和切牌';
             if (statusNoticeTimer) clearTimeout(statusNoticeTimer);
             set({
               statusNotice: {
@@ -1576,7 +1608,6 @@ export const useGameStore = create<GameStoreState>()(
           // 正在等待/播放大招高伤视频：先拦住结算窗，播完不重复连播第一名视频
           set({ settleDetail: detail, settleBlockedByVideo: true });
         } else if (firstPlaceVideoUrl && Date.now() - lastGreatWinAt > 8000 && isBattleScreenActive()) {
-          const heroName = get().heroes.find((h) => h.heroId === myHeroId)?.name ?? '麻神学员';
           set({
             settleDetail: detail,
             settleBlockedByVideo: true,
@@ -1584,8 +1615,6 @@ export const useGameStore = create<GameStoreState>()(
               id: winVideoSeq++,
               heroId: myHeroId,
               videoUrl: firstPlaceVideoUrl,
-              title: `${heroName} · 麻神登顶！`,
-              subtitle: '恭喜斩获本场第 1 名',
               reason: 'first_place',
             },
           });
@@ -1619,6 +1648,9 @@ export const useGameStore = create<GameStoreState>()(
     return {
       screen: 'login',
       devDrawerOpen: false,
+      onboardingMode: 'mandatory',
+      onboardingPhase: 'intro',
+      inOnboardingFlow: false,
 
       wsUrl: getDefaultWsUrl(),
       transportState: 'disconnected',
@@ -1656,6 +1688,7 @@ export const useGameStore = create<GameStoreState>()(
       seatNicknames: {},
 
       onlineCount: null,
+      unseenAvatarCount: 0,
       pendingFriendRequests: 0,
       pendingFriendInvites: [],
       currentFriendRoom: null,
@@ -1939,6 +1972,10 @@ export const useGameStore = create<GameStoreState>()(
           authBusy: false,
           matching: false,
           roomState: null,
+          inOnboardingFlow: false,
+          onboardingPhase: 'intro',
+          onboardingMode: 'mandatory',
+          unseenAvatarCount: 0,
           pendingFriendRequests: 0,
           pendingFriendInvites: [],
           currentFriendRoom: null,
@@ -1983,7 +2020,11 @@ export const useGameStore = create<GameStoreState>()(
         try {
           const wsUrl = get().wsUrl;
           const res = await apiGuestLogin(wsUrl);
-          set({ accessToken: res.accessToken, authProfile: res.profile });
+          set({
+            accessToken: res.accessToken,
+            authProfile: res.profile,
+            unseenAvatarCount: res.profile.unseenAvatarCount ?? 0,
+          });
           pendingLoginAccount = res.profile.playerId;
           const ok = await get().connect();
           if (!ok) return;
@@ -2000,7 +2041,11 @@ export const useGameStore = create<GameStoreState>()(
         try {
           const wsUrl = get().wsUrl;
           const res = await apiRegister(wsUrl, username, password, nickname);
-          set({ accessToken: res.accessToken, authProfile: res.profile });
+          set({
+            accessToken: res.accessToken,
+            authProfile: res.profile,
+            unseenAvatarCount: res.profile.unseenAvatarCount ?? 0,
+          });
           pendingLoginAccount = res.profile.playerId;
           const ok = await get().connect();
           if (!ok) return;
@@ -2017,7 +2062,11 @@ export const useGameStore = create<GameStoreState>()(
         try {
           const wsUrl = get().wsUrl;
           const res = await apiLogin(wsUrl, username, password);
-          set({ accessToken: res.accessToken, authProfile: res.profile });
+          set({
+            accessToken: res.accessToken,
+            authProfile: res.profile,
+            unseenAvatarCount: res.profile.unseenAvatarCount ?? 0,
+          });
           pendingLoginAccount = res.profile.playerId;
           const ok = await get().connect();
           if (!ok) return;
@@ -2073,6 +2122,37 @@ export const useGameStore = create<GameStoreState>()(
         }
       },
 
+      authUpdateAvatar: async (avatarId) => {
+        const token = get().accessToken;
+        if (!token) return '登录态已失效，请重新登录';
+        try {
+          const { profile } = await apiUpdateAvatar(get().wsUrl, token, avatarId);
+          set({
+            authProfile: profile,
+            unseenAvatarCount: profile.unseenAvatarCount ?? 0,
+          });
+          return null;
+        } catch (err) {
+          return err instanceof Error ? err.message : String(err);
+        }
+      },
+
+      authMarkAvatarsSeen: async (avatarIds) => {
+        const token = get().accessToken;
+        if (!token) return;
+        try {
+          const res = await apiMarkAvatarsSeen(get().wsUrl, token, avatarIds);
+          set((s) => ({
+            unseenAvatarCount: res.unseenAvatarCount,
+            authProfile: s.authProfile
+              ? { ...s.authProfile, unseenAvatarCount: res.unseenAvatarCount }
+              : s.authProfile,
+          }));
+        } catch {
+          // non-fatal; retry on next profile view
+        }
+      },
+
       resumeGame: (roomId) => {
         const target = roomId ?? get().resumableRoomId;
         if (!target) return;
@@ -2086,7 +2166,11 @@ export const useGameStore = create<GameStoreState>()(
         // 1) 优先通过 HttpOnly Refresh Cookie 静默恢复 M3 账号会话
         try {
           const refreshed = await apiRefresh(wsUrl);
-          set({ accessToken: refreshed.accessToken, authProfile: refreshed.profile });
+          set({
+            accessToken: refreshed.accessToken,
+            authProfile: refreshed.profile,
+            unseenAvatarCount: refreshed.profile.unseenAvatarCount ?? 0,
+          });
           pendingLoginAccount = refreshed.profile.playerId;
           const ok = await get().connect();
           if (!ok) {
@@ -2153,6 +2237,7 @@ export const useGameStore = create<GameStoreState>()(
           const room = res.currentFriendRoom ?? null;
           set({
             onlineCount: res.onlineCount,
+            unseenAvatarCount: res.unseenAvatarCount ?? 0,
             pendingFriendRequests: res.pendingFriendRequests,
             pendingFriendInvites: filteredInvites,
             currentFriendRoom: room,
@@ -2253,11 +2338,17 @@ export const useGameStore = create<GameStoreState>()(
         const st = get();
         const wasEliminatedOrEnded = Boolean(st.stateSync?.self?.eliminated || st.settleDetail || st.gameOver);
         const activeRoomId = st.stateSync?.roomId || st.gameStart?.roomId || st.roomState?.roomId || '';
+        const shouldShowGraduation =
+          st.matchMode === CommonProto.MatchMode.MATCH_MODE_TUTORIAL &&
+          st.inOnboardingFlow &&
+          wasEliminatedOrEnded;
         battlePreloadSeq++;
         clearAllBattleTimersAndAudio();
         leftBattleToLobby = true;
         set({
-          screen: 'lobby',
+          screen: shouldShowGraduation ? 'onboarding' : 'lobby',
+          onboardingPhase: shouldShowGraduation ? 'graduation' : 'intro',
+          inOnboardingFlow: shouldShowGraduation ? st.inOnboardingFlow : false,
           resumableRoomId: !wasEliminatedOrEnded && activeRoomId ? activeRoomId : '',
           matching: false,
           matchFound: null,
@@ -2293,7 +2384,7 @@ export const useGameStore = create<GameStoreState>()(
         const loginId = get().account?.playerId || pendingLoginAccount || loadSavedSession()?.account || '';
         const keepHero = get().selectedHeroId;
         get().returnToLobby();
-        set({ resumableRoomId: '', lastError: null });
+        set({ resumableRoomId: '', lastError: null, inOnboardingFlow: false, screen: 'lobby' });
         ensureClient().disconnect();
         if (!loginId) return;
         pendingLoginAccount = loginId;
@@ -2309,8 +2400,47 @@ export const useGameStore = create<GameStoreState>()(
         }, 220);
       },
 
+      startOnboardingReview: () => {
+        sfx.stopTutorialVoice();
+        set({
+          screen: 'onboarding',
+          onboardingMode: 'review',
+          onboardingPhase: 'intro',
+          inOnboardingFlow: true,
+        });
+      },
+
+      exitOnboardingReview: () => {
+        sfx.stopTutorialVoice();
+        set({
+          screen: 'lobby',
+          onboardingPhase: 'intro',
+          inOnboardingFlow: false,
+        });
+      },
+
+      authCompleteOnboarding: async () => {
+        sfx.stopTutorialVoice();
+        const token = get().accessToken;
+        if (token) {
+          try {
+            const { profile } = await apiCompleteOnboarding(get().wsUrl, token);
+            set({ authProfile: profile });
+          } catch {
+            // keep local transition smooth even if network blips
+          }
+        }
+        set({
+          screen: 'lobby',
+          onboardingPhase: 'intro',
+          onboardingMode: 'review',
+          inOnboardingFlow: false,
+        });
+      },
+
       // ---- 12 类局内动作 ----
       chooseDrawCard: (chosen, replaceTarget = CommonProto.CardId.CARD_NONE) => {
+        if (get().matchMode === CommonProto.MatchMode.MATCH_MODE_TUTORIAL) sfx.stopTutorialVoice();
         sfx.play(chosen === CommonProto.CardId.CARD_NONE ? 'button' : 'cardDrop');
         ensureClient().sendClientAction(
           {
@@ -2324,6 +2454,7 @@ export const useGameStore = create<GameStoreState>()(
       },
 
       redrawCard: () => {
+        if (get().matchMode === CommonProto.MatchMode.MATCH_MODE_TUTORIAL) sfx.stopTutorialVoice();
         sfx.play('cardWash');
         ensureClient().sendClientAction(
           { redrawCard: GameActionProto.RedrawCardAction.create({}) },
@@ -2332,6 +2463,7 @@ export const useGameStore = create<GameStoreState>()(
       },
 
       playSkillCard: (cardId, params) => {
+        if (get().matchMode === CommonProto.MatchMode.MATCH_MODE_TUTORIAL) sfx.stopTutorialVoice();
         sfx.play('cardWash');
         ensureClient().sendClientAction(
           {
@@ -2345,6 +2477,7 @@ export const useGameStore = create<GameStoreState>()(
       },
 
       playHeroSkill: (heroSkillId, params) => {
+        if (get().matchMode === CommonProto.MatchMode.MATCH_MODE_TUTORIAL) sfx.stopTutorialVoice();
         sfx.play('whoosh');
         ensureClient().sendClientAction(
           {
@@ -2358,6 +2491,7 @@ export const useGameStore = create<GameStoreState>()(
       },
 
       endSkillPhase: (opts) => {
+        if (get().matchMode === CommonProto.MatchMode.MATCH_MODE_TUTORIAL) sfx.stopTutorialVoice();
         if (!opts?.silent) {
           sfx.play('button');
         }
@@ -2371,6 +2505,7 @@ export const useGameStore = create<GameStoreState>()(
       },
 
       declareTsumo: (declare) => {
+        if (get().matchMode === CommonProto.MatchMode.MATCH_MODE_TUTORIAL) sfx.stopTutorialVoice();
         sfx.play(declare ? 'goldGet' : 'button');
         ensureClient().sendClientAction(
           { declareTsumo: GameActionProto.DeclareTsumoAction.create({ declare }) },
@@ -2379,6 +2514,7 @@ export const useGameStore = create<GameStoreState>()(
       },
 
       setSafeTiles: (safeTileIds) => {
+        if (get().matchMode === CommonProto.MatchMode.MATCH_MODE_TUTORIAL) sfx.stopTutorialVoice();
         const prevCount = get().stateSync?.self?.safeTileIds.length ?? 0;
         sfx.play(safeTileIds.length < prevCount ? 'safeUnlock' : 'safeLock');
         ensureClient().sendClientAction(
@@ -2388,6 +2524,7 @@ export const useGameStore = create<GameStoreState>()(
       },
 
       discardTile: (tileId) => {
+        if (get().matchMode === CommonProto.MatchMode.MATCH_MODE_TUTORIAL) sfx.stopTutorialVoice();
         sfx.play('tileDrop');
         ensureClient().sendClientAction(
           { discard: GameActionProto.DiscardAction.create({ tileId }) },
@@ -2396,6 +2533,7 @@ export const useGameStore = create<GameStoreState>()(
       },
 
       respondMeld: (type, useTileIds = []) => {
+        if (get().matchMode === CommonProto.MatchMode.MATCH_MODE_TUTORIAL) sfx.stopTutorialVoice();
         ensureClient().sendClientAction(
           {
             respondMeld: GameActionProto.RespondMeldAction.create({
@@ -2408,6 +2546,7 @@ export const useGameStore = create<GameStoreState>()(
       },
 
       selfKan: (kanType, tileIds) => {
+        if (get().matchMode === CommonProto.MatchMode.MATCH_MODE_TUTORIAL) sfx.stopTutorialVoice();
         ensureClient().sendClientAction(
           {
             selfKan: GameActionProto.SelfKanAction.create({
@@ -2420,6 +2559,7 @@ export const useGameStore = create<GameStoreState>()(
       },
 
       tributeOffer: (tileId) => {
+        if (get().matchMode === CommonProto.MatchMode.MATCH_MODE_TUTORIAL) sfx.stopTutorialVoice();
         ensureClient().sendClientAction(
           { tributeOffer: GameActionProto.TributeOfferAction.create({ tileId }) },
           `TributeOffer tileId=${tileId}`,
@@ -2427,6 +2567,7 @@ export const useGameStore = create<GameStoreState>()(
       },
 
       tributeDecide: (swap, offeredTileId = -1, myTileId = -1) => {
+        if (get().matchMode === CommonProto.MatchMode.MATCH_MODE_TUTORIAL) sfx.stopTutorialVoice();
         ensureClient().sendClientAction(
           {
             tributeDecide: GameActionProto.TributeDecideAction.create({
@@ -2440,6 +2581,7 @@ export const useGameStore = create<GameStoreState>()(
       },
 
       skillTargetResponse: (payload) => {
+        if (get().matchMode === CommonProto.MatchMode.MATCH_MODE_TUTORIAL) sfx.stopTutorialVoice();
         ensureClient().sendClientAction(
           {
             skillTargetResponse: GameActionProto.SkillTargetResponseAction.create({

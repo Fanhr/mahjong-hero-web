@@ -1,11 +1,13 @@
-import { Sparkles } from 'lucide-react';
+import { Megaphone, Sparkles } from 'lucide-react';
 import { P5_UI } from '../assets/assetMap.js';
+import { LATEST_ANNOUNCEMENT } from '../data/announcements.js';
 
 interface PreloadOverlayProps {
   title?: string;
   label: string;
   loaded: number;
   total: number;
+  showLatestUpdate?: boolean;
 }
 
 /**
@@ -18,10 +20,13 @@ export function PreloadOverlay({
   label,
   loaded,
   total,
+  showLatestUpdate,
 }: PreloadOverlayProps) {
   const safeTotal = Math.max(1, total);
   const clampedLoaded = Math.max(0, Math.min(safeTotal, loaded));
   const pct = total <= 0 ? 100 : Math.round((clampedLoaded / safeTotal) * 100);
+  const shouldShowUpdateCard =
+    showLatestUpdate ?? title === '开战！麻神力攻学院';
 
   return (
     <div className="absolute inset-0 z-[90] flex flex-col items-center justify-center overflow-hidden bg-[#090609] text-white select-none">
@@ -54,7 +59,7 @@ export function PreloadOverlay({
           <div>
             <h2 className="text-3xl font-black italic tracking-wide text-white">{title}</h2>
             <p className="mt-0.5 text-sm font-bold text-rose-300">
-              正在为您缓存高清牌面、技能雀卡与角色语音
+              正在准备牌桌与角色语音...
             </p>
           </div>
         </div>
@@ -87,8 +92,36 @@ export function PreloadOverlay({
         </div>
 
         <p className="mt-5 text-center text-xs font-bold text-slate-300">
-          首次进入需缓存关键美术与音效，之后开局将秒级直达雀桌
+          正在布置学院雀桌，即将入座
         </p>
+
+        {shouldShowUpdateCard && (
+          <div className="mt-5 border-2 border-white/30 bg-[#140e14]/90 px-4 py-3.5 shadow-[5px_5px_0_rgba(0,0,0,0.85)]">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="inline-flex items-center gap-1 bg-[#dc2626] px-2 py-0.5 text-[11px] font-black italic text-white">
+                <Megaphone className="h-3.5 w-3.5 text-amber-200" />
+                近期更新
+              </span>
+              <span className="bg-amber-400 px-2 py-0.5 font-mono text-[11px] font-black text-[#0d0a0d]">
+                {LATEST_ANNOUNCEMENT.version}
+              </span>
+              <span className="text-sm font-black text-white">
+                {LATEST_ANNOUNCEMENT.title}
+              </span>
+              <span className="ml-auto font-mono text-[11px] font-bold text-slate-400">
+                {LATEST_ANNOUNCEMENT.date}
+              </span>
+            </div>
+            <ul className="mt-2.5 space-y-1.5 text-xs font-medium leading-relaxed text-slate-200">
+              {LATEST_ANNOUNCEMENT.highlights.slice(0, 2).map((line, i) => (
+                <li key={i} className="flex items-start gap-2">
+                  <span className="mt-1.5 h-1.5 w-1.5 shrink-0 rotate-45 bg-amber-400" />
+                  <span>{line}</span>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
       </div>
     </div>
   );

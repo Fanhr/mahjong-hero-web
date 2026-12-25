@@ -28,8 +28,8 @@ import {
   registerPreloadedAudioResolver,
   sfx,
 } from '../audio/sfxManager.js';
-import { TUTORIAL_VOICE_FILES } from '../battle/tutorialGuide.js';
 import { assetUrl } from '../config/env.js';
+import { getOnboardingVoiceUrl, ONBOARDING_PAGES } from '../data/onboardingStory.js';
 
 export interface PreloadProgress {
   loaded: number;
@@ -246,9 +246,46 @@ export function getHeroEmotePreloadUrls(heroIds: readonly number[]): string[] {
   return dedupeUrls(urls);
 }
 
+/** 入学剧情漫画全部背景图、角色立绘与实景演示核心贴图 */
+export function getOnboardingStoryPreloadUrls(): string[] {
+  const urls: string[] = [
+    BACKGROUNDS.tabletopConceptA,
+    BATTLE_UI.compassBezel,
+    BATTLE_UI.apFlame,
+    BATTLE_UI.avatarFrame,
+    BATTLE_UI.hpBlood,
+    BATTLE_UI.npcTeaching,
+  ];
+  for (const page of ONBOARDING_PAGES) {
+    urls.push(assetUrl(page.backgroundPath));
+    if (page.portraitPath) {
+      urls.push(assetUrl(page.portraitPath));
+    }
+  }
+  for (const heroId of [3, 5]) {
+    const art = getHeroArt(heroId);
+    urls.push(art.avatar, art.portraitHalf);
+    for (const kind of ['chi', 'pon', 'kan'] as const) {
+      const cutIn = getHitCutInArt(heroId, kind);
+      if (cutIn) urls.push(cutIn);
+    }
+  }
+  return dedupeUrls(urls);
+}
+
+/** 入学剧情漫画 44 条 .m4a 角色语音 */
+export function getOnboardingStoryVoiceUrls(): string[] {
+  const urls: string[] = [];
+  for (const page of ONBOARDING_PAGES) {
+    const voiceUrl = getOnboardingVoiceUrl(page);
+    if (voiceUrl) urls.push(voiceUrl);
+  }
+  return dedupeUrls(urls);
+}
+
 /**
  * 首屏就绪后分 4 波低并发静默后台预热全部关键图标、BGM、语音、牌面、表情与视频，
- * 保证玩家点击图鉴、进入对局或触发 NPC 语音时几乎零感知等待。
+ * 保证玩家点击图鉴、查看入学剧情、进入对局或触发 NPC 语音时几乎零感知等待。
  */
 export function startSilentBackgroundWarmup(): void {
   if (silentWarmupStarted) return;
@@ -264,19 +301,21 @@ export function startSilentBackgroundWarmup(): void {
       await preloadAssets([...getPrimaryBgmUrls(), ...coreSfx, ...allHeroAudio], { concurrency: 3 });
       sfx.warmDecodeAudioUrls([...coreSfx, ...allHeroAudio]);
 
-      // Wave 3: 全部对局通用素材 + 5 名英雄立绘/切入图 + 表情包
+      // Wave 3: 全部对局通用素材 + 入学剧情图片 + 5 名英雄立绘/切入图 + 表情包
       await preloadAssets(
         [
           ...getBattleCommonPreloadUrls(),
+          ...getOnboardingStoryPreloadUrls(),
           ...getHeroBattlePreloadUrls([1, 2, 3, 4, 5]),
           ...getHeroEmotePreloadUrls([1, 2, 3, 4]),
         ],
         { concurrency: 3 },
       );
 
-      // Wave 4: 其余 BGM + 新手关语音预解码 + 全屏大招与流局视频后台缓存
-      await preloadAssets([...getSecondaryBgmUrls(), ...getTutorialPreloadUrls()], { concurrency: 2 });
-      sfx.warmDecodeAudioUrls(TUTORIAL_VOICE_FILES.map((u) => assetUrl(u)));
+      // Wave 4: 其余 BGM + 入学剧情语音预解码 + 全屏大招与流局视频后台缓存
+      const storyVoices = getOnboardingStoryVoiceUrls();
+      await preloadAssets([...getSecondaryBgmUrls(), ...storyVoices], { concurrency: 2 });
+      sfx.warmDecodeAudioUrls(storyVoices);
       prefetchHeroWinVideos([1, 2, 3, 4]);
       prefetchDrawGameVideos();
     } catch {
@@ -356,10 +395,9 @@ export function getHeroBattlePreloadUrls(heroIds: readonly number[]): string[] {
   return dedupeUrls(urls);
 }
 
-/** 新手实战教程所需的 18 条原版语音、教官贴图与咯哒/爱麻鹅资产 */
+/** 新手实战教程所需的教官贴图与咯哒/爱麻鹅资产（实战局改为纯文字指引，不预加载对局语音） */
 export function getTutorialPreloadUrls(): string[] {
   return dedupeUrls([
-    ...TUTORIAL_VOICE_FILES.map((u) => assetUrl(u)),
     BATTLE_UI.npcTeaching,
     ...getHeroBattlePreloadUrls([3, 5]),
   ]);

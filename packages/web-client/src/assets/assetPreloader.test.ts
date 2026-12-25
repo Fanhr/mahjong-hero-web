@@ -12,6 +12,8 @@ import {
   getHeroEmotePreloadUrls,
   getLobbyPreloadUrls,
   getLobbySecondaryPreloadUrls,
+  getOnboardingStoryPreloadUrls,
+  getOnboardingStoryVoiceUrls,
   getTutorialPreloadUrls,
   preloadAssets,
   resetPreloadCacheForTest,
@@ -43,6 +45,8 @@ describe('Asset preloader manifests and runtime caching', () => {
     assertAllExistOnDisk('primaryBgm', getPrimaryBgmUrls());
     assertAllExistOnDisk('secondaryBgm', getSecondaryBgmUrls());
     assertAllExistOnDisk('tutorial', getTutorialPreloadUrls());
+    assertAllExistOnDisk('onboardingStory', getOnboardingStoryPreloadUrls());
+    assertAllExistOnDisk('onboardingStoryVoices', getOnboardingStoryVoiceUrls());
     assertAllExistOnDisk('heroWinVideos', Object.values(HERO_WIN_VIDEOS));
     assertAllExistOnDisk('drawGameVideos', DRAW_GAME_VIDEOS);
   });

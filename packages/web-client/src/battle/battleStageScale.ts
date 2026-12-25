@@ -4,6 +4,34 @@ export const BATTLE_STAGE_WIDTH = BATTLE_STAGE_PROFILE.minWidth;
 export const BATTLE_STAGE_HEIGHT = BATTLE_STAGE_PROFILE.designHeight;
 export const BATTLE_STAGE_MAX_WIDTH = BATTLE_STAGE_PROFILE.maxWidth;
 
+export const BATTLE_FOOTER_PADDING_X = 12;
+export const BATTLE_FOOTER_GAP = 8;
+export const BATTLE_SELF_CARD_WIDTH = 300;
+export const BATTLE_RESERVE_AREA_WIDTH = 252;
+export const BATTLE_HAND_TILE_WIDTH = 71;
+export const BATTLE_HAND_TILE_OVERLAP = 2;
+export const BATTLE_HAND_DRAWN_GAP = 16;
+
+/**
+ * 计算底栏三段式总宽度（左自家名牌 + 中央手牌 + 右侧 3 张备用卡槽），
+ * 确保在 16:9（1600px）下摸入第 14 张牌时也绝不会把右侧技能卡区挤出屏幕。
+ */
+export function calcBattleFooterRowWidth(handTileCount: number, hasSeparatedDrawn: boolean): number {
+  const safeCount = Math.max(0, Math.floor(handTileCount));
+  const handWidth =
+    safeCount === 0
+      ? 0
+      : safeCount * (BATTLE_HAND_TILE_WIDTH - BATTLE_HAND_TILE_OVERLAP) +
+        (hasSeparatedDrawn && safeCount >= 2 ? BATTLE_HAND_DRAWN_GAP + 1 : 0);
+  return (
+    BATTLE_SELF_CARD_WIDTH +
+    BATTLE_FOOTER_GAP +
+    handWidth +
+    BATTLE_FOOTER_GAP +
+    BATTLE_RESERVE_AREA_WIDTH
+  );
+}
+
 /**
  * 弹性宽度 1600~1800 下左右侧名牌 / 战报抽屉的边距，使宽屏不会让名牌离牌桌过远。
  */

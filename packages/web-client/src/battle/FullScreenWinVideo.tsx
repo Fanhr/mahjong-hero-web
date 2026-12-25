@@ -1,7 +1,6 @@
 import { useEffect, useRef, useState } from 'react';
 import { motion } from 'framer-motion';
 import { FastForward, Volume2 } from 'lucide-react';
-import { getHeroArt } from '../assets/assetMap.js';
 import { getPreloadedVideoUrl } from '../assets/assetPreloader.js';
 import { sfx } from '../audio/sfxManager.js';
 
@@ -9,8 +8,6 @@ export interface ActiveWinVideoEvent {
   id: number;
   heroId: number;
   videoUrl: string;
-  title: string;
-  subtitle: string;
   reason: 'great_win' | 'first_place';
 }
 
@@ -31,7 +28,6 @@ export function FullScreenWinVideo({ video, onComplete }: FullScreenWinVideoProp
   const completedRef = useRef(false);
   const [showSkip, setShowSkip] = useState(false);
   const [needsUnmuteTap, setNeedsUnmuteTap] = useState(false);
-  const art = getHeroArt(video.heroId);
   const resolvedSrc = getPreloadedVideoUrl(video.videoUrl) ?? video.videoUrl;
 
   const finish = () => {
@@ -108,35 +104,6 @@ export function FullScreenWinVideo({ video, onComplete }: FullScreenWinVideoProp
         onError={finish}
         className="h-full w-full object-cover"
       />
-
-      {/* 底部渐暗蒙版提升徽标与按钮对比度 */}
-      <div className="pointer-events-none absolute inset-x-0 bottom-0 h-40 bg-gradient-to-t from-black/80 via-black/35 to-transparent" />
-
-      {/* 左下角：英雄主题徽标 */}
-      <motion.div
-        initial={{ x: -32, opacity: 0 }}
-        animate={{ x: 0, opacity: 1 }}
-        transition={{ duration: 0.35, ease: 'easeOut' }}
-        className="pointer-events-none absolute bottom-7 left-8 flex items-center gap-4 rounded-2xl border-2 border-amber-300/70 bg-slate-950/90 px-5 py-3 shadow-[0_14px_36px_rgba(0,0,0,0.85)] backdrop-blur-md"
-      >
-        <img
-          src={art.avatar}
-          alt={video.title}
-          className="h-14 w-14 rounded-xl border-2 border-amber-300/80 object-cover"
-        />
-        <div>
-          <div className="flex items-center gap-2">
-            <span
-              className="rounded-md px-2 py-0.5 text-xs font-black text-slate-950"
-              style={{ backgroundColor: art.accentColor }}
-            >
-              {video.reason === 'first_place' ? '终局荣光' : '高伤奥义'}
-            </span>
-            <span className="text-xl font-black tracking-wide text-white">{video.title}</span>
-          </div>
-          <p className="mt-0.5 text-sm font-bold text-amber-200">{video.subtitle}</p>
-        </div>
-      </motion.div>
 
       {/* 右下角：静音提示（仅被拦截时）+ 跳过动画按钮 */}
       <div className="absolute bottom-7 right-8 flex items-center gap-3">

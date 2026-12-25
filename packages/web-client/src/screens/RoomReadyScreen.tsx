@@ -20,11 +20,17 @@ export function RoomReadyScreen() {
     authProfile,
     seatNicknames,
     battlePreload,
+    inOnboardingFlow,
+    onboardingMode,
     sendReady,
     returnToLobby,
   } = useGameStore();
 
   const seats = roomState?.seats ?? [];
+  const isMandatoryTutorial =
+    roomState?.mode === CommonProto.MatchMode.MATCH_MODE_TUTORIAL &&
+    inOnboardingFlow &&
+    onboardingMode === 'mandatory';
   const mySeat = seats.find((s) => s.playerId === playerId);
   const modeLabel =
     roomState?.mode === CommonProto.MatchMode.MATCH_MODE_TUTORIAL
@@ -105,14 +111,16 @@ export function RoomReadyScreen() {
                 </span>
               </button>
             )}
-            <button
-              type="button"
-              onClick={returnToLobby}
-              className={`inline-flex h-[50px] items-center justify-center px-6 text-sm italic ${P5_SECONDARY_CTA}`}
-              style={{ transform: 'skewX(-8deg)' }}
-            >
-              <span style={{ transform: 'skewX(8deg)' }}>返回大厅</span>
-            </button>
+            {!isMandatoryTutorial && (
+              <button
+                type="button"
+                onClick={returnToLobby}
+                className={`inline-flex h-[50px] items-center justify-center px-6 text-sm italic ${P5_SECONDARY_CTA}`}
+                style={{ transform: 'skewX(-8deg)' }}
+              >
+                <span style={{ transform: 'skewX(8deg)' }}>返回大厅</span>
+              </button>
+            )}
           </div>
         </header>
 

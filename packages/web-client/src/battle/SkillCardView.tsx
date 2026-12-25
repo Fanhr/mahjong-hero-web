@@ -1,5 +1,6 @@
 import { Clock, Crosshair, Layers, Zap } from 'lucide-react';
 import type { ServerCardRow } from '@mahjong-web/shared';
+import { GlossaryTerm, GlossaryText } from '../components/GlossaryText.js';
 import { resolveSkillCardDisplay } from './skillCardTemplate.js';
 
 export type SkillCardSize = 'xs' | 'sm' | 'md' | 'lg';
@@ -272,7 +273,7 @@ export function SkillCardView({
           <div className={`flex items-center ${isSm ? 'gap-1' : 'gap-1.5'}`}>
             {/* AP 消耗胶囊 */}
             <div
-              title={`消耗 ${display.apCost} 点行动点 (AP)`}
+              title={isSm ? `消耗 ${display.apCost} 点行动点 (AP)` : undefined}
               className={`flex items-center justify-center rounded-[5px] font-mono font-black text-white ${
                 isSm
                   ? 'h-[20px] gap-0.5 px-1.5 text-[9.5px]'
@@ -292,7 +293,7 @@ export function SkillCardView({
               />
               {!isSm && (
                 <span className="text-[0.78em] tracking-tight" style={{ color: theme.accentColor }}>
-                  AP
+                  <GlossaryTerm term="AP">AP</GlossaryTerm>
                 </span>
               )}
               <span className="leading-none text-white">{display.apCost}</span>
@@ -362,7 +363,7 @@ export function SkillCardView({
           className={`text-left font-medium text-slate-100 ${isSm ? 'line-clamp-3' : ''}`}
           style={{ fontSize: `${fixedEffectFontPx}px`, lineHeight: fixedEffectLineHeight }}
         >
-          {display.effectText}
+          <GlossaryText text={display.effectText} />
         </p>
 
         {!isSm && display.conditionTag && (
@@ -375,7 +376,7 @@ export function SkillCardView({
               }}
             >
               <Layers className="h-2.5 w-2.5 shrink-0" style={{ color: theme.accentColor }} />
-              {display.conditionTag}
+              <GlossaryText text={display.conditionTag} />
             </span>
           </div>
         )}

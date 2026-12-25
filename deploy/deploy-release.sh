@@ -4,15 +4,20 @@ set -euo pipefail
 # ------------------------------------------------------------------------------
 # MahjongHero-Web 线上发版脚本（本地打包 -> 上传版本目录 -> Linux 装生产依赖 -> 原子切换软链）
 # 用法:
-#   bash deploy/deploy-release.sh <tag> [user@host] [optional-linux-server-bin]
+#   bash deploy/deploy-release.sh <tag> <user@host> [optional-linux-server-bin]
 # 示例:
-#   bash deploy/deploy-release.sh v0.3.1 ubuntu@43.161.236.163
-#   SSH_KEY=~/.ssh/id_ed25519_mahjong_hk bash deploy/deploy-release.sh v0.3.1
+#   bash deploy/deploy-release.sh v0.7.0 <user>@<server-ip>
+#   DEPLOY_REMOTE=<user>@<server-ip> SSH_KEY=~/.ssh/id_ed25519 bash deploy/deploy-release.sh v0.7.0
 # ------------------------------------------------------------------------------
 
 TAG="${1:-$(date +%Y%m%d-%H%M%S)}"
-REMOTE="${2:-ubuntu@43.161.236.163}"
+REMOTE="${2:-${DEPLOY_REMOTE:-}}"
 SERVER_BIN="${3:-}"
+if [[ -z "${REMOTE}" ]]; then
+  echo "用法: bash deploy/deploy-release.sh <tag> <user@host> [optional-linux-server-bin]" >&2
+  echo "或设置环境变量 DEPLOY_REMOTE=<user>@<server-ip>" >&2
+  exit 1
+fi
 ROOT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 STAGING_DIR="$(mktemp -d)"
 ARCHIVE="/tmp/mahjong-release-${TAG}.tar.gz"

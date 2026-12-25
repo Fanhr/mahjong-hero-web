@@ -11,6 +11,8 @@ Usage:
 """
 from __future__ import annotations
 
+import os
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -21,7 +23,7 @@ import numpy as np
 from PIL import Image, ImageFilter
 from scipy import ndimage
 
-CWEBP = "/Users/fanhongrui/anaconda3/bin/cwebp"
+CWEBP = os.environ.get("CWEBP_BIN") or shutil.which("cwebp") or "cwebp"
 ROOT = Path(__file__).resolve().parent.parent
 BG_OUT = ROOT / "packages/web-client/public/assets/backgrounds"
 UI_OUT = ROOT / "packages/web-client/public/assets/ui/battle"

@@ -40,7 +40,7 @@ const SIZE_CLASSES: Record<NonNullable<TileSpriteProps['size']>, string> = {
   sm: 'h-[46px] w-[34px]',
   md: 'h-[58px] w-[43px]',
   lg: 'h-[76px] w-[56px]',
-  hand: 'h-[112px] w-[78px]',
+  hand: 'h-[100px] w-[71px]',
 };
 
 /**
@@ -62,7 +62,7 @@ const SEPARATED_MARGIN_CLASSES: Record<NonNullable<TileSpriteProps['size']>, str
   sm: 'ml-3 -mr-[0.5px]',
   md: 'ml-3.5 -mr-[0.8px]',
   lg: 'ml-4 -mr-[1px]',
-  hand: 'ml-5 -mr-[1px]',
+  hand: 'ml-4 -mr-[1px]',
 };
 
 /**

@@ -1,10 +1,15 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/examples/jsm/geometries/RoundedBoxGeometry.js';
-import { CommonProto, GameStateProto, tileKindFromSuitRank } from '@mahjong-web/shared';
-import { BACKGROUNDS } from '../../assets/assetMap.js';
+import { CommonProto, formatX10, GameStateProto, tileKindFromSuitRank, windName } from '@mahjong-web/shared';
+import { BACKGROUNDS, BATTLE_UI } from '../../assets/assetMap.js';
 import { calcMeldStripLayout, type MeldRailSide } from '../meldLayout.js';
 import { calcRiverScale, layoutDiscardRiver } from '../riverLayout.js';
+import {
+  buildCompassKey,
+  drawCenterCompassCanvas,
+  type CenterCompassData,
+} from './compassTexture.js';
 import {
   createTileMeshBundle,
   TILE_D,
@@ -30,6 +35,7 @@ export interface TableProjectionSnapshot {
 
 export interface MahjongTable3DCanvasProps {
   stateSync: GameStateProto.StateSync;
+  countdownSec?: number | null;
   onWebGLFailed?: () => void;
   onProjectionReady?: (proj: TableProjectionSnapshot) => void;
 }
@@ -103,6 +109,7 @@ function createCamera(): THREE.PerspectiveCamera {
  */
 export function MahjongTable3DCanvas({
   stateSync,
+  countdownSec = null,
   onWebGLFailed,
   onProjectionReady,
 }: MahjongTable3DCanvasProps) {
@@ -117,6 +124,11 @@ export function MahjongTable3DCanvas({
     tilesGroup: THREE.Group;
     beaconGroup: THREE.Group;
     feltMaterial: THREE.MeshStandardMaterial;
+    compassCtx: CanvasRenderingContext2D | null;
+    compassTex: THREE.CanvasTexture;
+    compassSize: number;
+    compassBezelImg: HTMLImageElement;
+    lastCompassKey: string;
     disposables: Array<{ dispose: () => void }>;
     beaconTarget: THREE.Vector3 | null;
     rafId: number | null;
@@ -138,6 +150,41 @@ export function MahjongTable3DCanvas({
       wallRemaining: stateSync.wallRemaining,
     };
   }, [stateSync]);
+
+  const compassData = useMemo<CenterCompassData>(
+    () => ({
+      roundTitle: `${windName(stateSync.prevalentWind)} ${stateSync.roundInWind} 局`,
+      wallRemaining: tableData.wallRemaining,
+      countdownSec: countdownSec ?? null,
+      self: {
+        wind: windName(tableData.self.seatWind),
+        hpText: formatX10(tableData.self.hpX10),
+        isTurn: tableData.curSeat === tableData.self.seat,
+        present: true,
+      },
+      across: {
+        wind: tableData.acrossOpp ? windName(tableData.acrossOpp.seatWind) : '',
+        hpText: tableData.acrossOpp ? formatX10(tableData.acrossOpp.hpX10) : '',
+        isTurn: tableData.acrossOpp ? tableData.curSeat === tableData.acrossOpp.seat : false,
+        present: Boolean(tableData.acrossOpp),
+      },
+      left: {
+        wind: tableData.leftOpp ? windName(tableData.leftOpp.seatWind) : '',
+        hpText: tableData.leftOpp ? formatX10(tableData.leftOpp.hpX10) : '',
+        isTurn: tableData.leftOpp ? tableData.curSeat === tableData.leftOpp.seat : false,
+        present: Boolean(tableData.leftOpp),
+      },
+      right: {
+        wind: tableData.rightOpp ? windName(tableData.rightOpp.seatWind) : '',
+        hpText: tableData.rightOpp ? formatX10(tableData.rightOpp.hpX10) : '',
+        isTurn: tableData.rightOpp ? tableData.curSeat === tableData.rightOpp.seat : false,
+        present: Boolean(tableData.rightOpp),
+      },
+    }),
+    [tableData, stateSync.prevalentWind, stateSync.roundInWind, countdownSec],
+  );
+  const compassDataRef = useRef<CenterCompassData>(compassData);
+  compassDataRef.current = compassData;
 
   // 初始化 WebGL 场景与灯光（仅挂载执行一次）
   useEffect(() => {
@@ -264,18 +311,55 @@ export function MahjongTable3DCanvas({
     addRail(vBrassGeo, brassMat, -brassOffset, 0.14, 0);
     addRail(vBrassGeo, brassMat, brassOffset, 0.14, 0);
 
-    // 3. 中央黑曜石内嵌凹盘底座（上方精确对齐古铜电子风盘 DOM 层）
-    const wellGeo = new RoundedBoxGeometry(3.46, 0.08, 3.46, 3, 0.04);
+    // 3. 中央黑曜石内嵌凹盘底座 + 真实 3D 透视电子风盘贴图（与牌桌共享同一透视相机）
+    const wellGeo = new RoundedBoxGeometry(3.32, 0.08, 3.32, 3, 0.03);
     const wellMat = new THREE.MeshStandardMaterial({
       color: 0x101312,
       roughness: 0.45,
       metalness: 0.45,
     });
     const wellMesh = new THREE.Mesh(wellGeo, wellMat);
-    wellMesh.position.set(0, 0.015, 0);
+    wellMesh.position.set(0, 0.02, 0);
+    wellMesh.castShadow = true;
     wellMesh.receiveShadow = true;
     scene.add(wellMesh);
     disposables.push(wellGeo, wellMat);
+
+    const compassSize = 768;
+    const compassCanvas = document.createElement('canvas');
+    compassCanvas.width = compassSize;
+    compassCanvas.height = compassSize;
+    const compassCtx = compassCanvas.getContext('2d');
+    const compassBezelImg = new Image();
+    const initialCompassData = compassDataRef.current;
+    if (compassCtx) {
+      drawCenterCompassCanvas(compassCtx, compassSize, initialCompassData, null);
+    }
+    const compassTex = new THREE.CanvasTexture(compassCanvas);
+    compassTex.colorSpace = THREE.SRGBColorSpace;
+    compassTex.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
+    compassTex.minFilter = THREE.LinearMipmapLinearFilter;
+    compassTex.magFilter = THREE.LinearFilter;
+    compassTex.generateMipmaps = true;
+    compassTex.needsUpdate = true;
+
+    const compassGeo = new THREE.PlaneGeometry(3.52, 3.52);
+    compassGeo.rotateX(-Math.PI / 2);
+    const compassMat = new THREE.MeshStandardMaterial({
+      map: compassTex,
+      transparent: true,
+      alphaTest: 0.04,
+      roughness: 0.42,
+      metalness: 0.16,
+      emissiveMap: compassTex,
+      emissive: new THREE.Color(0xffffff),
+      emissiveIntensity: 0.34,
+    });
+    const compassMesh = new THREE.Mesh(compassGeo, compassMat);
+    compassMesh.position.set(0, 0.064, 0);
+    compassMesh.receiveShadow = false;
+    scene.add(compassMesh);
+    disposables.push(compassGeo, compassMat, compassTex);
 
     // 4. 桌底阴影裙边（增强悬空立体实木感）
     const apronGeo = new RoundedBoxGeometry(outerSpan - 0.25, 0.85, outerSpan - 0.25, 2, 0.06);
@@ -355,12 +439,27 @@ export function MahjongTable3DCanvas({
       tilesGroup,
       beaconGroup,
       feltMaterial,
+      compassCtx,
+      compassTex,
+      compassSize,
+      compassBezelImg,
+      lastCompassKey: buildCompassKey(initialCompassData),
       disposables,
       beaconTarget: null as THREE.Vector3 | null,
       rafId: null as number | null,
       needsRender: true,
     };
     sceneRef.current = refObj;
+
+    compassBezelImg.onload = () => {
+      if (sceneRef.current !== refObj || !refObj.compassCtx) return;
+      const latest = compassDataRef.current;
+      drawCenterCompassCanvas(refObj.compassCtx, refObj.compassSize, latest, compassBezelImg);
+      refObj.lastCompassKey = buildCompassKey(latest);
+      refObj.compassTex.needsUpdate = true;
+      refObj.needsRender = true;
+    };
+    compassBezelImg.src = BATTLE_UI.compassBezel;
 
     handleResize();
     const ro = typeof ResizeObserver !== 'undefined' ? new ResizeObserver(handleResize) : null;
@@ -394,6 +493,7 @@ export function MahjongTable3DCanvas({
     refObj.rafId = window.requestAnimationFrame(tick);
 
     return () => {
+      compassBezelImg.onload = null;
       ro?.disconnect();
       window.removeEventListener('resize', handleResize);
       if (refObj.rafId !== null) window.cancelAnimationFrame(refObj.rafId);
@@ -692,6 +792,18 @@ export function MahjongTable3DCanvas({
     ctx.beaconTarget = latestBeaconPos;
     ctx.needsRender = true;
   }, [tableData, textureRevision]);
+
+  // 仅当风位 / 血量 / 局次 / 余牌 / 倒计时发生变化时重绘 3D 风盘贴图
+  useEffect(() => {
+    const ctx = sceneRef.current;
+    if (!ctx || !ctx.compassCtx) return;
+    const nextKey = buildCompassKey(compassData);
+    if (nextKey === ctx.lastCompassKey) return;
+    ctx.lastCompassKey = nextKey;
+    drawCenterCompassCanvas(ctx.compassCtx, ctx.compassSize, compassData, ctx.compassBezelImg);
+    ctx.compassTex.needsUpdate = true;
+    ctx.needsRender = true;
+  }, [compassData]);
 
   return <div ref={containerRef} className="pointer-events-none absolute inset-0 h-full w-full" />;
 }

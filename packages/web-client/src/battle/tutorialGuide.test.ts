@@ -1,11 +1,14 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import { CommonProto, GameStateProto } from '@mahjong-web/shared';
-import { resolveTutorialGuide } from './tutorialGuide.js';
+import { resolveTutorialGuide, TUTORIAL_INTRO_SLIDES } from './tutorialGuide.js';
 
 function makeState(opts: {
   discards: number;
   pendingKind: GameStateProto.PendingAction_Kind;
+  ap?: number;
+  holdCards?: CommonProto.CardId[];
+  asyncDrawCandidates?: CommonProto.CardId[];
   canRon?: boolean;
   chiCount?: number;
   turnIndex?: number;
@@ -18,10 +21,13 @@ function makeState(opts: {
     self: GameStateProto.SelfView.create({
       seat: 0,
       heroId: 3,
+      ap: opts.ap ?? 2,
       hpX10: 1000,
       hpMaxX10: 1000,
       discardTiles,
       handTiles: [],
+      holdCards: opts.holdCards ?? [],
+      asyncDrawCandidates: opts.asyncDrawCandidates ?? [],
     }),
     pending: GameStateProto.PendingAction.create({
       kind: opts.pendingKind,
@@ -38,37 +44,130 @@ function makeState(opts: {
   });
 }
 
-describe('Tutorial guide strict safety rules', () => {
-  it('forces respond_pass on unexpected chi/pon/kan windows in R1/R2', () => {
-    const state = makeState({
-      discards: 1,
-      pendingKind: GameStateProto.PendingAction_Kind.PENDING_RESPOND_MELD,
-      canRon: false,
-      chiCount: 1,
-      turnIndex: 4,
-    });
-    const guide = resolveTutorialGuide(state, CommonProto.MatchMode.MATCH_MODE_TUTORIAL);
-    assert.ok(guide);
-    assert.equal(guide.actionKind, 'respond_pass');
+describe('Tutorial guide async shop & text-only flow', () => {
+  it('guides R1 shop pick -> cast 我要重开 -> end skill without voice fields', () => {
+    const pick = resolveTutorialGuide(
+      makeState({
+        discards: 0,
+        pendingKind: GameStateProto.PendingAction_Kind.PENDING_SKILL,
+        asyncDrawCandidates: [CommonProto.CardId.CARD_WOYAO_CHONGKAI],
+      }),
+      CommonProto.MatchMode.MATCH_MODE_TUTORIAL,
+    );
+    assert.ok(pick);
+    assert.equal(pick.actionKind, 'shop_pick_card');
+    assert.equal(pick.targetCardId, CommonProto.CardId.CARD_WOYAO_CHONGKAI);
+    assert.equal('voiceUrl' in pick, false);
+
+    const cast = resolveTutorialGuide(
+      makeState({
+        discards: 0,
+        pendingKind: GameStateProto.PendingAction_Kind.PENDING_SKILL,
+        ap: 2,
+        holdCards: [CommonProto.CardId.CARD_WOYAO_CHONGKAI],
+      }),
+      CommonProto.MatchMode.MATCH_MODE_TUTORIAL,
+    );
+    assert.ok(cast);
+    assert.equal(cast.actionKind, 'cast_reserve_card');
+
+    const end = resolveTutorialGuide(
+      makeState({
+        discards: 0,
+        pendingKind: GameStateProto.PendingAction_Kind.PENDING_SKILL,
+        ap: 0,
+        holdCards: [],
+      }),
+      CommonProto.MatchMode.MATCH_MODE_TUTORIAL,
+    );
+    assert.ok(end);
+    assert.equal(end.actionKind, 'end_skill_phase');
   });
 
-  it('guides respond_ron in R3 when canRon is true', () => {
-    const state = makeState({
-      discards: 3,
-      pendingKind: GameStateProto.PendingAction_Kind.PENDING_RESPOND_MELD,
-      canRon: true,
-    });
-    const guide = resolveTutorialGuide(state, CommonProto.MatchMode.MATCH_MODE_TUTORIAL);
-    assert.ok(guide);
-    assert.equal(guide.actionKind, 'respond_ron');
+  it('guides opponent-turn async shop purchases for R2, R3, and R4 with own-turn fallback', () => {
+    const r2Opp = resolveTutorialGuide(
+      makeState({ discards: 1, pendingKind: GameStateProto.PendingAction_Kind.PENDING_NONE }),
+      CommonProto.MatchMode.MATCH_MODE_TUTORIAL,
+    );
+    assert.ok(r2Opp);
+    assert.equal(r2Opp.actionKind, 'observe_opponent');
+
+    const r3OppShop = resolveTutorialGuide(
+      makeState({
+        discards: 2,
+        pendingKind: GameStateProto.PendingAction_Kind.PENDING_NONE,
+        asyncDrawCandidates: [CommonProto.CardId.CARD_WOYAO_YANPAI],
+      }),
+      CommonProto.MatchMode.MATCH_MODE_TUTORIAL,
+    );
+    assert.ok(r3OppShop);
+    assert.equal(r3OppShop.actionKind, 'shop_pick_card');
+    assert.equal(r3OppShop.targetCardId, CommonProto.CardId.CARD_WOYAO_YANPAI);
+
+    const r3OppDone = resolveTutorialGuide(
+      makeState({
+        discards: 2,
+        pendingKind: GameStateProto.PendingAction_Kind.PENDING_NONE,
+        holdCards: [CommonProto.CardId.CARD_WOYAO_YANPAI],
+      }),
+      CommonProto.MatchMode.MATCH_MODE_TUTORIAL,
+    );
+    assert.ok(r3OppDone);
+    assert.equal(r3OppDone.actionKind, 'observe_opponent');
+
+    const r4Fallback = resolveTutorialGuide(
+      makeState({
+        discards: 3,
+        pendingKind: GameStateProto.PendingAction_Kind.PENDING_SKILL,
+        asyncDrawCandidates: [CommonProto.CardId.CARD_ZAOYOU_FANGBEI],
+      }),
+      CommonProto.MatchMode.MATCH_MODE_TUTORIAL,
+    );
+    assert.ok(r4Fallback);
+    assert.equal(r4Fallback.actionKind, 'shop_pick_card');
+    assert.equal(r4Fallback.targetCardId, CommonProto.CardId.CARD_ZAOYOU_FANGBEI);
   });
 
-  it('returns null outside tutorial mode', () => {
-    const state = makeState({
-      discards: 1,
-      pendingKind: GameStateProto.PendingAction_Kind.PENDING_RESPOND_MELD,
-      chiCount: 1,
-    });
-    assert.equal(resolveTutorialGuide(state, CommonProto.MatchMode.MATCH_MODE_NORMAL), null);
+  it('keeps intro slides text-only and enforces respond_pass on unexpected melds', () => {
+    for (const slide of TUTORIAL_INTRO_SLIDES) {
+      assert.equal('voiceUrl' in slide, false);
+      assert.ok(slide.text.length > 0);
+    }
+
+    const unexpected = resolveTutorialGuide(
+      makeState({
+        discards: 1,
+        pendingKind: GameStateProto.PendingAction_Kind.PENDING_RESPOND_MELD,
+        canRon: false,
+        chiCount: 1,
+        turnIndex: 4,
+      }),
+      CommonProto.MatchMode.MATCH_MODE_TUTORIAL,
+    );
+    assert.ok(unexpected);
+    assert.equal(unexpected.actionKind, 'respond_pass');
+
+    const ron = resolveTutorialGuide(
+      makeState({
+        discards: 3,
+        pendingKind: GameStateProto.PendingAction_Kind.PENDING_RESPOND_MELD,
+        canRon: true,
+      }),
+      CommonProto.MatchMode.MATCH_MODE_TUTORIAL,
+    );
+    assert.ok(ron);
+    assert.equal(ron.actionKind, 'respond_ron');
+
+    assert.equal(
+      resolveTutorialGuide(
+        makeState({
+          discards: 1,
+          pendingKind: GameStateProto.PendingAction_Kind.PENDING_RESPOND_MELD,
+          chiCount: 1,
+        }),
+        CommonProto.MatchMode.MATCH_MODE_NORMAL,
+      ),
+      null,
+    );
   });
 });
