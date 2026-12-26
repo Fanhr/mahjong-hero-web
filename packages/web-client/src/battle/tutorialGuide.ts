@@ -17,7 +17,7 @@ export const TUTORIAL_INTRO_SLIDES: readonly TutorialIntroSlide[] = [
   {
     key: 'intro_battle',
     speaker: '爱麻鹅教官',
-    text: '借助学姐的力量进入战斗吧！试试能不能战胜我的 3 个好 homie～他们也是有技能的哦！本场全程使用文字指引，你可以按自己的节奏操作。',
+    text: '借助学姐的力量进入战斗吧！试试能不能战胜我的 3 个好 homie～他们也是有技能的哦！',
   },
 ];
 
@@ -131,7 +131,7 @@ export function resolveTutorialGuide(
         speaker: '爱麻鹅教官',
         roundLabel: '对手回合 · 商店已刷新',
         coachText:
-          '回合结束后，右下角【雀卡商店】已自动上架 3 张新卡！今后都可以在对手回合随时逛店选卡，不打断出牌节奏。本轮手牌很顺，暂不购卡，先观察爱麻鹅们出牌吧。',
+          '回合结束后，右下角【雀卡商店】已刷新 3 张新卡，对手回合也能随时选购。本轮手牌很顺，暂不买卡，先观察对手出牌吧。',
         actionKind: 'observe_opponent',
       };
     }
@@ -200,7 +200,7 @@ export function resolveTutorialGuide(
           speaker: '爱麻鹅教官',
           roundLabel: '第 1 轮 · 认识雀卡商店',
           coachText:
-            '起手三张万牌较散！先点开右下角【雀卡商店】，收入【我要重开】放到备用区。之后每回合结束商店都会自动刷新，还能在对手回合提前买卡！',
+            '起手三张万牌较散！先点开右下角【雀卡商店】，将【我要重开】收入备用区。每回合结束后商店都会刷新，对手回合也能提前选购。',
           actionKind: 'shop_pick_card',
           targetCardId: CommonProto.CardId.CARD_WOYAO_CHONGKAI,
         };
@@ -245,8 +245,8 @@ export function resolveTutorialGuide(
       return {
         stepKey: 'r2_end_skill',
         speaker: '爱麻鹅教官',
-        roundLabel: '第 2 轮 · 顺畅摸牌',
-        coachText: '商店不强制弹窗打断节奏！本轮直接点击【结束技能】摸入新牌，积蓄雀灵（AP）。',
+        roundLabel: '第 2 轮 · 积蓄雀灵',
+        coachText: '本轮暂不用卡，直接点击【结束技能】进入摸牌，留存雀灵（AP）。',
         actionKind: 'end_skill_phase',
       };
     }

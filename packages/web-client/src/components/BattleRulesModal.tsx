@@ -243,7 +243,7 @@ export function BattleRulesModal({ onClose }: BattleRulesModalProps) {
                 <h4 className="mb-3 text-sm font-black text-amber-300">标准回合流程（5 步走）</h4>
                 <div className="grid grid-cols-5 gap-2.5">
                   {[
-                    { step: '1', title: '雀卡商店', desc: '开局及每次自己回合结束后上架 3 张雀卡，随时点击右下角商店选购或花 1 AP 重抽，不打断出牌' },
+                    { step: '1', title: '雀卡商店', desc: '开局及每次自己回合结束后上架 3 张雀卡，可点击右下角商店选购或花 1 AP 重抽' },
                     { step: '2', title: '回合回复', desc: '轮到自己自动回复 1 点 AP（上限 5 点），结算持续效果与倒计时' },
                     { step: '3', title: '技能阶段', desc: '可自由施放备用雀卡或英雄主动技；AP 不足时自动跳过进入摸牌' },
                     { step: '4', title: '摸牌 / 标安全牌', desc: '摸入第 14 张牌；可标记最多 4 张安全牌保护核心听牌结构' },
