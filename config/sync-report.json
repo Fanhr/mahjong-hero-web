@@ -1,0 +1,71 @@
+{
+  "generatedAt": "2026-12-16T16:50:20.886Z",
+  "tables": [
+    {
+      "name": "Audio",
+      "recordCount": 102,
+      "bytes": 15526
+    },
+    {
+      "name": "BattleTutorial",
+      "recordCount": 42,
+      "bytes": 14961
+    },
+    {
+      "name": "CharacterHit",
+      "recordCount": 5,
+      "bytes": 2415
+    },
+    {
+      "name": "CharacterImage",
+      "recordCount": 5,
+      "bytes": 2370
+    },
+    {
+      "name": "CharacterSkill",
+      "recordCount": 15,
+      "bytes": 4798
+    },
+    {
+      "name": "CharacterVoice",
+      "recordCount": 44,
+      "bytes": 4906
+    },
+    {
+      "name": "Skill",
+      "recordCount": 20,
+      "bytes": 9638
+    },
+    {
+      "name": "States",
+      "recordCount": 18,
+      "bytes": 6742
+    },
+    {
+      "name": "Tutorial",
+      "recordCount": 45,
+      "bytes": 18541
+    },
+    {
+      "name": "Vfx",
+      "recordCount": 52,
+      "bytes": 5516
+    },
+    {
+      "name": "VfxSequence",
+      "recordCount": 32,
+      "bytes": 4610
+    },
+    {
+      "name": "Video",
+      "recordCount": 4,
+      "bytes": 149
+    }
+  ],
+  "serverCardCount": 20,
+  "crossCheckWarnings": [
+    "Card#10(私人保镖).maxSelection: server=3 vs client=0 [按ADR-001以服务端为准]",
+    "Card#13(不对不对).visibility: server=1 vs client=2 [按ADR-001以服务端为准]",
+    "Card#13(不对不对).magnitude: server=0 vs client=1 [按ADR-001以服务端为准]"
+  ]
+}
