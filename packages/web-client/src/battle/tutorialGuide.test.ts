@@ -170,4 +170,45 @@ describe('Tutorial guide async shop & text-only flow', () => {
       null,
     );
   });
+
+  it('uses immersive player-POV copy without spoilers or meta-design phrasing', () => {
+    const forbidden = /教学|弹窗|打断|反应窗口|留到第|大结局|迎接.*自摸|准备下一轮暗杠/;
+    const samples = [
+      makeState({ discards: 0, pendingKind: GameStateProto.PendingAction_Kind.PENDING_SKILL, asyncDrawCandidates: [CommonProto.CardId.CARD_WOYAO_CHONGKAI] }),
+      makeState({ discards: 0, pendingKind: GameStateProto.PendingAction_Kind.PENDING_SKILL, ap: 2, holdCards: [CommonProto.CardId.CARD_WOYAO_CHONGKAI] }),
+      makeState({ discards: 0, pendingKind: GameStateProto.PendingAction_Kind.PENDING_SKILL, ap: 0 }),
+      makeState({ discards: 0, pendingKind: GameStateProto.PendingAction_Kind.PENDING_DISCARD }),
+      makeState({ discards: 1, pendingKind: GameStateProto.PendingAction_Kind.PENDING_NONE }),
+      makeState({ discards: 1, pendingKind: GameStateProto.PendingAction_Kind.PENDING_SKILL }),
+      makeState({ discards: 1, pendingKind: GameStateProto.PendingAction_Kind.PENDING_DISCARD }),
+      makeState({ discards: 2, pendingKind: GameStateProto.PendingAction_Kind.PENDING_NONE, asyncDrawCandidates: [CommonProto.CardId.CARD_WOYAO_YANPAI] }),
+      makeState({ discards: 2, pendingKind: GameStateProto.PendingAction_Kind.PENDING_NONE, holdCards: [CommonProto.CardId.CARD_WOYAO_YANPAI] }),
+      makeState({ discards: 2, pendingKind: GameStateProto.PendingAction_Kind.PENDING_SKILL, asyncDrawCandidates: [CommonProto.CardId.CARD_WOYAO_YANPAI] }),
+      makeState({ discards: 2, pendingKind: GameStateProto.PendingAction_Kind.PENDING_SKILL, holdCards: [CommonProto.CardId.CARD_WOYAO_YANPAI] }),
+      makeState({ discards: 2, pendingKind: GameStateProto.PendingAction_Kind.PENDING_DISCARD }),
+      makeState({ discards: 3, pendingKind: GameStateProto.PendingAction_Kind.PENDING_NONE, asyncDrawCandidates: [CommonProto.CardId.CARD_ZAOYOU_FANGBEI] }),
+      makeState({ discards: 3, pendingKind: GameStateProto.PendingAction_Kind.PENDING_NONE, holdCards: [CommonProto.CardId.CARD_ZAOYOU_FANGBEI] }),
+      makeState({ discards: 3, pendingKind: GameStateProto.PendingAction_Kind.PENDING_TRIBUTE_OFFER }),
+      makeState({ discards: 3, pendingKind: GameStateProto.PendingAction_Kind.PENDING_HERO_SKILL_WINDOW, ap: 1 }),
+      makeState({ discards: 3, pendingKind: GameStateProto.PendingAction_Kind.PENDING_HERO_SKILL_WINDOW, ap: 0 }),
+      makeState({ discards: 3, pendingKind: GameStateProto.PendingAction_Kind.PENDING_RESPOND_MELD, canRon: true }),
+      makeState({ discards: 3, pendingKind: GameStateProto.PendingAction_Kind.PENDING_TRIBUTE_DECIDE }),
+      makeState({ discards: 3, pendingKind: GameStateProto.PendingAction_Kind.PENDING_SKILL, asyncDrawCandidates: [CommonProto.CardId.CARD_ZAOYOU_FANGBEI] }),
+      makeState({ discards: 3, pendingKind: GameStateProto.PendingAction_Kind.PENDING_SKILL, holdCards: [CommonProto.CardId.CARD_ZAOYOU_FANGBEI] }),
+      makeState({ discards: 4, pendingKind: GameStateProto.PendingAction_Kind.PENDING_NONE }),
+      makeState({ discards: 4, pendingKind: GameStateProto.PendingAction_Kind.PENDING_SKILL, ap: 1, holdCards: [CommonProto.CardId.CARD_ZAOYOU_FANGBEI] }),
+      makeState({ discards: 4, pendingKind: GameStateProto.PendingAction_Kind.PENDING_SKILL, ap: 0 }),
+      makeState({ discards: 4, pendingKind: GameStateProto.PendingAction_Kind.PENDING_DISCARD }),
+      makeState({ discards: 5, pendingKind: GameStateProto.PendingAction_Kind.PENDING_TRIBUTE_OFFER }),
+      makeState({ discards: 5, pendingKind: GameStateProto.PendingAction_Kind.PENDING_SKILL }),
+      makeState({ discards: 5, pendingKind: GameStateProto.PendingAction_Kind.PENDING_DRAW_TILE }),
+      makeState({ discards: 1, pendingKind: GameStateProto.PendingAction_Kind.PENDING_RESPOND_MELD, chiCount: 1, turnIndex: 4 }),
+    ];
+    for (const s of samples) {
+      const g = resolveTutorialGuide(s, CommonProto.MatchMode.MATCH_MODE_TUTORIAL);
+      assert.ok(g);
+      assert.equal(forbidden.test(g.roundLabel), false, `Forbidden copy in roundLabel: ${g.roundLabel}`);
+      assert.equal(forbidden.test(g.coachText), false, `Forbidden copy in coachText: ${g.coachText}`);
+    }
+  });
 });

@@ -511,7 +511,7 @@ export function AsyncCardShop({
                 {isTutorialMatch
                   ? guidePickAvailable
                     ? '请点击或拖动高亮的推荐雀卡收入备用区'
-                    : '本轮无需选购，可先浏览上架雀卡，等待回合推进'
+                    : '这轮先不买卡，可以顺便看看上架了什么好牌'
                   : staged
                     ? '已选定本轮雀卡 · 点击「撤回」或将两张牌拖回原位可反悔'
                     : '拖动上方雀卡至下方槽位即可收入或替换（也支持点选）'}

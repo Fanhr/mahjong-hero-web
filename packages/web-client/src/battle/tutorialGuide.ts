@@ -129,9 +129,9 @@ export function resolveTutorialGuide(
       return {
         stepKey: 'r2_opp_shop_intro',
         speaker: '爱麻鹅教官',
-        roundLabel: '对手回合 · 商店已刷新',
+        roundLabel: '对手回合 · 商店上新',
         coachText:
-          '回合结束后，右下角【雀卡商店】已刷新 3 张新卡，对手回合也能随时选购。本轮手牌很顺，暂不买卡，先观察对手出牌吧。',
+          '回合结束，右下角【雀卡商店】又上了 3 张新卡，对手回合也能随时点开看。现在牌型挺顺，先不急着买，看看他们怎么打。',
         actionKind: 'observe_opponent',
       };
     }
@@ -140,9 +140,9 @@ export function resolveTutorialGuide(
         return {
           stepKey: 'r3_shop_pick_card',
           speaker: '爱麻鹅教官',
-          roundLabel: '对手回合 · 趁机逛商店',
+          roundLabel: '对手回合 · 逛雀卡商店',
           coachText:
-            '趁对手行动的空档，点开右下角【雀卡商店】，选中【我要验牌】提前收入备用区！',
+            '趁对手还在出牌，点开右下角【雀卡商店】，先把【我要验牌】收进备用区备着！',
           actionKind: 'shop_pick_card',
           targetCardId: CommonProto.CardId.CARD_WOYAO_YANPAI,
         };
@@ -151,8 +151,8 @@ export function resolveTutorialGuide(
         return {
           stepKey: 'r3_opp_shop_done',
           speaker: '爱麻鹅教官',
-          roundLabel: '第 3 轮 · 预购完成',
-          coachText: '【我要验牌】已收入备用区！等对手出完牌，轮到你即可直接行动。',
+          roundLabel: '备用区已就绪',
+          coachText: '【我要验牌】到手！等对手出完牌，马上就轮到你了。',
           actionKind: 'observe_opponent',
         };
       }
@@ -162,9 +162,9 @@ export function resolveTutorialGuide(
         return {
           stepKey: 'r4_shop_pick_card',
           speaker: '爱麻鹅教官',
-          roundLabel: '对手回合 · 预购防御卡',
+          roundLabel: '对手回合 · 购入防身卡',
           coachText:
-            '趁对手回合点开右下角【雀卡商店】，提前收入【早有防备】（金身免伤），留到第 5 轮挡下爱麻鹅 A 的荣和！',
+            '趁对手出牌的空档，点开右下角【雀卡商店】把【早有防备】收进备用区吧——场上两家虎视眈眈，留张金身防身很稳妥！',
           actionKind: 'shop_pick_card',
           targetCardId: CommonProto.CardId.CARD_ZAOYOU_FANGBEI,
         };
@@ -173,8 +173,8 @@ export function resolveTutorialGuide(
         return {
           stepKey: 'r4_opp_shop_done',
           speaker: '爱麻鹅教官',
-          roundLabel: '第 4 轮 · 备战就绪',
-          coachText: '【早有防备】已收入备用区！观察对手行动，准备下一轮暗杠与听牌。',
+          roundLabel: '防身卡就绪',
+          coachText: '【早有防备】收入备用区，心里踏实多了！先看看对手怎么出牌。',
           actionKind: 'observe_opponent',
         };
       }
@@ -183,8 +183,8 @@ export function resolveTutorialGuide(
       return {
         stepKey: 'r5_opp_ready',
         speaker: '爱麻鹅教官',
-        roundLabel: '第 5 轮 · 准备金身',
-        coachText: '手握【早有防备】无需购卡，等下回合轮到你时直接对爱麻鹅 A 开启金身免伤！',
+        roundLabel: '对手回合 · 局势紧张',
+        coachText: '你已经听清一色了，手里还捏着【早有防备】，稳住阵脚观察对手出牌吧！',
         actionKind: 'observe_opponent',
       };
     }
@@ -198,9 +198,9 @@ export function resolveTutorialGuide(
         return {
           stepKey: 'r1_shop_pick_card',
           speaker: '爱麻鹅教官',
-          roundLabel: '第 1 轮 · 认识雀卡商店',
+          roundLabel: '第 1 轮 · 雀卡商店',
           coachText:
-            '起手三张万牌较散！先点开右下角【雀卡商店】，将【我要重开】收入备用区。每回合结束后商店都会刷新，对手回合也能提前选购。',
+            '起手这三张万牌有点散呀！点开右下角【雀卡商店】，先把【我要重开】收进备用区吧——每回合结束后商店都会刷新，对手回合也能随时来逛。',
           actionKind: 'shop_pick_card',
           targetCardId: CommonProto.CardId.CARD_WOYAO_CHONGKAI,
         };
@@ -211,7 +211,7 @@ export function resolveTutorialGuide(
           speaker: '爱麻鹅教官',
           roundLabel: '第 1 轮 · 施放雀卡',
           coachText:
-            '雀卡已进入右下备用区（最多存 3 张）！现在点击【我要重开】，勾选一万、四万、七万换三张新牌。',
+            '【我要重开】已经放进右下备用区啦（最多存 3 张）！点击它，把一万、四万、七万三张孤张换掉，试试手气！',
           actionKind: 'cast_reserve_card',
           targetCardId: CommonProto.CardId.CARD_WOYAO_CHONGKAI,
           targetPayTileIds: [0, 12, 24],
@@ -220,8 +220,8 @@ export function resolveTutorialGuide(
       return {
         stepKey: 'r1_end_skill',
         speaker: '爱麻鹅教官',
-        roundLabel: '第 1 轮 · 进入摸牌',
-        coachText: '换牌成功！手牌已接近条子清一色，点击【结束技能】进入摸牌阶段。',
+        roundLabel: '第 1 轮 · 准备摸牌',
+        coachText: '哇，换得真漂亮！满手都是条子，大有做清一色的势头！点【结束技能】去摸一张牌吧。',
         actionKind: 'end_skill_phase',
       };
     }
@@ -231,7 +231,7 @@ export function resolveTutorialGuide(
         speaker: '爱麻鹅教官',
         roundLabel: '第 1 轮 · 咯哒冲锋鸡',
         coachText:
-          '摸到幺鸡触发【生蛋】回 1 AP！现在切出最右侧【一条】，体验【冲锋鸡】对全场对手造成 6 点直伤！',
+          '摸到幺鸡触发咯哒的【生蛋】，回复了 1 点 AP！把刚摸到的【一条】切出去，就能触发【冲锋鸡】给所有对手来记 6 点直伤！',
         actionKind: 'discard_tile',
         targetTileId: hasTile(75) ? 75 : undefined,
         targetTileKind: 18,
@@ -246,7 +246,7 @@ export function resolveTutorialGuide(
         stepKey: 'r2_end_skill',
         speaker: '爱麻鹅教官',
         roundLabel: '第 2 轮 · 积蓄雀灵',
-        coachText: '本轮暂不用卡，直接点击【结束技能】进入摸牌，留存雀灵（AP）。',
+        coachText: '这轮不用出卡，直接点【结束技能】去摸牌，把雀灵（AP）留给关键回合。',
         actionKind: 'end_skill_phase',
       };
     }
@@ -254,8 +254,8 @@ export function resolveTutorialGuide(
       return {
         stepKey: 'r2_discard_west',
         speaker: '爱麻鹅教官',
-        roundLabel: '第 2 轮 · 整理听牌',
-        coachText: '爱麻鹅的【瑞雪】专治乱副露，稳凑自己的牌就好。切出孤张【西】，让条子牌型进一步成型！',
+        roundLabel: '第 2 轮 · 整理手牌',
+        coachText: '刚看到爱麻鹅碰牌挨【瑞雪】掉血了吧？咱们先稳扎稳打不乱副露，把孤张【西】切出去！',
         actionKind: 'discard_tile',
         targetTileId: hasTile(116) ? 116 : undefined,
         targetTileKind: 29,
@@ -263,15 +263,15 @@ export function resolveTutorialGuide(
     }
   }
 
-  // ---------------- R3 (discards = 2 -> 安全牌教学 & 切四条) ----------------
+  // ---------------- R3 (discards = 2 -> 安全牌标记 & 切四条) ----------------
   if (discards === 2) {
     if (pk === PK.PENDING_SKILL) {
       if (!hasCard(CommonProto.CardId.CARD_WOYAO_YANPAI) && hasOffer(CommonProto.CardId.CARD_WOYAO_YANPAI)) {
         return {
           stepKey: 'r3_shop_pick_card',
           speaker: '爱麻鹅教官',
-          roundLabel: '第 3 轮 · 补领雀卡',
-          coachText: '刚才错过对手回合购卡啦，现在点开右下角【雀卡商店】把【我要验牌】收入备用区吧！',
+          roundLabel: '第 3 轮 · 选购雀卡',
+          coachText: '刚才没来得及逛店，现在点开右下角【雀卡商店】，把【我要验牌】收进备用区吧！',
           actionKind: 'shop_pick_card',
           targetCardId: CommonProto.CardId.CARD_WOYAO_YANPAI,
         };
@@ -279,8 +279,8 @@ export function resolveTutorialGuide(
       return {
         stepKey: 'r3_end_skill',
         speaker: '爱麻鹅教官',
-        roundLabel: '第 3 轮 · 进入安全牌教学',
-        coachText: '点击【结束技能】进入摸牌与安全牌标记教学。',
+        roundLabel: '第 3 轮 · 准备摸牌',
+        coachText: '【我要验牌】先留着，点【结束技能】摸一张牌看看。',
         actionKind: 'end_skill_phase',
       };
     }
@@ -289,16 +289,16 @@ export function resolveTutorialGuide(
         return {
           stepKey: 'r3_mark_safe',
           speaker: '爱麻鹅教官',
-          roundLabel: '第 3 轮 · 安全牌教学',
-          coachText: `请先点击手牌标记满 4 张安全牌（${self.safeTileIds.length}/4），保护关键牌不被对手偷换或验牌！`,
+          roundLabel: '第 3 轮 · 标记安全牌',
+          coachText: `手牌越来越整齐了，先点 4 张手牌设为安全牌（${self.safeTileIds.length}/4），防止关键牌被对手偷换或偷看！`,
           actionKind: 'mark_safe_tiles',
         };
       }
       return {
         stepKey: 'r3_discard_4s',
         speaker: '爱麻鹅教官',
-        roundLabel: '第 3 轮 · 听牌切出',
-        coachText: '安全牌已设满 4/4！切出【四条】正式进入听牌状态，留意牌面上方的听牌提示。',
+        roundLabel: '第 3 轮 · 正式听牌',
+        coachText: '4 张安全牌设好啦！切出这张【四条】就听牌了，留意牌面上方亮起的听牌提示！',
         actionKind: 'discard_tile',
         targetTileId: hasTile(85) ? 85 : undefined,
         targetTileKind: 21,
@@ -312,8 +312,8 @@ export function resolveTutorialGuide(
       return {
         stepKey: 'r3_tribute_offer',
         speaker: '爱麻鹅教官',
-        roundLabel: '第 3 轮 · 上贡教学',
-        coachText: '爱麻鹅 A 自摸造成伤害！点击手牌中的【红中】作为上贡牌交出。',
+        roundLabel: '第 3 轮 · 择牌上贡',
+        coachText: '糟了，爱麻鹅 A 自摸了！按规则受伤害后得交一张手牌上贡，点【红中】交出去吧。',
         actionKind: 'tribute_offer',
         targetTileId: hasTile(124) ? 124 : undefined,
         targetTileKind: 31,
@@ -332,15 +332,15 @@ export function resolveTutorialGuide(
           speaker: '咯哒学姐',
           speakerHeroId: 3,
           roundLabel: '第 3 轮 · 咯哒翻鸡',
-          coachText: '受到和牌伤害触发反应窗口！点击发动咯哒技能【翻鸡】，追加鸡牌增伤！',
+          coachText: '刚挨了和牌伤害，正好能发动咯哒的【翻鸡】！快点技能追加鸡牌，反击时伤害更猛！',
           actionKind: 'hero_skill_activate',
         };
       }
       return {
         stepKey: 'r3_hero_skip',
         speaker: '爱麻鹅教官',
-        roundLabel: '第 3 轮 · 保留 AP',
-        coachText: '爱麻鹅 C 已被淘汰！本次点击【跳过】保留 AP 供下轮防御使用。',
+        roundLabel: '第 3 轮 · 留存 AP',
+        coachText: '爱麻鹅 C 已经出局啦！这次先点【跳过】，把 AP 省下来留着应急。',
         actionKind: 'hero_skill_skip',
       };
     }
@@ -348,8 +348,8 @@ export function resolveTutorialGuide(
       return {
         stepKey: 'r3_respond_ron',
         speaker: '爱麻鹅教官',
-        roundLabel: '第 3 轮 · 荣和淘汰',
-        coachText: '爱麻鹅 C 点炮打出【红中】！立刻点击【荣和】一举淘汰爱麻鹅 C！',
+        roundLabel: '第 3 轮 · 抓炮荣和',
+        coachText: '机会来了！爱麻鹅 C 打出了咱们听的【红中】，快点【荣和】拿下他！',
         actionKind: 'respond_ron',
       };
     }
@@ -357,8 +357,8 @@ export function resolveTutorialGuide(
       return {
         stepKey: 'r3_tribute_decide',
         speaker: '爱麻鹅教官',
-        roundLabel: '第 3 轮 · 上贡换牌',
-        coachText: '选中爱麻鹅 C 上贡的【一条】与自己的【红中】，点击【确认交换】凑齐清一色骨架！',
+        roundLabel: '第 3 轮 · 挑选供牌',
+        coachText: '爱麻鹅 C 上贡了一张【一条】！选中它并换出咱们手里的【红中】，整副手牌就能往清一色靠拢啦！',
         actionKind: 'tribute_decide_swap',
         targetOfferTileId: 74,
         targetSwapOutTileId: hasTile(125) ? 125 : hasTile(124) ? 124 : undefined,
@@ -371,8 +371,8 @@ export function resolveTutorialGuide(
         return {
           stepKey: 'r4_shop_pick_card',
           speaker: '爱麻鹅教官',
-          roundLabel: '第 4 轮 · 补领防御卡',
-          coachText: '点开右下角【雀卡商店】收入防御卡【早有防备】（金身免伤），留到第 5 轮使用！',
+          roundLabel: '第 4 轮 · 购入防身卡',
+          coachText: '点开右下角【雀卡商店】把【早有防备】收进备用区吧，关键时刻能开金身挡下一次致命伤害！',
           actionKind: 'shop_pick_card',
           targetCardId: CommonProto.CardId.CARD_ZAOYOU_FANGBEI,
         };
@@ -380,8 +380,8 @@ export function resolveTutorialGuide(
       return {
         stepKey: 'r4_end_skill',
         speaker: '爱麻鹅教官',
-        roundLabel: '第 4 轮 · 进入摸牌',
-        coachText: '先将【早有防备】留到下回合发动，点击【结束技能】去摸牌。',
+        roundLabel: '第 4 轮 · 准备摸牌',
+        coachText: '【早有防备】先揣着防身，这回合不急着用，点【结束技能】摸一张牌！',
         actionKind: 'end_skill_phase',
       };
     }
@@ -390,8 +390,8 @@ export function resolveTutorialGuide(
         return {
           stepKey: 'r4_self_kan',
           speaker: '爱麻鹅教官',
-          roundLabel: '第 4 轮 · 暗杠补牌',
-          coachText: '摸到第四张八条！点击【暗杠 · 八条】杠尾补牌（暗杠不破坏门前清，也不会触发瑞雪）！',
+          roundLabel: '第 4 轮 · 暗杠八条',
+          coachText: '手气不错，竟然摸齐了第四张【八条】！快点【暗杠 · 八条】顺便补张牌——暗杠不算副露，既保门清也不吃瑞雪！',
           actionKind: 'self_kan',
         };
       }
@@ -399,8 +399,8 @@ export function resolveTutorialGuide(
         return {
           stepKey: 'r4_discard_zhong',
           speaker: '爱麻鹅教官',
-          roundLabel: '第 4 轮 · 听牌五条',
-          coachText: '暗杠补牌完成！切出最后一张孤张【红中】，全条子清一色正式听牌！',
+          roundLabel: '第 4 轮 · 清一色听牌',
+          coachText: '杠尾补进一张【四条】，太顺了！把最后一张孤张【红中】切掉，清一色正式听牌！',
           actionKind: 'discard_tile',
           targetTileId: hasTile(124) ? 124 : hasTile(125) ? 125 : undefined,
           targetTileKind: 31,
@@ -417,7 +417,7 @@ export function resolveTutorialGuide(
           stepKey: 'r5_cast_card',
           speaker: '爱麻鹅教官',
           roundLabel: '第 5 轮 · 开启金身',
-          coachText: '爱麻鹅 A 已听牌！点击备用区的【早有防备】并指定【爱麻鹅 A】开启金身免伤！',
+          coachText: '爱麻鹅 A 之前和过牌，攻势最猛！现在赶紧对【爱麻鹅 A】用出【早有防备】，先给自己套上金身免伤！',
           actionKind: 'cast_reserve_card',
           targetCardId: CommonProto.CardId.CARD_ZAOYOU_FANGBEI,
           targetSeat: 1,
@@ -426,8 +426,8 @@ export function resolveTutorialGuide(
       return {
         stepKey: 'r5_end_skill',
         speaker: '爱麻鹅教官',
-        roundLabel: '第 5 轮 · 进入摸牌',
-        coachText: '金身护体已生效！点击【结束技能】去摸牌。',
+        roundLabel: '第 5 轮 · 准备摸牌',
+        coachText: '金身套好了，这下底气十足！点【结束技能】去摸牌。',
         actionKind: 'end_skill_phase',
       };
     }
@@ -435,8 +435,8 @@ export function resolveTutorialGuide(
       return {
         stepKey: 'r5_discard_9s',
         speaker: '爱麻鹅教官',
-        roundLabel: '第 5 轮 · 金身抗荣和',
-        coachText: '放心切出刚摸入的【九条】，看看金身如何零伤化解爱麻鹅 A 的荣和！',
+        roundLabel: '第 5 轮 · 果断切牌',
+        coachText: '摸到一张用不上的【九条】，虽然看着有点危险，但咱们身上挂着金身呢，放心切出去！',
         actionKind: 'discard_tile',
         targetTileId: hasTile(106) ? 106 : undefined,
         targetTileKind: 26,
@@ -450,8 +450,8 @@ export function resolveTutorialGuide(
       return {
         stepKey: 'r5_tribute_offer',
         speaker: '爱麻鹅教官',
-        roundLabel: '第 5 轮 · 上贡七条',
-        coachText: '金身完美挡下伤害！点击交出【七条】完成上贡，下回合迎来清一色大结局！',
+        roundLabel: '第 5 轮 · 金身化险',
+        coachText: '好险！果然点炮给爱麻鹅 A 了，多亏刚才开了金身一滴血没掉！交一张【七条】上贡，稳住手牌等下一摸！',
         actionKind: 'tribute_offer',
         targetTileId: hasTile(96) ? 96 : undefined,
         targetTileKind: 24,
@@ -461,8 +461,8 @@ export function resolveTutorialGuide(
       return {
         stepKey: 'r6_end_skill',
         speaker: '爱麻鹅教官',
-        roundLabel: '第 6 轮 · 命运一摸',
-        coachText: '点击【结束技能】，迎接清一色绝杀自摸！',
+        roundLabel: '第 6 轮 · 静待摸牌',
+        coachText: '清一色已经听好了，点【结束技能】摸牌，看看能不能摸到想要的【五条】！',
         actionKind: 'end_skill_phase',
       };
     }
@@ -470,8 +470,8 @@ export function resolveTutorialGuide(
       return {
         stepKey: 'r6_declare_tsumo',
         speaker: '爱麻鹅教官',
-        roundLabel: '第 6 轮 · 清一色双杀',
-        coachText: '五条到手！点击【自摸】发动门前清清一色自摸，一举双杀夺冠！',
+        roundLabel: '第 6 轮 · 绝杀自摸',
+        coachText: '哇，运气太好了，真的摸到【五条】啦！快点【自摸】，用门前清清一色一举拿下胜利！',
         actionKind: 'declare_tsumo',
       };
     }
@@ -482,8 +482,8 @@ export function resolveTutorialGuide(
     return {
       stepKey: `unexpected_meld_pass_${stateSync.turnIndex}_${discards}`,
       speaker: '爱麻鹅教官',
-      roundLabel: '保持门清牌型',
-      coachText: '先不要吃碰杠，点击【过】保持手牌结构继续推进！',
+      roundLabel: '保持门清',
+      coachText: '这张牌先不吃碰杠，点【过】留着门清牌型更好打！',
       actionKind: 'respond_pass',
     };
   }
